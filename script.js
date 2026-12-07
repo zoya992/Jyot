@@ -41,7 +41,7 @@ let callTimer = null;
 let callSeconds = 0;
 let incomingCallData = null;
 let heartbeatInterval = null;
-let bellAudio = null;
+let bellAudioContext = null;
 
 function el(id) { return document.getElementById(id); }
 function say(s) { el("toast").textContent = s; setTimeout(() => { if(el("toast").textContent === s) el("toast").textContent = ""; }, 4000); }
@@ -53,19 +53,47 @@ function generateFamilyCode() {
   return code;
 }
 
-// ================= BELL SOUND =================
+// ================= BELL SOUND (Web Audio API) =================
 function initBellSound() {
-  bellAudio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTGH0fPTgjMGHm7A7+OZSA0PVqzn77BdGAg+ltryxnkpBSl+zPDajzsKElyx6OyrWBUIQ5zd8sFuJAUuhM/z2Yk2Bxhvv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv......');
-  bellAudio.volume = 0.8;
+  try {
+    bellAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+  } catch(e) {
+    console.log("Bell audio not supported");
+  }
 }
 
 function playBellSound() {
-  if (bellAudio) {
-    bellAudio.currentTime = 0;
-    bellAudio.play().catch(e => console.log("Bell play error:", e));
+  if (!bellAudioContext) {
+    try { bellAudioContext = new (window.AudioContext || window.webkitAudioContext)(); } 
+    catch(e) { return; }
   }
   
-  // Show visual bell notification
+  if (bellAudioContext.state === 'suspended') {
+    bellAudioContext.resume();
+  }
+  
+  const now = bellAudioContext.currentTime;
+  const frequencies = [880, 1100, 880];
+  
+  frequencies.forEach((freq, index) => {
+    const osc = bellAudioContext.createOscillator();
+    const gain = bellAudioContext.createGain();
+    
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    
+    const startTime = now + (index * 0.15);
+    gain.gain.setValueAtTime(0, startTime);
+    gain.gain.linearRampToValueAtTime(0.3, startTime + 0.05);
+    gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.4);
+    
+    osc.connect(gain);
+    gain.connect(bellAudioContext.destination);
+    
+    osc.start(startTime);
+    osc.stop(startTime + 0.5);
+  });
+  
   const bellNotif = el("bell-notification");
   if (bellNotif) {
     bellNotif.style.display = "block";
@@ -185,7 +213,6 @@ async function joinFamilyViaSettings() {
     const data = famDoc.data();
     const members = data.members || [];
     
-    // FIX 3: Find next available unique role
     let newRole = -1;
     for(let i=0; i<4; i++) { 
       if(!members[i] || members[i].name.startsWith("Empty") || members[i].role === undefined) { 
@@ -226,8 +253,8 @@ function startApp() {
   initStateSync();
   initPeerJS();
   setupSettingsButtons();
-  startHeartbeat(); // FIX 1: Start heartbeat
-  listenForBells(); // Listen for bell events
+  startHeartbeat();
+  listenForBells();
 }
 
 // ================= SETTINGS & FAMILY LIST =================
@@ -332,7 +359,6 @@ function initStateSync() {
   }, 30000);
 }
 
-// FIX 1: Heartbeat - Update online status every 10 seconds
 function startHeartbeat() {
   if (heartbeatInterval) clearInterval(heartbeatInterval);
   heartbeatInterval = setInterval(() => {
@@ -372,7 +398,7 @@ function loadChatHistory() {
   chatUnsubscribe = db.collection("families").doc(familyCode).collection("chats").doc("global").collection("messages").orderBy("timestamp")
     .onSnapshot((snapshot) => {
       el("chat-messages").innerHTML = "";
-      if (snapshot.empty) { el("chat-messages").innerHTML = '<div style="text-align:center;color:var(--sub);padding:20px;">No messages yet. 👋</div>; return; }
+      if (snapshot.empty) { el("chat-messages").innerHTML = '<div style="text-align:center;color:var(--sub);padding:20px;">No messages yet. 👋</div>'; return; }
       
       snapshot.docChanges().forEach((change) => {
         if (change.type === "added") {
@@ -420,14 +446,12 @@ if(el("chat-input")) el("chat-input").addEventListener("keydown", function(e) { 
 
 // ================= BELL FEATURE =================
 function ringBell() {
-  // Save bell event to Firebase
   db.collection("families").doc(familyCode).collection("bells").add({
     fromRole: myRole,
     fromName: myProfile.name,
     timestamp: firebase.firestore.FieldValue.serverTimestamp()
   });
   
-  // Play bell on own device immediately
   playBellSound();
   say("🔔 Bell rang!");
 }
@@ -440,7 +464,6 @@ function listenForBells() {
       snapshot.docChanges().forEach((change) => {
         if (change.type === "added") {
           const bell = change.doc.data();
-          // Don't play if I rang it
           if (bell.fromRole !== myRole) {
             playBellSound();
             say(`🔔 ${bell.fromName} rang the bell!`);
@@ -450,9 +473,8 @@ function listenForBells() {
     });
 }
 
-// ================= PEERJS CALLS (FIXED) =================
+// ================= PEERJS CALLS =================
 function initPeerJS() {
-  // FIX 2: Destroy old peer if exists
   if (peer) {
     peer.destroy();
     peer = null;
@@ -481,7 +503,6 @@ function initPeerJS() {
     console.error("PeerJS Error:", err); 
     if(err.type === 'peer-unavailable') say("⚠️ User is offline.");
     else if(err.type === 'unavailable-id') {
-      // FIX 2: Re-create peer with same ID
       setTimeout(() => initPeerJS(), 2000);
     }
     else say("⚠️ Call Error: " + err.type); 
@@ -541,7 +562,6 @@ function acceptCall() {
 
 function declineCall() { if (incomingCallData) incomingCallData.close(); incomingCallData = null; el("incoming-call").style.display = "none"; }
 
-// FIX 2: Proper cleanup on end call
 function endCall() {
   if (currentCall) currentCall.close();
   if (localStream) localStream.getTracks().forEach(t => t.stop());
@@ -549,7 +569,6 @@ function endCall() {
   el("remote-video").srcObject = null; el("local-video").srcObject = null;
   clearInterval(callTimer); callSeconds = 0; el("call-timer").textContent = "00:00"; currentCall = null; 
   
-  // FIX 2: Re-initialize PeerJS after call ends
   setTimeout(() => {
     if (peer) peer.destroy();
     initPeerJS();
