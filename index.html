@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jyot 3D Home</title>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
@@ -82,15 +82,11 @@
   </div>
   <div class="jy-msgs" style="padding:20px;">
     
-    <!-- Family Members List -->
     <h3 style="color:var(--btn); margin-top:0;">👨‍👩‍👧‍👦 Family Members</h3>
-    <div id="family-list-container" style="margin-bottom:20px;">
-      <!-- Dynamically filled -->
-    </div>
+    <div id="family-list-container" style="margin-bottom:20px;"></div>
 
     <hr style="border-color:var(--line); margin:10px 0;">
     
-    <!-- Invite Section -->
     <h3 style="color:var(--btn);">🔗 Invite Others</h3>
     <p style="font-size:13px; color:var(--sub);">Yeh code unhe bhejein jo join karna chahte hain.</p>
     <div class="code-box" id="display-family-code">JYOT-XXXXXX</div>
@@ -101,7 +97,6 @@
 
     <hr style="border-color:var(--line); margin:20px 0;">
     
-    <!-- Join Section -->
     <h3 style="color:var(--btn);">📥 Join Family</h3>
     <input id="join-code-input" type="text" placeholder="Enter Family Code (JYOT-...)" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:inherit;text-transform:uppercase;margin-bottom:10px;">
     <button class="primary-btn" id="btn-join-family" style="width:100%;">Join Family</button>
@@ -160,6 +155,6 @@
 
 <script>document.write('<script src="three.min.js"><\/script>');</script>
 <script>if(!window.THREE){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');}</script>
-<script src="script.js?v=9"></script>
+<script src="script.js?v=10"></script>
 </body>
 </html>
