@@ -55,6 +55,15 @@ input[type=time]{flex:1;padding:10px;border-radius:12px;border:1.5px solid var(-
 .jy-inp textarea{flex:1;resize:none;max-height:96px;min-height:44px;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:14.5px;outline:none}
 .jy-send{flex:0 0 auto;width:44px;height:44px;padding:0;border-radius:50%;font-size:18px}
 
+/* Family List Styles */
+.member-row{display:flex;align-items:center;justify-content:space-between;background:var(--card2);padding:12px;border-radius:10px;margin-bottom:8px;border:1px solid var(--line)}
+.member-info{display:flex;align-items:center;gap:10px}
+.member-avatar{width:36px;height:36px;border-radius:50%;background:var(--btn);color:var(--btntext);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:14px}
+.member-name{font-weight:600;font-size:14px}
+.member-role{font-size:11px;color:var(--sub)}
+.status-dot{width:10px;height:10px;border-radius:50%;background:#555}
+.status-dot.online{background:var(--green);box-shadow:0 0 5px var(--green)}
+
 .call-overlay{position:fixed;inset:0;background:#000;z-index:200;display:flex;flex-direction:column}
 #remote-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#111}
 #local-video{position:absolute;bottom:100px;right:20px;width:100px;height:140px;border-radius:12px;object-fit:cover;border:2px solid rgba(255,255,255,0.3);background:#222;z-index:201}
