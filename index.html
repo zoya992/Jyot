@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jyot 3D Home</title>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=13">
 
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
@@ -18,7 +18,7 @@
 <div id="profile-screen" class="setup-screen" style="display:none;">
   <div class="setup-card">
     <h1>🪔 Welcome to Jyot 3D</h1>
-    <p class="tag">Apna naam aur gender chunein taaki aapka character ban sake.</p>
+    <p class="tag">Apna naam aur gender chunein.</p>
     <div class="member-setup-card">
       <div class="setup-row">
         <label style="flex:2">Mera Naam<br><input type="text" id="my-name" value="Mom"></label>
@@ -38,7 +38,10 @@
 <div id="main-app" style="display:none;">
   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
     <h1 style="margin:0;">🪔 Jyot 3D</h1>
-    <button id="btn-open-settings" class="alt" style="flex:0; padding:8px 12px; font-size:18px;">⚙️</button>
+    <div style="display:flex;gap:8px;">
+      <button id="btn-time-toggle" class="alt" style="flex:0; padding:8px 12px; font-size:14px;">🌙 Night</button>
+      <button id="btn-open-settings" class="alt" style="flex:0; padding:8px 12px; font-size:18px;">⚙️</button>
+    </div>
   </div>
   <p class="tag" id="family-status">Family: Loading...</p>
   <div id="wrap"><canvas id="c"></canvas></div>
@@ -73,13 +76,25 @@
   <p class="hint">🔒 End-to-end encrypted.</p>
 </div>
 
+<!-- ================= CHARACTER SPEECH INPUT ================= -->
+<div id="speech-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:150; align-items:center; justify-content:center; padding:20px;">
+  <div style="background:var(--card); border-radius:16px; padding:20px; width:100%; max-width:400px;">
+    <h3 style="margin:0 0 10px 0; color:var(--btn);">💬 <span id="speech-target-name">Character</span> ko bolo:</h3>
+    <textarea id="speech-input" rows="3" placeholder="Yahan type karein..." style="width:100%; padding:12px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); color:var(--text); font:inherit; font-size:14px; resize:none;"></textarea>
+    <div class="row" style="margin-top:12px;">
+      <button class="alt" onclick="closeSpeech()">Cancel</button>
+      <button class="primary-btn" onclick="sendSpeech()">🗣️ Speak</button>
+    </div>
+  </div>
+</div>
+
 <!-- ================= SETTINGS MODAL ================= -->
-<div id="settings-backdrop" class="jy-backdrop" onclick="closeSettings()"></div>
+<div id="settings-backdrop" class="jy-backdrop"></div>
 <div id="settings-modal" class="jy-sheet" style="height:85vh;">
   <div class="jy-grab"></div>
   <div class="jy-head">
     <div class="jy-ht"><b>⚙️ Settings</b><small id="settings-role-display">Role: Host</small></div>
-    <button class="jy-x" onclick="closeSettings()">✕</button>
+    <button class="jy-x" id="btn-close-settings">✕</button>
   </div>
   <div class="jy-msgs" style="padding:20px;">
     
@@ -89,7 +104,7 @@
     <hr style="border-color:var(--line); margin:10px 0;">
     
     <h3 style="color:var(--btn);">🔗 Invite Others</h3>
-    <p style="font-size:13px; color:var(--sub);">Yeh code unhe bhejein jo join karna chahte hain.</p>
+    <p style="font-size:13px; color:var(--sub);">Yeh code unhe bhejein.</p>
     <div class="code-box" id="display-family-code">JYOT-XXXXXX</div>
     <div class="row">
       <button class="alt" id="btn-copy-code">📋 Copy</button>
@@ -103,17 +118,45 @@
     <button class="primary-btn" id="btn-join-family" style="width:100%;">Join Family</button>
 
     <hr style="border-color:var(--line); margin:20px 0;">
+    
+    <h3 style="color:var(--btn);">🔔 Notifications</h3>
+    <div class="member-row">
+      <div class="member-info">
+        <div style="font-size:20px;">🔔</div>
+        <div>
+          <div class="member-name">Enable Notifications</div>
+          <div class="member-role" id="notif-status">Status: Checking...</div>
+        </div>
+      </div>
+      <button class="alt" id="btn-enable-notif" style="flex:0; padding:8px 12px;">Enable</button>
+    </div>
+
+    <hr style="border-color:var(--line); margin:20px 0;">
+    
+    <h3 style="color:var(--btn);">🌗 Day/Night Mode</h3>
+    <div class="member-row">
+      <div class="member-info">
+        <div style="font-size:20px;" id="daynight-icon">🌙</div>
+        <div>
+          <div class="member-name" id="daynight-label">Night Mode</div>
+          <div class="member-role" id="daynight-status">Auto based on time</div>
+        </div>
+      </div>
+      <button class="alt" id="btn-toggle-daynight" style="flex:0; padding:8px 12px;">Toggle</button>
+    </div>
+
+    <hr style="border-color:var(--line); margin:20px 0;">
     <button class="alt" id="btn-reset-app" style="width:100%; color:var(--red); border-color:var(--red);">🔄 Reset App & Leave Family</button>
   </div>
 </div>
 
 <!-- ================= CHAT BOTTOM SHEET ================= -->
-<div class="jy-backdrop" id="chat-backdrop" onclick="closeChat()"></div>
+<div class="jy-backdrop" id="chat-backdrop"></div>
 <div class="jy-sheet" id="chat-sheet">
   <div class="jy-grab"></div>
   <div class="jy-head">
     <div class="jy-ht"><b id="chat-name">Family Chat</b><small id="chat-status">online</small></div>
-    <button class="jy-x" onclick="closeChat()">✕</button>
+    <button class="jy-x" id="btn-close-chat">✕</button>
   </div>
   <div class="jy-msgs" id="chat-messages"></div>
   <div class="jy-chips">
@@ -170,6 +213,6 @@
 
 <script>document.write('<script src="three.min.js"><\/script>');</script>
 <script>if(!window.THREE){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');}</script>
-<script src="script.js?v=11"></script>
+<script src="script.js?v=13"></script>
 </body>
 </html>
