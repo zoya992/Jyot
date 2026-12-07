@@ -55,7 +55,6 @@ input[type=time]{flex:1;padding:10px;border-radius:12px;border:1.5px solid var(-
 .jy-inp textarea{flex:1;resize:none;max-height:96px;min-height:44px;padding:12px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:14.5px;outline:none}
 .jy-send{flex:0 0 auto;width:44px;height:44px;padding:0;border-radius:50%;font-size:18px}
 
-/* Family List Styles */
 .member-row{display:flex;align-items:center;justify-content:space-between;background:var(--card2);padding:12px;border-radius:10px;margin-bottom:8px;border:1px solid var(--line)}
 .member-info{display:flex;align-items:center;gap:10px}
 .member-avatar{width:36px;height:36px;border-radius:50%;background:var(--btn);color:var(--btntext);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:14px}
