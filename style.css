@@ -15,7 +15,7 @@ h1{font-size:24px;margin:2px 0 0}
 .primary-btn:active{transform:scale(0.98)}
 .code-box{background:var(--bg);border:2px dashed var(--btn);border-radius:12px;padding:20px;font-size:24px;font-weight:800;color:var(--btn);letter-spacing:3px;margin:16px 0;font-family:monospace;text-align:center}
 
-#wrap{position:relative;width:100%;height:58vh;min-height:360px;max-height:620px;border-radius:16px;overflow:hidden;background:#0a1022}
+#wrap{position:relative;width:100%;height:58vh;min-height:360px;max-height:620px;border-radius:16px;overflow:hidden;background:#0a1022;transition:background 2s ease;}
 #c{width:100%;height:100%;display:block;touch-action:none}
 .card{background:var(--card);border-radius:16px;padding:14px;margin-top:12px}
 .card h2{margin:0;font-size:18px}
@@ -84,3 +84,6 @@ input[type=time]{flex:1;padding:10px;border-radius:12px;border:1.5px solid var(-
 .inc-btn.decline{background:var(--red)}
 .inc-btn.accept{background:var(--green);animation:shake 1s infinite}
 @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+
+.speech-bubble{position:absolute; background:white; color:#222; padding:8px 12px; border-radius:12px; font-size:13px; max-width:180px; z-index:100; animation:pop .3s ease; box-shadow:0 4px 12px rgba(0,0,0,0.3);}
+.speech-bubble::after{content:''; position:absolute; bottom:-8px; left:50%; transform:translateX(-50%); border:8px solid transparent; border-top-color:white;}
