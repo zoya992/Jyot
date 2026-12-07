@@ -40,6 +40,8 @@ let localStream = null;
 let callTimer = null;
 let callSeconds = 0;
 let incomingCallData = null;
+let heartbeatInterval = null;
+let bellAudio = null;
 
 function el(id) { return document.getElementById(id); }
 function say(s) { el("toast").textContent = s; setTimeout(() => { if(el("toast").textContent === s) el("toast").textContent = ""; }, 4000); }
@@ -49,6 +51,26 @@ function generateFamilyCode() {
   let code = "JYOT-";
   for (let i = 0; i < 6; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
   return code;
+}
+
+// ================= BELL SOUND =================
+function initBellSound() {
+  bellAudio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTGH0fPTgjMGHm7A7+OZSA0PVqzn77BdGAg+ltryxnkpBSl+zPDajzsKElyx6OyrWBUIQ5zd8sFuJAUuhM/z2Yk2Bxhvv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv+7mnEoODVGm5O+0YBcJPZjc8cFvJwY2hNDz14k1BxZqv......');
+  bellAudio.volume = 0.8;
+}
+
+function playBellSound() {
+  if (bellAudio) {
+    bellAudio.currentTime = 0;
+    bellAudio.play().catch(e => console.log("Bell play error:", e));
+  }
+  
+  // Show visual bell notification
+  const bellNotif = el("bell-notification");
+  if (bellNotif) {
+    bellNotif.style.display = "block";
+    setTimeout(() => { bellNotif.style.display = "none"; }, 3000);
+  }
 }
 
 // ================= NOTIFICATIONS =================
@@ -64,6 +86,7 @@ function requestNotificationPermission() {
 auth.signInAnonymously().then((userCredential) => {
   currentUserId = userCredential.user.uid;
   requestNotificationPermission();
+  initBellSound();
   
   const savedProfile = localStorage.getItem("jyot_profile_" + currentUserId);
   const savedFamily = localStorage.getItem("jyot_family_" + currentUserId);
@@ -162,9 +185,13 @@ async function joinFamilyViaSettings() {
     const data = famDoc.data();
     const members = data.members || [];
     
+    // FIX 3: Find next available unique role
     let newRole = -1;
     for(let i=0; i<4; i++) { 
-      if(!members[i] || members[i].name.startsWith("Empty")) { newRole = i; break; } 
+      if(!members[i] || members[i].name.startsWith("Empty") || members[i].role === undefined) { 
+        newRole = i; 
+        break; 
+      } 
     }
     
     if (newRole === -1) { alert("❌ Family is full (4/4)!"); return; }
@@ -199,6 +226,8 @@ function startApp() {
   initStateSync();
   initPeerJS();
   setupSettingsButtons();
+  startHeartbeat(); // FIX 1: Start heartbeat
+  listenForBells(); // Listen for bell events
 }
 
 // ================= SETTINGS & FAMILY LIST =================
@@ -262,7 +291,7 @@ function resetApp() {
   location.reload();
 }
 
-// ================= STATE SYNC =================
+// ================= STATE SYNC & HEARTBEAT =================
 function initStateSync() {
   db.collection("families").doc(familyCode).onSnapshot(doc => {
     if (doc.exists && !isLocalStateUpdate) {
@@ -303,6 +332,19 @@ function initStateSync() {
   }, 30000);
 }
 
+// FIX 1: Heartbeat - Update online status every 10 seconds
+function startHeartbeat() {
+  if (heartbeatInterval) clearInterval(heartbeatInterval);
+  heartbeatInterval = setInterval(() => {
+    if (peer && peer.id) {
+      rtdb.ref(`families/${familyCode}/peers/${myRole}`).update({ 
+        online: true, 
+        lastSeen: firebase.database.ServerValue.TIMESTAMP 
+      });
+    }
+  }, 10000);
+}
+
 function updateState() {
   isLocalStateUpdate = true;
   db.collection("families").doc(familyCode).update({ state: { ub, ubs, wk, lastActive: Date.now() } })
@@ -330,7 +372,7 @@ function loadChatHistory() {
   chatUnsubscribe = db.collection("families").doc(familyCode).collection("chats").doc("global").collection("messages").orderBy("timestamp")
     .onSnapshot((snapshot) => {
       el("chat-messages").innerHTML = "";
-      if (snapshot.empty) { el("chat-messages").innerHTML = '<div style="text-align:center;color:var(--sub);padding:20px;">No messages yet. 👋</div>'; return; }
+      if (snapshot.empty) { el("chat-messages").innerHTML = '<div style="text-align:center;color:var(--sub);padding:20px;">No messages yet. 👋</div>; return; }
       
       snapshot.docChanges().forEach((change) => {
         if (change.type === "added") {
@@ -376,8 +418,46 @@ async function sendMessage() {
 function quickSend(text) { el("chat-input").value = text; sendMessage(); }
 if(el("chat-input")) el("chat-input").addEventListener("keydown", function(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
 
-// ================= PEERJS CALLS =================
+// ================= BELL FEATURE =================
+function ringBell() {
+  // Save bell event to Firebase
+  db.collection("families").doc(familyCode).collection("bells").add({
+    fromRole: myRole,
+    fromName: myProfile.name,
+    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+  });
+  
+  // Play bell on own device immediately
+  playBellSound();
+  say("🔔 Bell rang!");
+}
+
+function listenForBells() {
+  db.collection("families").doc(familyCode).collection("bells")
+    .orderBy("timestamp", "desc")
+    .limit(1)
+    .onSnapshot((snapshot) => {
+      snapshot.docChanges().forEach((change) => {
+        if (change.type === "added") {
+          const bell = change.doc.data();
+          // Don't play if I rang it
+          if (bell.fromRole !== myRole) {
+            playBellSound();
+            say(`🔔 ${bell.fromName} rang the bell!`);
+          }
+        }
+      });
+    });
+}
+
+// ================= PEERJS CALLS (FIXED) =================
 function initPeerJS() {
+  // FIX 2: Destroy old peer if exists
+  if (peer) {
+    peer.destroy();
+    peer = null;
+  }
+  
   const peerId = `jyot_${familyCode}_${myRole}`;
   peer = new Peer(peerId);
   
@@ -400,6 +480,10 @@ function initPeerJS() {
   peer.on('error', (err) => { 
     console.error("PeerJS Error:", err); 
     if(err.type === 'peer-unavailable') say("⚠️ User is offline.");
+    else if(err.type === 'unavailable-id') {
+      // FIX 2: Re-create peer with same ID
+      setTimeout(() => initPeerJS(), 2000);
+    }
     else say("⚠️ Call Error: " + err.type); 
   });
   
@@ -456,13 +540,24 @@ function acceptCall() {
 }
 
 function declineCall() { if (incomingCallData) incomingCallData.close(); incomingCallData = null; el("incoming-call").style.display = "none"; }
+
+// FIX 2: Proper cleanup on end call
 function endCall() {
   if (currentCall) currentCall.close();
   if (localStream) localStream.getTracks().forEach(t => t.stop());
   el("call-overlay").style.display = "none";
   el("remote-video").srcObject = null; el("local-video").srcObject = null;
-  clearInterval(callTimer); callSeconds = 0; el("call-timer").textContent = "00:00"; currentCall = null; say("Call ended.");
+  clearInterval(callTimer); callSeconds = 0; el("call-timer").textContent = "00:00"; currentCall = null; 
+  
+  // FIX 2: Re-initialize PeerJS after call ends
+  setTimeout(() => {
+    if (peer) peer.destroy();
+    initPeerJS();
+  }, 1000);
+  
+  say("Call ended.");
 }
+
 function toggleMic() { if (localStream) { const t = localStream.getAudioTracks()[0]; if (t) { t.enabled = !t.enabled; el("btn-mic").textContent = t.enabled ? "🎙️" : "🔇"; } } }
 function toggleCam() { if (localStream) { const t = localStream.getVideoTracks()[0]; if (t) { t.enabled = !t.enabled; el("btn-cam").textContent = t.enabled ? "📹" : "🚫"; } } }
 function startCallTimer() { callSeconds = 0; callTimer = setInterval(() => { callSeconds++; const m = Math.floor(callSeconds / 60).toString().padStart(2, '0'); const s = (callSeconds % 60).toString().padStart(2, '0'); el("call-timer").textContent = `${m}:${s}`; }, 1000); }
