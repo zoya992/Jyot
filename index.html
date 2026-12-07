@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jyot 3D Home</title>
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
@@ -51,6 +51,7 @@
       <button class="alt iconbtn" onclick="openChat()">💬 Chat</button>
       <button class="alt iconbtn" onclick="openCall('audio')">📞 Audio</button>
       <button class="alt iconbtn" onclick="openCall('video')">📹 Video</button>
+      <button class="alt iconbtn" onclick="ringBell()">🔔 Bell</button>
     </div>
 
     <label class="lbl" style="margin-top:12px" for="hrs">Demo: hours since phone used: <b id="hv">0</b> h</label>
@@ -153,8 +154,22 @@
   </div>
 </div>
 
+<!-- ================= BELL NOTIFICATION ================= -->
+<div id="bell-notification" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(255,182,39,0.95); color:#2a1a00; padding:30px 50px; border-radius:20px; font-size:48px; font-weight:bold; z-index:500; animation:bellRing 0.5s ease-in-out infinite; box-shadow:0 10px 40px rgba(0,0,0,0.5);">
+  🔔
+  <div style="font-size:18px; margin-top:10px; text-align:center;" id="bell-message">Bell is ringing!</div>
+</div>
+
+<style>
+@keyframes bellRing {
+  0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+  25% { transform: translate(-50%, -50%) rotate(-15deg); }
+  75% { transform: translate(-50%, -50%) rotate(15deg); }
+}
+</style>
+
 <script>document.write('<script src="three.min.js"><\/script>');</script>
 <script>if(!window.THREE){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');}</script>
-<script src="script.js?v=10"></script>
+<script src="script.js?v=11"></script>
 </body>
 </html>
