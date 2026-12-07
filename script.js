@@ -34,7 +34,6 @@ var chatOpen = false;
 let chatUnsubscribe = null;
 let isLocalStateUpdate = false;
 
-// Call Variables
 let peer = null;
 let currentCall = null;
 let localStream = null;
@@ -52,7 +51,7 @@ function generateFamilyCode() {
   return code;
 }
 
-// ================= NOTIFICATIONS SETUP =================
+// ================= NOTIFICATIONS =================
 function requestNotificationPermission() {
   if ("Notification" in window && Notification.permission === "default") {
     Notification.requestPermission().then(permission => {
@@ -61,10 +60,10 @@ function requestNotificationPermission() {
   }
 }
 
-// ================= AUTH & INITIAL FLOW =================
+// ================= AUTH =================
 auth.signInAnonymously().then((userCredential) => {
   currentUserId = userCredential.user.uid;
-  requestNotificationPermission(); // Request permission on load
+  requestNotificationPermission();
   
   const savedProfile = localStorage.getItem("jyot_profile_" + currentUserId);
   const savedFamily = localStorage.getItem("jyot_family_" + currentUserId);
@@ -111,22 +110,44 @@ async function createNewFamily() {
 async function loadFamilyAndStart() {
   try {
     const famDoc = await db.collection("families").doc(familyCode).get();
-    if (!famDoc.exists) { alert("Family not found!"); resetApp(); return; }
+    if (!famDoc.exists) { 
+      alert("⚠️ Family not found! App reset ho raha hai."); 
+      resetApp(); 
+      return; 
+    }
     
     const data = famDoc.data();
-    familyData = data.members || familyData;
-    if (data.state) { ub = data.state.ub || ub; ubs = data.state.ubs || ubs; wk = data.state.wk || wk; }
     
-    myRole = familyData.findIndex(m => m.name === myProfile.name && m.role !== undefined);
-    if (myRole === -1) {
-       for(let i=0; i<4; i++) { if(familyData[i].name.startsWith("Empty")) { myRole = i; break; } }
+    if (!data.members || !Array.isArray(data.members) || data.members.length !== 4) {
+      alert("⚠️ Purana family data! App reset ho raha hai.");
+      resetApp();
+      return;
     }
+    
+    familyData = data.members;
+    if (data.state) { 
+      ub = data.state.ub || ub; 
+      ubs = data.state.ubs || ubs; 
+      wk = data.state.wk || wk; 
+    }
+    
+    myRole = familyData.findIndex(m => m && m.name === myProfile.name && m.role !== undefined);
+    if (myRole === -1) {
+       for(let i=0; i<4; i++) { 
+         if(!familyData[i] || familyData[i].name.startsWith("Empty")) { myRole = i; break; } 
+       }
+    }
+    if (myRole === -1) myRole = 0;
     
     familyData[myRole] = { ...myProfile, role: myRole, online: true };
     await db.collection("families").doc(familyCode).update({ [`members.${myRole}`]: familyData[myRole] });
     
     startApp();
-  } catch (e) { console.error(e); alert("Load error"); }
+  } catch (e) { 
+    console.error("Load Error:", e); 
+    alert("⚠️ Load Error: " + e.message + "\n\nApp reset ho raha hai.");
+    resetApp(); 
+  }
 }
 
 async function joinFamilyViaSettings() {
@@ -134,27 +155,34 @@ async function joinFamilyViaSettings() {
   if (!code) return;
   
   say("Joining...");
-  const famDoc = await db.collection("families").doc(code).get();
-  if (!famDoc.exists) { alert("❌ Invalid Code!"); return; }
-  
-  const data = famDoc.data();
-  const members = data.members || [];
-  
-  let newRole = -1;
-  for(let i=0; i<4; i++) { if(members[i].name.startsWith("Empty")) { newRole = i; break; } }
-  
-  if (newRole === -1) { alert("❌ Family is full (4/4)!"); return; }
-  
-  familyCode = code;
-  myRole = newRole;
-  familyData = members;
-  familyData[myRole] = { ...myProfile, role: myRole, online: true };
-  
-  await db.collection("families").doc(familyCode).update({ [`members.${myRole}`]: familyData[myRole] });
-  localStorage.setItem("jyot_family_" + currentUserId, familyCode);
-  
-  closeSettings();
-  startApp();
+  try {
+    const famDoc = await db.collection("families").doc(code).get();
+    if (!famDoc.exists) { alert("❌ Invalid Code!"); return; }
+    
+    const data = famDoc.data();
+    const members = data.members || [];
+    
+    let newRole = -1;
+    for(let i=0; i<4; i++) { 
+      if(!members[i] || members[i].name.startsWith("Empty")) { newRole = i; break; } 
+    }
+    
+    if (newRole === -1) { alert("❌ Family is full (4/4)!"); return; }
+    
+    familyCode = code;
+    myRole = newRole;
+    familyData = members;
+    familyData[myRole] = { ...myProfile, role: myRole, online: true };
+    
+    await db.collection("families").doc(familyCode).update({ [`members.${myRole}`]: familyData[myRole] });
+    localStorage.setItem("jyot_family_" + currentUserId, familyCode);
+    
+    closeSettings();
+    startApp();
+  } catch(e) {
+    console.error(e);
+    alert("❌ Join Error: " + e.message);
+  }
 }
 
 el("btn-join-family").onclick = joinFamilyViaSettings;
@@ -173,7 +201,7 @@ function startApp() {
   setupSettingsButtons();
 }
 
-// ================= SETTINGS & FAMILY LIST UI =================
+// ================= SETTINGS & FAMILY LIST =================
 function updateFamilyMembersList() {
   const container = el("family-list-container");
   if (!container) return;
@@ -181,9 +209,9 @@ function updateFamilyMembersList() {
   
   familyData.forEach((member, index) => {
     const isMe = index === myRole;
-    const isEmpty = member.name.startsWith("Empty");
+    const isEmpty = !member || member.name.startsWith("Empty");
     const roleName = index === 0 ? "Host" : `Member ${index}`;
-    const statusClass = member.online ? "online" : "";
+    const statusClass = member && member.online ? "online" : "";
     const initial = isEmpty ? "?" : member.name.charAt(0).toUpperCase();
     
     const html = `
@@ -204,7 +232,7 @@ function updateFamilyMembersList() {
 
 function setupSettingsButtons() {
   el("btn-open-settings").onclick = () => {
-    updateFamilyMembersList(); // Refresh list when opening settings
+    updateFamilyMembersList();
     el("settings-backdrop").classList.add("on");
     el("settings-modal").classList.add("on");
   };
@@ -242,19 +270,18 @@ function initStateSync() {
       if (data.state) { ub = data.state.ub || ub; ubs = data.state.ubs || ubs; wk = data.state.wk || wk; }
       if (data.members) {
         familyData = data.members;
-        // Update online status from RTDB if available (optional enhancement)
       }
       el("wk").value = wk[myRole] || "07:00";
       info();
     }
   });
 
-  // Listen to RTDB for online status updates
   rtdb.ref(`families/${familyCode}/peers`).on('value', (snapshot) => {
     const peers = snapshot.val() || {};
     let changed = false;
     for(let i=0; i<4; i++) {
       if(peers[i] && peers[i].online !== undefined) {
+        if(!familyData[i]) familyData[i] = { name: "Empty", gender: "male", role: i, online: false };
         if(familyData[i].online !== peers[i].online) {
           familyData[i].online = peers[i].online;
           changed = true;
@@ -282,7 +309,7 @@ function updateState() {
     .then(() => { setTimeout(() => isLocalStateUpdate = false, 1000); });
 }
 
-// ================= CHAT LOGIC & NOTIFICATIONS =================
+// ================= CHAT & NOTIFICATIONS =================
 function initChat() { console.log("Chat init"); }
 function openChat() {
   chatOpen = true;
@@ -310,18 +337,16 @@ function loadChatHistory() {
           const msg = change.doc.data();
           addMessageToUI(msg);
           
-          // Trigger Notification if message is from someone else and chat is closed
           if (msg.senderId !== currentUserId && !chatOpen) {
             if ("Notification" in window && Notification.permission === "granted") {
               new Notification(`💬 ${msg.senderName}`, {
                 body: msg.text,
-                icon: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png' // Generic chat icon
+                icon: 'https://cdn-icons-png.flaticon.com/512/3135/3135715.png'
               });
             }
           }
         }
       });
-      // Fallback for initial load
       if(snapshot.docChanges().length === 0) {
          snapshot.forEach(doc => addMessageToUI(doc.data()));
       }
@@ -351,7 +376,7 @@ async function sendMessage() {
 function quickSend(text) { el("chat-input").value = text; sendMessage(); }
 if(el("chat-input")) el("chat-input").addEventListener("keydown", function(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
 
-// ================= PEERJS CALLS (FIXED) =================
+// ================= PEERJS CALLS =================
 function initPeerJS() {
   const peerId = `jyot_${familyCode}_${myRole}`;
   peer = new Peer(peerId);
@@ -374,7 +399,7 @@ function initPeerJS() {
   
   peer.on('error', (err) => { 
     console.error("PeerJS Error:", err); 
-    if(err.type === 'peer-unavailable') say("⚠️ User is offline or ID not found.");
+    if(err.type === 'peer-unavailable') say("⚠️ User is offline.");
     else say("⚠️ Call Error: " + err.type); 
   });
   
@@ -393,7 +418,7 @@ async function openCall(type) {
   }
   
   if (targetRole === -1) { say("⚠️ No online family member to call!"); return; }
-  if (!peer || !peer.id) { say("⚠️ Call service connecting... try again in 2 sec."); return; }
+  if (!peer || !peer.id) { say("⚠️ Call service connecting... try again."); return; }
   
   const targetPeerId = `jyot_${familyCode}_${targetRole}`;
   try {
@@ -442,7 +467,7 @@ function toggleMic() { if (localStream) { const t = localStream.getAudioTracks()
 function toggleCam() { if (localStream) { const t = localStream.getVideoTracks()[0]; if (t) { t.enabled = !t.enabled; el("btn-cam").textContent = t.enabled ? "📹" : "🚫"; } } }
 function startCallTimer() { callSeconds = 0; callTimer = setInterval(() => { callSeconds++; const m = Math.floor(callSeconds / 60).toString().padStart(2, '0'); const s = (callSeconds % 60).toString().padStart(2, '0'); el("call-timer").textContent = `${m}:${s}`; }, 1000); }
 
-// ================= 3D APP LOGIC (GLASS WALL RULE) =================
+// ================= 3D APP =================
 function init3DApp() {
   if(!window.THREE){el("wrap").innerHTML='<p style="padding:20px;color:#f3e9d2">3D library did not load.</p>';return;}
 
@@ -452,9 +477,9 @@ function init3DApp() {
     let hair = f.gender === 'female' ? 0x1b1b1b : 0x222222;
     let shirt = f.gender === 'female' ? 0xd9467a : 0x3b7dd8;
     let pants = f.gender === 'female' ? 0x7a2a50 : 0x2c3350;
-    if (f.name.startsWith("Empty")) { shirt = 0x555555; pants = 0x333333; } 
-    if (f.gender === 'female' && !f.name.startsWith("Empty")) { dress = 1; long = 1; }
-    return { n: f.name, h: 0, skin, hair, shirt, pants, sc, dress, long, photo: f.photo };
+    if (!f || f.name.startsWith("Empty")) { shirt = 0x555555; pants = 0x333333; } 
+    if (f.gender === 'female' && f && !f.name.startsWith("Empty")) { dress = 1; long = 1; }
+    return { n: f ? f.name : "Empty", h: 0, skin, hair, shirt, pants, sc, dress, long, photo: f ? f.photo : null };
   });
 
   function lvl(h){return Math.max(0.05,1-(h/3)*0.95)}
@@ -580,7 +605,7 @@ function init3DApp() {
       if(o.userData.bulb!==undefined || o.userData.sw!==undefined){
         var targetRoom = o.userData.bulb !== undefined ? o.userData.bulb : o.userData.sw;
         if(targetRoom !== myRole) {
-          say("🔒 Yeh " + familyData[targetRoom].name + " ka room hai.");
+          say("🔒 Yeh " + (familyData[targetRoom] ? familyData[targetRoom].name : "Unknown") + " ka room hai.");
           return;
         }
         toggleBulb(targetRoom);
@@ -588,7 +613,7 @@ function init3DApp() {
       }
       if(ci>=0){
         if(ci !== myRole) {
-          say("🔒 Yeh " + familyData[ci].name + " ka character hai.");
+          say("🔒 Yeh " + (familyData[ci] ? familyData[ci].name : "Unknown") + " ka character hai.");
           sel=ci;SND.select();el("hrs").value=Math.min(4,members[sel].h);info();
           return; 
         }
