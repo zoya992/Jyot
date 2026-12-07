@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jyot 3D Home</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=8">
 
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
@@ -14,59 +14,41 @@
 </head>
 <body>
 
-<!-- ================= WELCOME SCREEN (Choose Create/Join) ================= -->
-<div id="welcome-screen" class="setup-screen" style="display:none;">
+<!-- ================= QUICK PROFILE SCREEN (Pehli baar) ================= -->
+<div id="profile-screen" class="setup-screen" style="display:none;">
   <div class="setup-card">
-    <h1>🪔 Jyot 3D</h1>
-    <p class="tag">Apne ghar ko ek dusre se jodein.</p>
-    
-    <button class="primary-btn" id="btn-create" style="margin-top:20px;">✨ Create New Family</button>
-    <p style="text-align:center;color:var(--sub);font-size:12px;margin:12px 0;">— ya —</p>
-    <button class="alt full-btn" id="btn-join">🔗 Join Existing Family</button>
-    
-    <div id="join-form" style="display:none;margin-top:16px;">
-      <label class="lbl">Family Code enter karein:</label>
-      <input id="join-code" type="text" placeholder="JYOT-XXXXXX" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:inherit;text-transform:uppercase;letter-spacing:2px;">
-      <button class="primary-btn" id="btn-join-go" style="margin-top:10px;width:100%;">Join Family</button>
+    <h1>🪔 Welcome to Jyot 3D</h1>
+    <p class="tag">Apna naam aur gender chunein taaki aapka character ban sake.</p>
+    <div class="member-setup-card">
+      <div class="setup-row">
+        <label style="flex:2">Mera Naam<br><input type="text" id="my-name" value="Mom"></label>
+        <label style="flex:1">Gender<br>
+          <select id="my-gender">
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+          </select>
+        </label>
+      </div>
     </div>
-  </div>
-</div>
-
-<!-- ================= SETUP SCREEN (Names & Gender) ================= -->
-<div id="setup-screen" class="setup-screen" style="display:none;">
-  <div class="setup-card">
-    <h1>🪔 Family Setup</h1>
-    <p class="tag" id="setup-subtitle">Apne 4 family members ka naam aur gender set karein.</p>
-    <div id="members-setup"></div>
-    <button id="save-setup" class="primary-btn" style="margin-top:16px; width:100%;">✓ Done - Start App</button>
-    <p class="hint" style="margin-top:12px;">🔒 End-to-end encrypted.</p>
-  </div>
-</div>
-
-<!-- ================= FAMILY CODE DISPLAY (After Create) ================= -->
-<div id="code-screen" class="setup-screen" style="display:none;">
-  <div class="setup-card" style="text-align:center;">
-    <h1>🎉 Family Created!</h1>
-    <p class="tag">Yeh code dusre phones mein enter karein:</p>
-    <div class="code-box" id="display-code">JYOT-XXXXXX</div>
-    <button class="alt full-btn" id="btn-copy-code" style="margin-top:16px;">📋 Copy Code</button>
-    <p class="hint" style="margin-top:16px;">⚠️ Yeh code share karna zaroori hai! Iske bina doosre phone connect nahi honge.</p>
-    <button class="primary-btn" id="btn-goto-app" style="margin-top:20px;width:100%;">→ Start App</button>
+    <button id="btn-start-profile" class="primary-btn" style="margin-top:16px; width:100%;">Start App</button>
   </div>
 </div>
 
 <!-- ================= MAIN APP ================= -->
 <div id="main-app" style="display:none;">
-  <h1>🪔 Jyot 3D</h1>
-  <p class="tag">Family: <b id="family-code-label">JYOT-XXXXXX</b> • Drag to rotate</p>
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <h1 style="margin:0;">🪔 Jyot 3D</h1>
+    <button id="btn-open-settings" class="alt" style="flex:0; padding:8px 12px; font-size:18px;">⚙️</button>
+  </div>
+  <p class="tag" id="family-status">Family: Loading...</p>
   <div id="wrap"><canvas id="c"></canvas></div>
 
   <div class="card">
-    <h2 id="who">Mom</h2>
+    <h2 id="who">Me</h2>
     <p id="info"></p>
     
     <div class="row">
-      <button class="alt iconbtn" onclick="openChat()">💬 Chat <span class="badge" id="chat-badge" style="display:none;">0</span></button>
+      <button class="alt iconbtn" onclick="openChat()">💬 Chat</button>
       <button class="alt iconbtn" onclick="openCall('audio')">📞 Audio</button>
       <button class="alt iconbtn" onclick="openCall('video')">📹 Video</button>
     </div>
@@ -80,22 +62,43 @@
     <div class="row"><button id="snd" class="alt">🔊 Sound: on</button></div>
     <label class="lbl" for="bri">Room light: <b id="bv">80</b>%</label>
     <input id="bri" type="range" min="15" max="100" step="1" value="80">
-    <label class="lbl" for="wk">Wake-up time (Auto-wake)</label>
+    <label class="lbl" for="wk">Wake-up time</label>
     <div class="row">
       <input id="wk" type="time" value="07:00">
-      <button id="wdemo" class="alt">⏩ Demo: morning</button>
+      <button id="wdemo" class="alt">⏩ Demo</button>
     </div>
-    <div class="row">
-      <button id="pic" class="alt">📷 Add my face</button>
-      <button id="unpic" class="alt">Remove photo</button>
-    </div>
-    <input id="file" type="file" accept="image/*" hidden>
     <div class="toast" id="toast"></div>
-    <div class="row" style="margin-top:12px;">
-      <button id="reset-setup" class="alt" style="font-size:12px; padding:8px;">⚙️ Reset Family Setup</button>
-    </div>
   </div>
-  <p class="hint">🔒 End-to-end encrypted. Location never tracked.</p>
+  <p class="hint">🔒 End-to-end encrypted.</p>
+</div>
+
+<!-- ================= SETTINGS MODAL ================= -->
+<div id="settings-backdrop" class="jy-backdrop" onclick="closeSettings()"></div>
+<div id="settings-modal" class="jy-sheet" style="height:70vh;">
+  <div class="jy-grab"></div>
+  <div class="jy-head">
+    <div class="jy-ht"><b>⚙️ Settings</b><small id="settings-role-display">Role: Host</small></div>
+    <button class="jy-x" onclick="closeSettings()">✕</button>
+  </div>
+  <div class="jy-msgs" style="padding:20px;">
+    <h3 style="color:var(--btn); margin-top:0;">👨‍👩‍👧‍👦 My Family</h3>
+    <p style="font-size:13px; color:var(--sub);">Apna Family Code share karein ya kisi ka code enter karke join karein.</p>
+    
+    <div class="code-box" id="display-family-code">JYOT-XXXXXX</div>
+    <div class="row">
+      <button class="alt" id="btn-copy-code">📋 Copy Code</button>
+      <button class="alt" id="btn-share-code">📤 Share</button>
+    </div>
+
+    <hr style="border-color:var(--line); margin:20px 0;">
+    
+    <h3 style="color:var(--btn);">🔗 Join Another Family</h3>
+    <input id="join-code-input" type="text" placeholder="Enter Family Code (JYOT-...)" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:inherit;text-transform:uppercase;margin-bottom:10px;">
+    <button class="primary-btn" id="btn-join-family" style="width:100%;">Join Family</button>
+
+    <hr style="border-color:var(--line); margin:20px 0;">
+    <button class="alt" id="btn-reset-app" style="width:100%; color:var(--red); border-color:var(--red);">🔄 Reset App & Leave Family</button>
+  </div>
 </div>
 
 <!-- ================= CHAT BOTTOM SHEET ================= -->
@@ -103,16 +106,12 @@
 <div class="jy-sheet" id="chat-sheet">
   <div class="jy-grab"></div>
   <div class="jy-head">
-    <div class="jy-av" id="chat-avatar">👩<span class="jy-dot"></span></div>
-    <div class="jy-ht"><b id="chat-name">Mom</b><small id="chat-status">online</small></div>
-    <button class="jy-mini" onclick="closeChat();openCall('audio')">📞</button>
-    <button class="jy-mini" onclick="closeChat();openCall('video')">📹</button>
+    <div class="jy-ht"><b id="chat-name">Family Chat</b><small id="chat-status">online</small></div>
     <button class="jy-x" onclick="closeChat()">✕</button>
   </div>
   <div class="jy-msgs" id="chat-messages"></div>
   <div class="jy-chips">
     <button class="jy-chip" onclick="quickSend('🪔 I am OK')">🪔 I am OK</button>
-    <button class="jy-chip" onclick="quickSend('❤️ Thinking of you')">❤️ Thinking of you</button>
     <button class="jy-chip" onclick="quickSend('Khana kha liya?')">🍽️ Khana?</button>
     <button class="jy-chip" onclick="quickSend('Call me')">📞 Call me</button>
   </div>
@@ -127,10 +126,7 @@
   <video id="remote-video" autoplay playsinline></video>
   <video id="local-video" autoplay playsinline muted></video>
   <div class="call-header">
-    <div class="call-info">
-      <b id="call-person-name">Mom</b>
-      <small id="call-timer">00:00</small>
-    </div>
+    <div class="call-info"><b id="call-person-name">Calling...</b><small id="call-timer">00:00</small></div>
   </div>
   <div class="call-controls">
     <button class="ctrl-btn" id="btn-mic" onclick="toggleMic()">🎙️</button>
@@ -143,8 +139,8 @@
 <div class="incoming-call" id="incoming-call" style="display:none;">
   <div class="inc-content">
     <div class="inc-avatar">👤</div>
-    <h2 id="inc-name">Dad</h2>
-    <p id="inc-type">Incoming Video Call...</p>
+    <h2 id="inc-name">Family Member</h2>
+    <p id="inc-type">Incoming Call...</p>
   </div>
   <div class="inc-actions">
     <button class="inc-btn decline" onclick="declineCall()">✕</button>
@@ -154,6 +150,6 @@
 
 <script>document.write('<script src="three.min.js"><\/script>');</script>
 <script>if(!window.THREE){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');}</script>
-<script src="script.js?v=5"></script>
+<script src="script.js?v=8"></script>
 </body>
 </html>
