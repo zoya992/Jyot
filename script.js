@@ -42,17 +42,14 @@ let callSeconds = 0;
 let incomingCallData = null;
 let heartbeatInterval = null;
 let bellAudioContext = null;
-let ambientAudioContext = null;
-let ambientOscillators = [];
 
 // Day/Night state
-let isDayMode = false; // false = night, true = day
+let isDayMode = false;
 let dayNightAuto = true;
 let sunMesh = null;
 let dayLight = null;
-
-// Settings state
-let settingsOpen = false;
+let scene3D = null;
+let moonMesh3D = null;
 
 function el(id) { return document.getElementById(id); }
 function say(s) { el("toast").textContent = s; setTimeout(() => { if(el("toast").textContent === s) el("toast").textContent = ""; }, 4000); }
@@ -64,82 +61,32 @@ function generateFamilyCode() {
   return code;
 }
 
-// ================= POINT 7: AUTO DAY/NIGHT =================
+// ================= DAY/NIGHT =================
 function getTimeOfDay() {
   const hour = new Date().getHours();
-  return (hour >= 6 && hour < 18); // 6 AM to 6 PM = day
+  return (hour >= 6 && hour < 18);
 }
 
 function applyDayNightMode(forceState) {
-  if (!window.THREE) return;
+  if (forceState !== undefined) isDayMode = forceState;
+  else if (dayNightAuto) isDayMode = getTimeOfDay();
   
-  if (forceState !== undefined) {
-    isDayMode = forceState;
-  } else if (dayNightAuto) {
-    isDayMode = getTimeOfDay();
-  }
+  const toggleBtn = el("btn-time-toggle");
+  if (toggleBtn) toggleBtn.textContent = isDayMode ? "☀️ Day" : "🌙 Night";
+  const icon = el("daynight-icon");
+  if (icon) icon.textContent = isDayMode ? "☀️" : "🌙";
+  const label = el("daynight-label");
+  if (label) label.textContent = isDayMode ? "Day Mode" : "Night Mode";
   
-  // Update UI
-  el("btn-time-toggle").textContent = isDayMode ? "☀️ Day" : "🌙 Night";
-  el("daynight-icon").textContent = isDayMode ? "☀️" : "🌙";
-  el("daynight-label").textContent = isDayMode ? "Day Mode" : "Night Mode";
-  
-  // Update 3D scene
   if (scene3D) {
-    if (isDayMode) {
-      scene3D.background = new THREE.Color(0x87ceeb); // Sky blue
-      if (dayLight) dayLight.intensity = 0.8;
-      if (sunMesh) sunMesh.visible = true;
-      if (moonMesh3D) moonMesh3D.visible = false;
-    } else {
-      scene3D.background = new THREE.Color(0x0a1022); // Night
-      if (dayLight) dayLight.intensity = 0.1;
-      if (sunMesh) sunMesh.visible = false;
-      if (moonMesh3D) moonMesh3D.visible = true;
-    }
+    scene3D.background = new THREE.Color(isDayMode ? 0x87ceeb : 0x0a1022);
+    if (dayLight) dayLight.intensity = isDayMode ? 0.8 : 0.25;
+    if (sunMesh) sunMesh.visible = isDayMode;
+    if (moonMesh3D) moonMesh3D.visible = !isDayMode;
   }
 }
 
-// ================= POINT 4: ROOM AMBIENT MUSIC =================
-function initAmbientMusic() {
-  try {
-    ambientAudioContext = new (window.AudioContext || window.webkitAudioContext)();
-  } catch(e) {
-    console.log("Ambient audio not supported");
-  }
-}
-
-function playAmbientForRoom(roomIndex) {
-  if (!ambientAudioContext) return;
-  if (ambientAudioContext.state === 'suspended') ambientAudioContext.resume();
-  
-  // Stop previous
-  stopAmbient();
-  
-  const freqs = [220, 261, 329, 196]; // Different tone per room
-  const freq = freqs[roomIndex] || 220;
-  
-  const osc = ambientAudioContext.createOscillator();
-  const gain = ambientAudioContext.createGain();
-  
-  osc.type = 'sine';
-  osc.frequency.value = freq;
-  gain.gain.value = 0.05; // Very low volume
-  
-  osc.connect(gain);
-  gain.connect(ambientAudioContext.destination);
-  osc.start();
-  ambientOscillators.push({ osc, gain });
-}
-
-function stopAmbient() {
-  ambientOscillators.forEach(o => {
-    try { o.osc.stop(); } catch(e) {}
-  });
-  ambientOscillators = [];
-}
-
-// ================= POINT 5: CHARACTER SPEECH (TTS) =================
+// ================= CHARACTER SPEECH (FIXED) =================
 let speechTargetRole = -1;
 
 function openSpeechForCharacter(roleIndex) {
@@ -160,32 +107,67 @@ async function sendSpeech() {
   const text = el("speech-input").value.trim();
   if (!text || speechTargetRole === -1) return;
   
+  const targetName = familyData[speechTargetRole].name;
   closeSpeech();
   
-  // Save to Firebase
-  await db.collection("families").doc(familyCode).collection("speech").add({
-    fromRole: myRole,
-    fromName: myProfile.name,
-    toRole: speechTargetRole,
-    toName: familyData[speechTargetRole].name,
-    text: text,
-    timestamp: firebase.firestore.FieldValue.serverTimestamp()
-  });
-  
-  // Speak locally
+  // Speak locally (user gesture ke andar hi call ho raha hai)
   speakText(text);
-  say(`🗣️ ${myProfile.name} ne bola: "${text}"`);
+  
+  // Save to Firebase
+  try {
+    await db.collection("families").doc(familyCode).collection("speech").add({
+      fromRole: myRole,
+      fromName: myProfile.name,
+      toRole: speechTargetRole,
+      toName: targetName,
+      text: text,
+      timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    say(`🗣️ ${myProfile.name} ne ${targetName} se kaha: "${text}"`);
+  } catch(e) { say("❌ Speech save error"); }
 }
 
 function speakText(text) {
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'hi-IN'; // Hindi
-    utterance.rate = 1;
-    utterance.pitch = 1;
-    window.speechSynthesis.speak(utterance);
+  if (!('speechSynthesis' in window)) { say("⚠️ Speech not supported"); return; }
+  
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  
+  // Voice selection with fallback
+  const voices = window.speechSynthesis.getVoices();
+  let selectedVoice = null;
+  
+  // Try Hindi first
+  selectedVoice = voices.find(v => v.lang.startsWith('hi'));
+  // Fallback to English India
+  if (!selectedVoice) selectedVoice = voices.find(v => v.lang === 'en-IN');
+  // Fallback to any English
+  if (!selectedVoice) selectedVoice = voices.find(v => v.lang.startsWith('en'));
+  // Fallback to first available
+  if (!selectedVoice && voices.length > 0) selectedVoice = voices[0];
+  
+  if (selectedVoice) {
+    utterance.voice = selectedVoice;
+    utterance.lang = selectedVoice.lang;
+  } else {
+    utterance.lang = 'hi-IN';
   }
+  
+  utterance.rate = 0.9;
+  utterance.pitch = 1;
+  utterance.volume = 1;
+  
+  utterance.onend = () => console.log("Speech ended");
+  utterance.onerror = (e) => console.log("Speech error:", e);
+  
+  window.speechSynthesis.speak(utterance);
+}
+
+// Voices load hone ka wait karo
+if ('speechSynthesis' in window) {
+  window.speechSynthesis.onvoiceschanged = () => {
+    console.log("Voices loaded:", window.speechSynthesis.getVoices().length);
+  };
 }
 
 function listenForSpeech() {
@@ -197,9 +179,8 @@ function listenForSpeech() {
         if (change.type === "added") {
           const speech = change.doc.data();
           if (speech.fromRole !== myRole) {
-            // Show speech bubble on character
-            showSpeechBubble(speech.toRole, speech.text, speech.fromName);
-            // Speak it
+            say(`💬 ${speech.fromName} ne kaha: "${speech.text}"`);
+            // Doosre phone par bhi speak karo
             setTimeout(() => speakText(speech.text), 500);
           }
         }
@@ -207,13 +188,7 @@ function listenForSpeech() {
     });
 }
 
-function showSpeechBubble(roleIndex, text, fromName) {
-  // Find the character's 3D position and show bubble
-  // For simplicity, show as toast
-  say(`💬 ${fromName}: "${text}"`);
-}
-
-// ================= POINT 3: NOTIFICATIONS (On User Action) =================
+// ================= NOTIFICATIONS =================
 let notifPermissionAsked = false;
 
 function requestNotificationPermission() {
@@ -223,29 +198,22 @@ function requestNotificationPermission() {
   notifPermissionAsked = true;
   Notification.requestPermission().then(permission => {
     updateNotifStatus();
-    console.log("Notification permission:", permission);
   });
 }
 
 function updateNotifStatus() {
   const statusEl = el("notif-status");
   if (!statusEl) return;
-  if (!("Notification" in window)) {
-    statusEl.textContent = "Not supported";
-  } else if (Notification.permission === "granted") {
-    statusEl.textContent = "✅ Enabled";
-  } else if (Notification.permission === "denied") {
-    statusEl.textContent = "❌ Denied - Enable in browser settings";
-  } else {
-    statusEl.textContent = "⏳ Not set";
-  }
+  if (!("Notification" in window)) statusEl.textContent = "Not supported";
+  else if (Notification.permission === "granted") statusEl.textContent = "✅ Enabled";
+  else if (Notification.permission === "denied") statusEl.textContent = "❌ Denied";
+  else statusEl.textContent = "⏳ Not set";
 }
 
-// ================= BELL SOUND =================
+// ================= BELL =================
 function initBellSound() {
-  try {
-    bellAudioContext = new (window.AudioContext || window.webkitAudioContext)();
-  } catch(e) { console.log("Bell audio not supported"); }
+  try { bellAudioContext = new (window.AudioContext || window.webkitAudioContext)(); } 
+  catch(e) {}
 }
 
 function playBellSound() {
@@ -256,8 +224,7 @@ function playBellSound() {
   if (bellAudioContext.state === 'suspended') bellAudioContext.resume();
   
   const now = bellAudioContext.currentTime;
-  const frequencies = [880, 1100, 880];
-  frequencies.forEach((freq, index) => {
+  [880, 1100, 880].forEach((freq, index) => {
     const osc = bellAudioContext.createOscillator();
     const gain = bellAudioContext.createGain();
     osc.type = 'sine';
@@ -283,7 +250,6 @@ function playBellSound() {
 auth.signInAnonymously().then((userCredential) => {
   currentUserId = userCredential.user.uid;
   initBellSound();
-  initAmbientMusic();
   updateNotifStatus();
   
   const savedProfile = localStorage.getItem("jyot_profile_" + currentUserId);
@@ -341,15 +307,19 @@ async function loadFamilyAndStart() {
     familyData = data.members;
     if (data.state) { ub = data.state.ub || ub; ubs = data.state.ubs || ubs; wk = data.state.wk || wk; }
     
-    myRole = familyData.findIndex(m => m && m.name === myProfile.name && m.role !== undefined);
+    // FIX 3: Find role by userId, not by name
+    myRole = familyData.findIndex(m => m && m.userId === currentUserId);
     if (myRole === -1) {
-       for(let i=0; i<4; i++) { 
-         if(!familyData[i] || familyData[i].name.startsWith("Empty")) { myRole = i; break; } 
-       }
+      myRole = familyData.findIndex(m => m && m.name === myProfile.name);
+    }
+    if (myRole === -1) {
+      for(let i=0; i<4; i++) { 
+        if(!familyData[i] || familyData[i].name.startsWith("Empty")) { myRole = i; break; } 
+      }
     }
     if (myRole === -1) myRole = 0;
     
-    familyData[myRole] = { ...myProfile, role: myRole, online: true };
+    familyData[myRole] = { ...myProfile, role: myRole, userId: currentUserId, online: true };
     await db.collection("families").doc(familyCode).update({ [`members.${myRole}`]: familyData[myRole] });
     
     startApp();
@@ -368,11 +338,16 @@ async function joinFamilyViaSettings() {
     const data = famDoc.data();
     const members = data.members || [];
     
-    let newRole = -1;
-    for(let i=0; i<4; i++) { 
-      if(!members[i] || members[i].name.startsWith("Empty") || members[i].role === undefined) { 
-        newRole = i; break; 
-      } 
+    // FIX 3: Check if this user already has a role
+    let existingRole = members.findIndex(m => m && m.userId === currentUserId);
+    let newRole = existingRole !== -1 ? existingRole : -1;
+    
+    if (newRole === -1) {
+      for(let i=0; i<4; i++) { 
+        if(!members[i] || members[i].name.startsWith("Empty") || !members[i].userId) { 
+          newRole = i; break; 
+        } 
+      }
     }
     
     if (newRole === -1) { alert("❌ Family is full!"); return; }
@@ -380,7 +355,7 @@ async function joinFamilyViaSettings() {
     familyCode = code;
     myRole = newRole;
     familyData = members;
-    familyData[myRole] = { ...myProfile, role: myRole, online: true };
+    familyData[myRole] = { ...myProfile, role: myRole, userId: currentUserId, online: true };
     
     await db.collection("families").doc(familyCode).update({ [`members.${myRole}`]: familyData[myRole] });
     localStorage.setItem("jyot_family_" + currentUserId, familyCode);
@@ -394,7 +369,7 @@ el("btn-join-family").onclick = joinFamilyViaSettings;
 
 function startApp() {
   el("main-app").style.display = "block";
-  el("family-status").textContent = `Family: ${familyCode}`;
+  el("family-status").textContent = `Family: ${familyCode} | Role: ${myRole}`;
   el("display-family-code").textContent = familyCode;
   el("settings-role-display").textContent = `Role: ${myRole === 0 ? 'Host' : 'Member ' + myRole}`;
   
@@ -407,27 +382,28 @@ function startApp() {
   listenForBells();
   listenForSpeech();
   
-  // Apply initial day/night
   applyDayNightMode();
-  // Check every minute for auto day/night
   setInterval(() => { if (dayNightAuto) applyDayNightMode(); }, 60000);
 }
 
-// ================= POINT 6: SETTINGS (Fixed Open/Close) =================
+// ================= SETTINGS (FIXED - Point 1) =================
+function openSettings() {
+  updateFamilyMembersList();
+  updateNotifStatus();
+  el("settings-backdrop").classList.add("on");
+  el("settings-modal").classList.add("on");
+}
+
+function closeSettings() {
+  el("settings-backdrop").classList.remove("on");
+  el("settings-modal").classList.remove("on");
+}
+
 function setupSettingsButtons() {
-  // Close button
+  // FIX: Direct class toggle, no flag issues
+  el("btn-open-settings").onclick = openSettings;
   el("btn-close-settings").onclick = closeSettings;
   el("settings-backdrop").onclick = closeSettings;
-  
-  // Open button
-  el("btn-open-settings").onclick = () => {
-    if (settingsOpen) return; // Prevent double-open
-    settingsOpen = true;
-    updateFamilyMembersList();
-    updateNotifStatus();
-    el("settings-backdrop").classList.add("on");
-    el("settings-modal").classList.add("on");
-  };
   
   el("btn-copy-code").onclick = async () => {
     try { await navigator.clipboard.writeText(familyCode); say("✅ Code copied!"); } catch(e) {}
@@ -440,31 +416,18 @@ function setupSettingsButtons() {
   el("btn-reset-app").onclick = () => {
     if(confirm("Reset App?")) resetApp();
   };
-  
-  // Notification enable button
   el("btn-enable-notif").onclick = () => {
     requestNotificationPermission();
   };
-  
-  // Day/Night toggle
   el("btn-toggle-daynight").onclick = () => {
     dayNightAuto = !dayNightAuto;
     applyDayNightMode(!isDayMode);
     el("daynight-status").textContent = dayNightAuto ? "Auto based on time" : "Manual mode";
   };
-  
-  // Top time toggle button
   el("btn-time-toggle").onclick = () => {
     dayNightAuto = false;
     applyDayNightMode(!isDayMode);
   };
-}
-
-function closeSettings() {
-  if (!settingsOpen) return;
-  settingsOpen = false;
-  el("settings-backdrop").classList.remove("on");
-  el("settings-modal").classList.remove("on");
 }
 
 function resetApp() {
@@ -473,7 +436,7 @@ function resetApp() {
   location.reload();
 }
 
-// ================= SETTINGS & FAMILY LIST =================
+// ================= FAMILY LIST =================
 function updateFamilyMembersList() {
   const container = el("family-list-container");
   if (!container) return;
@@ -502,7 +465,7 @@ function updateFamilyMembersList() {
   });
 }
 
-// ================= STATE SYNC & HEARTBEAT =================
+// ================= STATE SYNC =================
 function initStateSync() {
   db.collection("families").doc(familyCode).onSnapshot(doc => {
     if (doc.exists && !isLocalStateUpdate) {
@@ -541,7 +504,6 @@ function initStateSync() {
   }, 30000);
 }
 
-// POINT 1 FIX: Heartbeat starts only after PeerJS is open
 function startHeartbeat() {
   if (heartbeatInterval) clearInterval(heartbeatInterval);
   heartbeatInterval = setInterval(() => {
@@ -560,18 +522,15 @@ function updateState() {
     .then(() => { setTimeout(() => isLocalStateUpdate = false, 1000); });
 }
 
-// ================= POINT 2: CHAT WITH DYNAMIC NAMES =================
-function initChat() { console.log("Chat init"); }
+// ================= CHAT =================
+function initChat() {}
 
 function openChat() {
-  // POINT 3: Request notification on first user action
   requestNotificationPermission();
-  
   chatOpen = true;
   el("chat-backdrop").classList.add("on");
   el("chat-sheet").classList.add("on");
   
-  // POINT 2: Dynamic header - show family name
   const familyName = familyData[myRole] ? familyData[myRole].name : "Me";
   el("chat-name").textContent = `${familyName}'s Family Chat`;
   
@@ -584,14 +543,6 @@ function closeChat() {
   el("chat-sheet").classList.remove("on");
   if (chatUnsubscribe) { chatUnsubscribe(); chatUnsubscribe = null; }
 }
-
-// Bind close chat button
-document.addEventListener('DOMContentLoaded', () => {
-  const closeChatBtn = el("btn-close-chat");
-  if (closeChatBtn) closeChatBtn.onclick = closeChat;
-  const chatBackdrop = el("chat-backdrop");
-  if (chatBackdrop) chatBackdrop.onclick = closeChat;
-});
 
 function loadChatHistory() {
   el("chat-messages").innerHTML = '<div style="text-align:center;color:var(--sub);padding:20px;">Loading...</div>';
@@ -626,7 +577,6 @@ function addMessageToUI(msg) {
   const isMe = msg.senderId === currentUserId;
   div.className = "jy-b " + (isMe ? "me" : "them");
   
-  // POINT 2: Use senderRole to get proper name from familyData
   let senderName = msg.senderName || 'Unknown';
   if (msg.senderRole !== undefined && familyData[msg.senderRole]) {
     senderName = familyData[msg.senderRole].name;
@@ -652,7 +602,15 @@ async function sendMessage() {
 function quickSend(text) { el("chat-input").value = text; sendMessage(); }
 if(el("chat-input")) el("chat-input").addEventListener("keydown", function(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
 
-// ================= BELL FEATURE =================
+// Bind chat close buttons
+setTimeout(() => {
+  const closeChatBtn = el("btn-close-chat");
+  if (closeChatBtn) closeChatBtn.onclick = closeChat;
+  const chatBackdrop = el("chat-backdrop");
+  if (chatBackdrop) chatBackdrop.onclick = closeChat;
+}, 100);
+
+// ================= BELL =================
 function ringBell() {
   requestNotificationPermission();
   db.collection("families").doc(familyCode).collection("bells").add({
@@ -678,25 +636,33 @@ function listenForBells() {
     });
 }
 
-// ================= POINT 1: PEERJS CALLS (Fixed) =================
+// ================= PEERJS CALLS (FIXED - Point 3) =================
 function initPeerJS() {
-  if (peer) { peer.destroy(); peer = null; }
+  if (peer) { 
+    try { peer.destroy(); } catch(e) {}
+    peer = null; 
+  }
   if (heartbeatInterval) clearInterval(heartbeatInterval);
   
   const peerId = `jyot_${familyCode}_${myRole}`;
-  peer = new Peer(peerId);
+  peer = new Peer(peerId, { debug: 2 });
   
   peer.on('open', (id) => {
-    console.log('My Peer ID:', id);
+    console.log('✅ My Peer ID:', id);
     rtdb.ref(`families/${familyCode}/peers/${myRole}`).set({ 
       peerId: id, userId: currentUserId, online: true, name: myProfile.name,
       lastSeen: firebase.database.ServerValue.TIMESTAMP 
     });
-    // POINT 1: Start heartbeat AFTER peer is open
     startHeartbeat();
   });
   
+  peer.on('connection', (conn) => {
+    // Handle data connections if needed
+    console.log('Data connection from:', conn.peer);
+  });
+  
   peer.on('call', (call) => {
+    console.log('📞 Incoming call from:', call.peer);
     incomingCallData = call;
     const meta = call.metadata || {};
     el("inc-name").textContent = meta.fromName || "Family Member";
@@ -707,28 +673,46 @@ function initPeerJS() {
   peer.on('error', (err) => { 
     console.error("PeerJS Error:", err); 
     if(err.type === 'peer-unavailable') say("⚠️ User offline.");
-    else if(err.type === 'unavailable-id') setTimeout(() => initPeerJS(), 2000);
+    else if(err.type === 'unavailable-id') {
+      console.log("Re-initializing peer...");
+      setTimeout(() => initPeerJS(), 3000);
+    }
     else say("⚠️ Call Error: " + err.type); 
+  });
+  
+  peer.on('disconnected', () => {
+    console.log("Peer disconnected, reconnecting...");
+    try { peer.reconnect(); } catch(e) {}
   });
   
   window.addEventListener('beforeunload', () => { 
     rtdb.ref(`families/${familyCode}/peers/${myRole}`).update({ online: false }); 
-    if(peer) peer.destroy();
+    if(peer) try { peer.destroy(); } catch(e) {}
   });
 }
 
 async function openCall(type) {
   requestNotificationPermission();
   
+  // FIX 3: Find ALL online members, pick first one that's not me
   let targetRole = -1;
   for(let i=0; i<4; i++) { 
-    if(i !== myRole && familyData[i] && !familyData[i].name.startsWith("Empty") && familyData[i].online) { 
-      targetRole = i; break; 
+    if(i !== myRole && familyData[i] && familyData[i].userId && !familyData[i].name.startsWith("Empty")) { 
+      // Check if online via RTDB peers
+      const peerRef = rtdb.ref(`families/${familyCode}/peers/${i}`);
+      const snap = await peerRef.once('value');
+      if (snap.exists() && snap.val().online) {
+        targetRole = i; 
+        break; 
+      }
     } 
   }
   
-  if (targetRole === -1) { say("⚠️ No online member!"); return; }
-  if (!peer || !peer.id) { say("⚠️ Connecting... try again."); return; }
+  if (targetRole === -1) { 
+    say("⚠️ No online member! Check Settings - dono green dot hone chahiye."); 
+    return; 
+  }
+  if (!peer || !peer.id) { say("⚠️ Call service connecting... try again."); return; }
   
   const targetPeerId = `jyot_${familyCode}_${targetRole}`;
   try {
@@ -742,7 +726,12 @@ async function openCall(type) {
     currentCall = peer.call(targetPeerId, localStream, { metadata: { fromRole: myRole, fromName: myProfile.name, video: type === 'video' } });
     currentCall.on('stream', (remoteStream) => { el("remote-video").srcObject = remoteStream; startCallTimer(); });
     currentCall.on('close', () => endCall());
-  } catch (err) { say("⚠️ Camera/Mic denied."); }
+    currentCall.on('error', (err) => { console.error("Call error:", err); say("❌ Call failed"); endCall(); });
+  } catch (err) { 
+    console.error(err);
+    say("⚠️ Camera/Mic denied."); 
+    el("call-overlay").style.display = "none";
+  }
 }
 
 function acceptCall() {
@@ -761,25 +750,28 @@ function acceptCall() {
     incomingCallData = null;
     currentCall.on('stream', (remoteStream) => { el("remote-video").srcObject = remoteStream; });
     currentCall.on('close', () => endCall());
+    currentCall.on('error', () => endCall());
     startCallTimer();
+  }).catch(err => {
+    say("⚠️ Camera/Mic denied");
+    declineCall();
   });
 }
 
-function declineCall() { if (incomingCallData) incomingCallData.close(); incomingCallData = null; el("incoming-call").style.display = "none"; }
+function declineCall() { 
+  if (incomingCallData) { try { incomingCallData.close(); } catch(e) {} } 
+  incomingCallData = null; 
+  el("incoming-call").style.display = "none"; 
+}
 
 function endCall() {
-  if (currentCall) currentCall.close();
+  if (currentCall) { try { currentCall.close(); } catch(e) {} }
   if (localStream) localStream.getTracks().forEach(t => t.stop());
   el("call-overlay").style.display = "none";
   el("remote-video").srcObject = null; el("local-video").srcObject = null;
   clearInterval(callTimer); callSeconds = 0; el("call-timer").textContent = "00:00"; currentCall = null; 
   
-  // POINT 1: Re-init PeerJS and restart heartbeat
-  setTimeout(() => {
-    if (peer) peer.destroy();
-    initPeerJS();
-  }, 1000);
-  
+  setTimeout(() => initPeerJS(), 1500);
   say("Call ended.");
 }
 
@@ -787,10 +779,7 @@ function toggleMic() { if (localStream) { const t = localStream.getAudioTracks()
 function toggleCam() { if (localStream) { const t = localStream.getVideoTracks()[0]; if (t) { t.enabled = !t.enabled; el("btn-cam").textContent = t.enabled ? "📹" : "🚫"; } } }
 function startCallTimer() { callSeconds = 0; callTimer = setInterval(() => { callSeconds++; const m = Math.floor(callSeconds / 60).toString().padStart(2, '0'); const s = (callSeconds % 60).toString().padStart(2, '0'); el("call-timer").textContent = `${m}:${s}`; }, 1000); }
 
-// ================= 3D APP =================
-let scene3D = null;
-let moonMesh3D = null;
-
+// ================= 3D APP (Music Removed - Point 4) =================
 function init3DApp() {
   if(!window.THREE){el("wrap").innerHTML='<p style="padding:20px;color:#f3e9d2">3D library did not load.</p>';return;}
 
@@ -818,10 +807,10 @@ function init3DApp() {
   scene3D.background = new THREE.Color(isDayMode ? 0x87ceeb : 0x0a1022);
   var camera=new THREE.PerspectiveCamera(45,1,0.1,150);
   scene3D.add(new THREE.HemisphereLight(0x5a6aa8,0x1a1f33,0.55));
-  var mn=new THREE.DirectionalLight(0x9db4ff,0.25);mn.position.set(-6,10,12);scene3D.add(mn);
-  dayLight = mn;
+  dayLight = new THREE.DirectionalLight(0x9db4ff, isDayMode ? 0.8 : 0.25);
+  dayLight.position.set(-6,10,12);
+  scene3D.add(dayLight);
 
-  // POINT 7: Add Sun for day mode
   sunMesh = new THREE.Mesh(new THREE.SphereGeometry(2,20,20), new THREE.MeshBasicMaterial({color:0xffdd44}));
   sunMesh.position.set(-22,26,-45);
   sunMesh.visible = isDayMode;
@@ -832,7 +821,11 @@ function init3DApp() {
 
   var ground=new THREE.Mesh(new THREE.CircleGeometry(40,48),M(0x16261f,1)); ground.rotation.x=-Math.PI/2;ground.position.y=-0.31;scene3D.add(ground);
   var st=[];for(var s=0;s<260;s++){var a=Math.random()*6.283,e=0.25+Math.random()*1.1;st.push(Math.cos(a)*Math.cos(e)*70,Math.sin(e)*70,-Math.abs(Math.sin(a))*Math.cos(e)*70-5);}
-  var sgm=new THREE.BufferGeometry();sgm.setAttribute("position",new THREE.Float32BufferAttribute(st,3)); scene3D.add(new THREE.Points(sgm,new THREE.PointsMaterial({color:0xffffff,size:0.35})));
+  var sgm=new THREE.BufferGeometry();sgm.setAttribute("position",new THREE.Float32BufferAttribute(st,3)); 
+  var starsPoints = new THREE.Points(sgm,new THREE.PointsMaterial({color:0xffffff,size:0.35}));
+  starsPoints.visible = !isDayMode;
+  scene3D.add(starsPoints);
+  
   moonMesh3D=new THREE.Mesh(new THREE.SphereGeometry(2,20,20),new THREE.MeshBasicMaterial({color:0xf4efd8})); 
   moonMesh3D.position.set(22,26,-45);
   moonMesh3D.visible = !isDayMode;
@@ -900,7 +893,7 @@ function init3DApp() {
   function drawName(o,txt){var g=o.c.getContext("2d");g.clearRect(0,0,256,64);g.font="bold 34px system-ui,sans-serif";g.textAlign="center";g.fillStyle="#fff";g.shadowColor="#000";g.shadowBlur=6;g.fillText(txt,128,44);o.sp.material.map.needsUpdate=true;}
   function drawBub(o,txt){if(o.t===txt)return;o.t=txt;var g=o.c.getContext("2d");g.clearRect(0,0,64,64);g.font="40px sans-serif";g.textAlign="center";g.fillText(txt,32,46);o.sp.material.map.needsUpdate=true;o.sp.visible=!!txt;}
 
-  function person(m){ var g=new THREE.Group(),bd=new THREE.Group();g.add(bd); var skin=M(m.skin,.6),shirt=M(m.shirt,.8),pants=M(m.pants,.8),hair=M(m.hair,.9),P={}; function cyl(rt,rb,h,mt,x,y,z,p){var o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),mt);o.position.set(x,y,z);(p||bd).add(o);return o;} [-1,1].forEach(function(s){ var lg=new THREE.Group();lg.position.set(s*0.1,0.92,0);bd.add(lg); cyl(0.078,0.058,0.86,pants,0,-0.43,0,lg); var sh=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.07,0.24),M(0x222222));sh.position.set(0,-0.89,0.05);lg.add(sh); P[s<0?"lL":"lR"]=lg; var ar=new THREE.Group();ar.position.set(s*0.25,1.5,0);bd.add(ar); cyl(0.052,0.046,0.3,shirt,0,-0.15,0,ar);cyl(0.042,0.036,0.3,skin,0,-0.45,0,ar); var hd=new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8),skin);hd.position.y=-0.63;ar.add(hd); P[s<0?"aL":"aR"]=ar; }); cyl(0.2,0.165,0.62,shirt,0,1.23,0); cyl(0.165,0.17,0.2,pants,0,0.94,0); if(m.dress)cyl(0.17,0.32,0.62,shirt,0,0.7,0); cyl(0.045,0.05,0.12,skin,0,1.58,0); var head=new THREE.Group();head.position.y=1.71;head.scale.set(0.93,1.08,1);bd.add(head); head.add(new THREE.Mesh(new THREE.SphereGeometry(0.13,24,18),skin)); var hc=new THREE.Mesh(new THREE.SphereGeometry(0.139,22,14,0,6.283,0,1.9),hair);hc.rotation.x=-0.28;head.add(hc); if(m.long){var lh=new THREE.Mesh(new THREE.CylinderGeometry(0.125,0.1,0.42,14),hair);lh.position.set(0,-0.15,-0.06);head.add(lh);} var face=[]; [-1,1].forEach(function(s){ var e=new THREE.Mesh(new THREE.SphereGeometry(0.02,8,8),M(0x1a1010,.3));e.position.set(s*0.045,0.015,0.118);head.add(e);face.push(e); var b=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.009,0.01),hair);b.position.set(s*0.045,0.058,0.122);head.add(b);face.push(b); }); var no=new THREE.Mesh(new THREE.SphereGeometry(0.02,8,8),M(m.skin*0.93,.6));no.position.set(0,-0.012,0.13);head.add(no);face.push(no); var mo=new THREE.Mesh(new THREE.BoxGeometry(0.055,0.009,0.01),M(0xa14a4a));mo.position.set(0,-0.055,0.122);head.add(mo);face.push(mo); var patch=new THREE.Mesh(new THREE.SphereGeometry(0.143,24,20,Math.PI/2-0.8,1.6,0.55,1.7),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8})); patch.visible=false;head.add(patch); P.patch=patch;P.face=face; P.mo = mo; g.scale.setScalar(m.sc); return {g:g,bd:bd,P:P}; }
+  function person(m){ var g=new THREE.Group(),bd=new THREE.Group();g.add(bd); var skin=M(m.skin,.6),shirt=M(m.shirt,.8),pants=M(m.pants,.8),hair=M(m.hair,.9),P={}; function cyl(rt,rb,h,mt,x,y,z,p){var o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),mt);o.position.set(x,y,z);(p||bd).add(o);return o;} [-1,1].forEach(function(s){ var lg=new THREE.Group();lg.position.set(s*0.1,0.92,0);bd.add(lg); cyl(0.078,0.058,0.86,pants,0,-0.43,0,lg); var sh=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.07,0.24),M(0x222222));sh.position.set(0,-0.89,0.05);lg.add(sh); P[s<0?"lL":"lR"]=lg; var ar=new THREE.Group();ar.position.set(s*0.25,1.5,0);bd.add(ar); cyl(0.052,0.046,0.3,shirt,0,-0.15,0,ar);cyl(0.042,0.036,0.3,skin,0,-0.45,0,ar); var hd=new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8),skin);hd.position.y=-0.63;ar.add(hd); P[s<0?"aL":"aR"]=ar; }); cyl(0.2,0.165,0.62,shirt,0,1.23,0); cyl(0.165,0.17,0.2,pants,0,0.94,0); if(m.dress)cyl(0.17,0.32,0.62,shirt,0,0.7,0); cyl(0.045,0.05,0.12,skin,0,1.58,0); var head=new THREE.Group();head.position.y=1.71;head.scale.set(0.93,1.08,1);bd.add(head); head.add(new THREE.Mesh(new THREE.SphereGeometry(0.13,24,18),skin)); var hc=new THREE.Mesh(new THREE.SphereGeometry(0.139,22,14,0,6.283,0,1.9),hair);hc.rotation.x=-0.28;head.add(hc); if(m.long){var lh=new THREE.Mesh(new THREE.CylinderGeometry(0.125,0.1,0.42,14),hair);lh.position.set(0,-0.15,-0.06);head.add(lh);} var face=[]; [-1,1].forEach(function(s){ var e=new THREE.Mesh(new THREE.SphereGeometry(0.02,8,8),M(0x1a1010,.3));e.position.set(s*0.045,0.015,0.118);head.add(e);face.push(e); var b=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.009,0.01),hair);b.position.set(s*0.045,0.058,0.122);head.add(b);face.push(b); }); var no=new THREE.Mesh(new THREE.SphereGeometry(0.02,8,8),M(m.skin*0.93,.6));no.position.set(0,-0.012,0.13);head.add(no);face.push(no); var mo=new THREE.Mesh(new THREE.BoxGeometry(0.055,0.009,0.01),M(0xa14a4a));mo.position.set(0,-0.055,0.122);head.add(mo);face.push(mo); var patch=new THREE.Mesh(new THREE.SphereGeometry(0.143,24,20,Math.PI/2-0.8,1.6,0.55,1.7),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8})); patch.visible=false;head.add(patch); P.patch=patch;P.face=face; g.scale.setScalar(m.sc); return {g:g,bd:bd,P:P}; }
 
   var chs=[];
   for(var n=0;n<4;n++){ var pp=person(members[n]),nm=sprite(1.5,0.375,256,64),bb=sprite(0.55,0.55,64,64); pp.g.add(nm.sp);pp.g.add(bb.sp); nm.sp.position.y=2.05;bb.sp.position.y=2.5; drawName(nm,members[n].n);drawBub(bb,""); pp.g.userData.c=n;scene3D.add(pp.g); var col=n&1; chs.push({i:n,g:pp.g,bd:pp.bd,P:pp.P,nm:nm,bb:bb, x:rnd(col?1:-3,col?3:-1),y:fy(n>>1),z:rnd(-0.3,1.1), path:[],next:rnd(1,4),act:-1,goal:-1,actT:0,pt:0,sa:-2,lie:false,f:0,yaw:0,ph:0,bt:0,btxt:"",mv:false}); }
@@ -943,7 +936,6 @@ function init3DApp() {
         return;
       }
       if(ci>=0){
-        // POINT 5: Open speech input for character
         openSpeechForCharacter(ci);
         sel=ci;SND.select();el("hrs").value=Math.min(4,members[sel].h);info();
         return; 
@@ -955,8 +947,6 @@ function init3DApp() {
       if(members[myRole].h>=3||ub[myRole]===0){say("Aap so rahe hain.");return;} 
       if(onStairs(c))return; 
       var sp=spot(room);c.act=-1;c.goal=-1;SND.select();planTo(c,room,sp.x,sp.z);c.next=12;bubble(c,"👟",1.5); 
-      // POINT 4: Play ambient music for room
-      if (soundOn) playAmbientForRoom(room);
     } 
   }
 
