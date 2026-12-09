@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<h1>🪔 Jyot 3D</h1>
+<div class="top"><h1>🪔 Jyot 3D</h1><button id="setBtn" class="alt" aria-label="Settings">⚙️</button></div>
 <p class="tag">Drag to rotate. Tap a person, then tap a room to send them there. Tap the wall switch next to the door to turn a room light on or off.</p>
 <div id="wrap"><canvas id="c"></canvas></div>
 
@@ -25,7 +25,6 @@
     <button id="ok">🪔 I am OK</button>
     <button id="miss" class="alt">❤️ Thinking of you</button>
   </div>
-  <div class="row"><button id="snd" class="alt">🔊 Sound: on</button></div>
   <label class="lbl" for="bri">Room light: <b id="bv">80</b>% (dim ↔ bright)</label>
   <input id="bri" type="range" min="15" max="100" step="1" value="80">
   <label class="lbl" for="wk">Wake-up time (in sleep mode, alerts start 2 hours after this time)</label>
@@ -33,17 +32,35 @@
     <input id="wk" type="time" value="07:00">
     <button id="wdemo" class="alt">⏩ Demo: morning has come</button>
   </div>
-  <div class="row">
-    <button id="mload">🧍 Load 3D model</button>
-    <button id="mrm" class="alt">Remove model</button>
-  </div>
-  <input id="mfile" type="file" multiple hidden>
   <div class="row demoOnly"><button id="cSim" class="alt">📲 Demo: incoming call</button></div>
   <div class="toast" id="toast"></div>
 </div>
-<div class="card" id="cloudCard"><h2>Family (cloud)</h2><p id="cloudMsg">Connecting…</p><div id="cloudBody"></div></div>
 <div class="card"><h2>Recent calls</h2><ul id="clog" class="clog"></ul></div>
 <p class="hint">Your location and app usage are never tracked.</p>
+
+<!-- Settings screen (sound, 3D model, family cloud) -->
+<div class="ov" id="setOv">
+ <section id="pSet">
+  <div class="ovh"><button class="back alt" id="setBack" aria-label="Back">←</button><div style="flex:1;min-width:0"><b>Settings</b></div></div>
+  <div class="setbody">
+   <div class="card">
+    <h2>Sound</h2>
+    <div class="row"><button id="snd" class="alt">🔊 Sound: on</button></div>
+   </div>
+   <div class="card">
+    <h2>3D model</h2>
+    <p>Pick a .glb file, or Mixamo .fbx files, for <b id="mWho">Mom</b>. Choose the person on the main screen first.</p>
+    <div class="row">
+     <button id="mload">🧍 Load 3D model</button>
+     <button id="mrm" class="alt">Remove model</button>
+    </div>
+    <input id="mfile" type="file" multiple hidden>
+   </div>
+   <div class="card" id="cloudCard"><h2>Family (cloud)</h2><p id="cloudMsg">Connecting…</p><div id="cloudBody"></div></div>
+   <div class="toast" id="setToast"></div>
+  </div>
+ </section>
+</div>
 
 <div class="ov" id="ov">
  <section id="pChat" hidden>
