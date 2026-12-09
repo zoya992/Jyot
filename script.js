@@ -66,7 +66,6 @@ function bed(col,f){
 function plant(x,y,z){B(0.3,0.3,0.3,0x8a5a3a,x,y+0.15,z);var l=new THREE.Mesh(new THREE.SphereGeometry(0.32,12,10),M(0x2e8b57));l.position.set(x,y+0.6,z);scene.add(l);}
 for(var r=0;r<4;r++){bed(r&1,r>>1);}
 plant(-0.5,3,-1.3);plant(1.1,3,1.3);
-B(1.3,0.06,0.65,0x7a5a3a,-1.7,3.75-3+0,-1.25);scene.children.pop();
 B(1.3,0.06,0.65,0x7a5a3a,-1.6,0.75,-1.2);B(0.06,0.75,0.06,0x5a4228,-2.2,0.37,-1.45);B(0.06,0.75,0.06,0x5a4228,-1.0,0.37,-1.45);
 var lap=B(0.45,0.3,0.03,0x9ad1ff,-1.6,1.0,-1.35);lap.material=new THREE.MeshBasicMaterial({color:0x9ad1ff});
 var rug=[0xc0584a,0x4a7fa6,0xb8963e,0x5a9a6a];
@@ -233,7 +232,7 @@ function person(m){
     var e=new THREE.Mesh(new THREE.SphereGeometry(0.02,8,8),M(0x1a1010,.3));e.position.set(s*0.045,0.015,0.118);head.add(e);face.push(e);
     var b=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.009,0.01),hair);b.position.set(s*0.045,0.058,0.122);head.add(b);face.push(b);
   });
-  var no=new THREE.Mesh(new THREE.SphereGeometry(0.02,8,8),M(m.skin*0.93,.6));no.position.set(0,-0.012,0.13);head.add(no);face.push(no);
+  var no=new THREE.Mesh(new THREE.SphereGeometry(0.02,8,8),M(new THREE.Color(m.skin).multiplyScalar(0.93).getHex(),.6));no.position.set(0,-0.012,0.13);head.add(no);face.push(no);
   var mo=new THREE.Mesh(new THREE.BoxGeometry(0.055,0.009,0.01),M(0xa14a4a));mo.position.set(0,-0.055,0.122);head.add(mo);face.push(mo);
   var patch=new THREE.Mesh(new THREE.SphereGeometry(0.143,24,20,Math.PI/2-0.8,1.6,0.55,1.7),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8}));
   patch.visible=false;head.add(patch);
@@ -444,7 +443,7 @@ function info(){
   var cc=el("cCall"),alertNow=ub[sel]>0&&m.h>=3;
   if(cc){cc.classList.toggle("red",alertNow);cc.textContent=alertNow?"📞 Call now":"📞 Call";}
 }
-function say(s){el("toast").textContent=s}
+function say(s){el("toast").textContent=s;var t=el("setToast");if(t)t.textContent=s;}
 el("hrs").oninput=function(e){members[sel].h=parseFloat(e.target.value);info();};
 el("ok").onclick=function(){if(CL.pushStatus)setTimeout(CL.pushStatus,50);
   members[sel].h=0;el("hrs").value=0;if(ub[sel]===0)ub[sel]=ubs[sel]||0.8;force[sel]=0;info();
@@ -460,13 +459,13 @@ el("bri").oninput=function(e){var v=parseInt(e.target.value,10)/100;ub[sel]=v;ub
 
 el("mload").onclick=function(){el("mfile").click();};
 el("mfile").onchange=function(e){
-  var fl=Array.prototype.slice.call(e.target.files||[]),i=sel,out=[],n=0;
+  var picked=Array.prototype.slice.call(e.target.files||[]),i=sel,out=[],n=0;
   e.target.value="";
-  if(!fl.length)return;
-  say("Reading "+fl.length+" file(s) for "+members[i].n+"...");
-  fl.forEach(function(f){
+  if(!picked.length)return;
+  say("Reading "+picked.length+" file(s) for "+members[i].n+"...");
+  picked.forEach(function(f){
     var rd=new FileReader();
-    rd.onload=function(){out.push({name:f.name,buf:rd.result});if(++n===fl.length)installFor(i,out,true);};
+    rd.onload=function(){out.push({name:f.name,buf:rd.result});if(++n===picked.length)installFor(i,out,true);};
     rd.onerror=function(){say("Could not read "+f.name+".");};
     rd.readAsArrayBuffer(f);
   });
@@ -712,5 +711,9 @@ el("askNo").onclick=function(){CM.pend=null;ovHide();};
 renderLog();
 startModels();
 
+
+// settings screen
+el("setBtn").onclick=function(){el("mWho").textContent=members[sel].n;el("setOv").classList.add("on");};
+el("setBack").onclick=function(){el("setOv").classList.remove("on");};
 
 resize();info();frame();
