@@ -4,215 +4,85 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Jyot 3D Home</title>
-<link rel="stylesheet" href="style.css?v=13">
-
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
+<h1>🪔 Jyot 3D</h1>
+<p class="tag">Drag to rotate. Tap a person, then tap a room to send them there. Tap the wall switch next to the door to turn a room light on or off.</p>
+<div id="wrap"><canvas id="c"></canvas></div>
 
-<!-- ================= QUICK PROFILE SCREEN ================= -->
-<div id="profile-screen" class="setup-screen" style="display:none;">
-  <div class="setup-card">
-    <h1>🪔 Welcome to Jyot 3D</h1>
-    <p class="tag">Apna naam aur gender chunein.</p>
-    <div class="member-setup-card">
-      <div class="setup-row">
-        <label style="flex:2">Mera Naam<br><input type="text" id="my-name" value="Mom"></label>
-        <label style="flex:1">Gender<br>
-          <select id="my-gender">
-            <option value="female">Female</option>
-            <option value="male">Male</option>
-          </select>
-        </label>
-      </div>
-    </div>
-    <button id="btn-start-profile" class="primary-btn" style="margin-top:16px; width:100%;">Start App</button>
+<div class="card">
+  <h2 id="who">Mom</h2>
+  <p id="info"></p>
+  <div class="row">
+    <button id="cCall">📞 Call</button>
+    <button id="cVid" class="alt">🎥 Video</button>
+    <button id="cMsg" class="alt">💬 Message</button>
   </div>
+  <label class="lbl demoOnly" style="margin-top:0" for="hrs">Demo: hours since the phone was last used: <b id="hv">0</b> h</label>
+  <input id="hrs" class="demoOnly" type="range" min="0" max="4" step="0.1" value="0">
+  <div class="row">
+    <button id="ok">🪔 I am OK</button>
+    <button id="miss" class="alt">❤️ Thinking of you</button>
+  </div>
+  <div class="row"><button id="snd" class="alt">🔊 Sound: on</button></div>
+  <label class="lbl" for="bri">Room light: <b id="bv">80</b>% (dim ↔ bright)</label>
+  <input id="bri" type="range" min="15" max="100" step="1" value="80">
+  <label class="lbl" for="wk">Wake-up time (in sleep mode, alerts start 2 hours after this time)</label>
+  <div class="row">
+    <input id="wk" type="time" value="07:00">
+    <button id="wdemo" class="alt">⏩ Demo: morning has come</button>
+  </div>
+  <div class="row">
+    <button id="mload">🧍 Load 3D model</button>
+    <button id="mrm" class="alt">Remove model</button>
+  </div>
+  <input id="mfile" type="file" multiple hidden>
+  <div class="row demoOnly"><button id="cSim" class="alt">📲 Demo: incoming call</button></div>
+  <div class="toast" id="toast"></div>
+</div>
+<div class="card" id="cloudCard"><h2>Family (cloud)</h2><p id="cloudMsg">Connecting…</p><div id="cloudBody"></div></div>
+<div class="card"><h2>Recent calls</h2><ul id="clog" class="clog"></ul></div>
+<p class="hint">Your location and app usage are never tracked.</p>
+
+<div class="ov" id="ov">
+ <section id="pChat" hidden>
+  <div class="ovh"><button class="back alt" id="chBack" aria-label="Back">←</button><div style="flex:1;min-width:0"><b id="chName"></b><small id="chSub"></small></div><button class="back alt" id="chCall" aria-label="Voice call">📞</button><button class="back alt" id="chVid" aria-label="Video call">🎥</button></div>
+  <div id="msgs"></div>
+  <div class="chips" id="chips"></div>
+  <div class="inrow"><input id="msgIn" placeholder="Write a message" maxlength="300" aria-label="Write a message"><button id="msgSend" style="flex:none;padding:12px 18px">Send</button></div>
+ </section>
+ <section id="pCall" hidden>
+  <div class="ovh"><div style="flex:1"><b id="cmName"></b><small id="cmState"></small></div><small id="cmTime"></small></div>
+  <div class="callbox"><video id="rv" autoplay playsinline></video><div class="rwin" id="rwin"><i></i><i></i></div><video id="lv" autoplay muted playsinline></video><div class="demo">Demo: the other side is simulated</div></div>
+  <div class="mic"><i id="micb"></i></div>
+  <div class="cbtns" id="cIn"><button id="cDecl" style="background:#b3283a;color:#fff">Decline</button><button id="cAcc" style="background:#1f7a4f;color:#fff">Accept</button></div>
+  <div class="cbtns" id="cOut"><button class="alt" id="cMute">🎤 Mute</button><button class="alt" id="cCam">📷 Camera</button><button class="alt" id="cSpk">🔊 Speaker</button><button id="cEnd" style="background:#b3283a;color:#fff">End</button></div>
+ </section>
+ <div id="ask" hidden><div class="askc"><h2 id="askT"></h2><p id="askP"></p><div class="row"><button id="askMsg" class="alt">Send a message</button><button id="askGo">Call anyway</button></div><button id="askNo" class="alt" style="margin-top:8px;width:100%">Cancel</button></div></div>
 </div>
 
-<!-- ================= MAIN APP ================= -->
-<div id="main-app" style="display:none;">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-    <h1 style="margin:0;">🪔 Jyot 3D</h1>
-    <div style="display:flex;gap:8px;">
-      <button id="btn-time-toggle" class="alt" style="flex:0; padding:8px 12px; font-size:14px;">🌙 Night</button>
-      <button id="btn-open-settings" class="alt" style="flex:0; padding:8px 12px; font-size:18px;">⚙️</button>
-    </div>
-  </div>
-  <p class="tag" id="family-status">Family: Loading...</p>
-  <div id="wrap"><canvas id="c"></canvas></div>
-
-  <div class="card">
-    <h2 id="who">Me</h2>
-    <p id="info"></p>
-    
-    <div class="row">
-      <button class="alt iconbtn" onclick="openChat()">💬 Chat</button>
-      <button class="alt iconbtn" onclick="openCall('audio')">📞 Audio</button>
-      <button class="alt iconbtn" onclick="openCall('video')">📹 Video</button>
-      <button class="alt iconbtn" onclick="ringBell()">🔔 Bell</button>
-    </div>
-
-    <label class="lbl" style="margin-top:12px" for="hrs">Demo: hours since phone used: <b id="hv">0</b> h</label>
-    <input id="hrs" type="range" min="0" max="4" step="0.1" value="0">
-    <div class="row">
-      <button id="ok">🪔 I am OK</button>
-      <button id="miss" class="alt">❤️ Thinking of you</button>
-    </div>
-    <div class="row"><button id="snd" class="alt">🔊 Sound: on</button></div>
-    <label class="lbl" for="bri">Room light: <b id="bv">80</b>%</label>
-    <input id="bri" type="range" min="15" max="100" step="1" value="80">
-    <label class="lbl" for="wk">Wake-up time</label>
-    <div class="row">
-      <input id="wk" type="time" value="07:00">
-      <button id="wdemo" class="alt">⏩ Demo</button>
-    </div>
-    <div class="toast" id="toast"></div>
-  </div>
-  <p class="hint">🔒 End-to-end encrypted.</p>
-</div>
-
-<!-- ================= CHARACTER SPEECH INPUT ================= -->
-<div id="speech-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:150; align-items:center; justify-content:center; padding:20px;">
-  <div style="background:var(--card); border-radius:16px; padding:20px; width:100%; max-width:400px;">
-    <h3 style="margin:0 0 10px 0; color:var(--btn);">💬 <span id="speech-target-name">Character</span> ko bolo:</h3>
-    <textarea id="speech-input" rows="3" placeholder="Yahan type karein..." style="width:100%; padding:12px; border-radius:12px; border:1.5px solid var(--line); background:var(--bg); color:var(--text); font:inherit; font-size:14px; resize:none;"></textarea>
-    <div class="row" style="margin-top:12px;">
-      <button class="alt" onclick="closeSpeech()">Cancel</button>
-      <button class="primary-btn" onclick="sendSpeech()">🗣️ Speak</button>
-    </div>
-  </div>
-</div>
-
-<!-- ================= SETTINGS MODAL ================= -->
-<div id="settings-backdrop" class="jy-backdrop"></div>
-<div id="settings-modal" class="jy-sheet" style="height:85vh;">
-  <div class="jy-grab"></div>
-  <div class="jy-head">
-    <div class="jy-ht"><b>⚙️ Settings</b><small id="settings-role-display">Role: Host</small></div>
-    <button class="jy-x" id="btn-close-settings">✕</button>
-  </div>
-  <div class="jy-msgs" style="padding:20px;">
-    
-    <h3 style="color:var(--btn); margin-top:0;">👨‍👩‍👧‍👦 Family Members</h3>
-    <div id="family-list-container" style="margin-bottom:20px;"></div>
-
-    <hr style="border-color:var(--line); margin:10px 0;">
-    
-    <h3 style="color:var(--btn);">🔗 Invite Others</h3>
-    <p style="font-size:13px; color:var(--sub);">Yeh code unhe bhejein.</p>
-    <div class="code-box" id="display-family-code">JYOT-XXXXXX</div>
-    <div class="row">
-      <button class="alt" id="btn-copy-code">📋 Copy</button>
-      <button class="alt" id="btn-share-code">📤 Share</button>
-    </div>
-
-    <hr style="border-color:var(--line); margin:20px 0;">
-    
-    <h3 style="color:var(--btn);">📥 Join Family</h3>
-    <input id="join-code-input" type="text" placeholder="Enter Family Code (JYOT-...)" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--text);font:inherit;text-transform:uppercase;margin-bottom:10px;">
-    <button class="primary-btn" id="btn-join-family" style="width:100%;">Join Family</button>
-
-    <hr style="border-color:var(--line); margin:20px 0;">
-    
-    <h3 style="color:var(--btn);">🔔 Notifications</h3>
-    <div class="member-row">
-      <div class="member-info">
-        <div style="font-size:20px;">🔔</div>
-        <div>
-          <div class="member-name">Enable Notifications</div>
-          <div class="member-role" id="notif-status">Status: Checking...</div>
-        </div>
-      </div>
-      <button class="alt" id="btn-enable-notif" style="flex:0; padding:8px 12px;">Enable</button>
-    </div>
-
-    <hr style="border-color:var(--line); margin:20px 0;">
-    
-    <h3 style="color:var(--btn);">🌗 Day/Night Mode</h3>
-    <div class="member-row">
-      <div class="member-info">
-        <div style="font-size:20px;" id="daynight-icon">🌙</div>
-        <div>
-          <div class="member-name" id="daynight-label">Night Mode</div>
-          <div class="member-role" id="daynight-status">Auto based on time</div>
-        </div>
-      </div>
-      <button class="alt" id="btn-toggle-daynight" style="flex:0; padding:8px 12px;">Toggle</button>
-    </div>
-
-    <hr style="border-color:var(--line); margin:20px 0;">
-    <button class="alt" id="btn-reset-app" style="width:100%; color:var(--red); border-color:var(--red);">🔄 Reset App & Leave Family</button>
-  </div>
-</div>
-
-<!-- ================= CHAT BOTTOM SHEET ================= -->
-<div class="jy-backdrop" id="chat-backdrop"></div>
-<div class="jy-sheet" id="chat-sheet">
-  <div class="jy-grab"></div>
-  <div class="jy-head">
-    <div class="jy-ht"><b id="chat-name">Family Chat</b><small id="chat-status">online</small></div>
-    <button class="jy-x" id="btn-close-chat">✕</button>
-  </div>
-  <div class="jy-msgs" id="chat-messages"></div>
-  <div class="jy-chips">
-    <button class="jy-chip" onclick="quickSend('🪔 I am OK')">🪔 I am OK</button>
-    <button class="jy-chip" onclick="quickSend('Khana kha liya?')">🍽️ Khana?</button>
-    <button class="jy-chip" onclick="quickSend('Call me')">📞 Call me</button>
-  </div>
-  <div class="jy-inp">
-    <textarea id="chat-input" rows="1" placeholder="Message likhein…"></textarea>
-    <button class="jy-send" onclick="sendMessage()">➤</button>
-  </div>
-</div>
-
-<!-- ================= CALL OVERLAY ================= -->
-<div class="call-overlay" id="call-overlay" style="display:none;">
-  <video id="remote-video" autoplay playsinline></video>
-  <video id="local-video" autoplay playsinline muted></video>
-  <div class="call-header">
-    <div class="call-info"><b id="call-person-name">Calling...</b><small id="call-timer">00:00</small></div>
-  </div>
-  <div class="call-controls">
-    <button class="ctrl-btn" id="btn-mic" onclick="toggleMic()">🎙️</button>
-    <button class="ctrl-btn" id="btn-cam" onclick="toggleCam()">📹</button>
-    <button class="ctrl-btn end-call" onclick="endCall()">📞</button>
-  </div>
-</div>
-
-<!-- ================= INCOMING CALL ================= -->
-<div class="incoming-call" id="incoming-call" style="display:none;">
-  <div class="inc-content">
-    <div class="inc-avatar">👤</div>
-    <h2 id="inc-name">Family Member</h2>
-    <p id="inc-type">Incoming Call...</p>
-  </div>
-  <div class="inc-actions">
-    <button class="inc-btn decline" onclick="declineCall()">✕</button>
-    <button class="inc-btn accept" onclick="acceptCall()">📞</button>
-  </div>
-</div>
-
-<!-- ================= BELL NOTIFICATION ================= -->
-<div id="bell-notification" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(255,182,39,0.95); color:#2a1a00; padding:30px 50px; border-radius:20px; font-size:48px; font-weight:bold; z-index:500; animation:bellRing 0.5s ease-in-out infinite; box-shadow:0 10px 40px rgba(0,0,0,0.5);">
-  🔔
-  <div style="font-size:18px; margin-top:10px; text-align:center;" id="bell-message">Bell is ringing!</div>
-</div>
-
-<style>
-@keyframes bellRing {
-  0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
-  25% { transform: translate(-50%, -50%) rotate(-15deg); }
-  75% { transform: translate(-50%, -50%) rotate(15deg); }
-}
-</style>
-
-<script>document.write('<script src="three.min.js"><\/script>');</script>
-<script>if(!window.THREE){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');}</script>
-<script src="script.js?v=13"></script>
+<!-- Offline use: keep three.min.js (r128) in this folder; it is loaded first -->
+<script src="firebase-config.js"></script>
+<script>
+// Firebase scripts (only for the cloud features). They need internet and a web address (http/https).
+if(location.protocol!=="file:"){["app","auth","firestore"].forEach(function(n){document.write('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-'+n+'-compat.js"><\/script>');});}
+</script>
+<script>
+// try three.min.js from this folder first (offline), else load it from the internet
+document.write('<script src="three.min.js"><\/script>');
+</script>
+<script>
+if(!window.THREE){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');}
+</script>
+<script>
+// optional: GLTFLoader, needed only for real human models (models/*.glb)
+if(window.THREE){document.write('<script src="GLTFLoader.js"><\/script>');}
+</script>
+<script>
+if(window.THREE&&!THREE.GLTFLoader){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');}
+</script>
+<script src="script.js"></script>
+<script src="cloud.js"></script>
 </body>
 </html>
