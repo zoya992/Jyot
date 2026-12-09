@@ -21,6 +21,14 @@ var myLast=Date.now(),dirty=false,lastPush=0,snap="",lastUi=0,timers=false;
 
 function famRef(){return db.collection("families").doc(fam.code);}
 function mySnap(){var m=fam.me;return [ub[m],ubs[m],wk[m],sleepAt[m],force[m]].join("|");}
+// the next wake-up time after the light was switched off (ms), or 0 if unknown
+function wakeTime(i){
+  if(!sleepAt[i])return 0;
+  var p=(wk[i]||"07:00").split(":"),d=new Date(sleepAt[i]);
+  d.setHours(parseInt(p[0],10),parseInt(p[1],10),0,0);
+  if(d.getTime()<=sleepAt[i])d.setDate(d.getDate()+1);
+  return d.getTime();
+}
 function myDoc(slot){return {uid:uid,n:NAMES[slot],ub:ub[slot],ubs:ubs[slot],wk:wk[slot],sleepAt:sleepAt[slot],force:force[slot],last:Date.now(),upd:Date.now()};}
 
 // ---------- sign in ----------
@@ -98,6 +106,7 @@ function enter(code,slot){
   fam={code:code,me:slot};
   CL.on=true;CL.me=slot;CL.uidOf=[null,null,null,null];
   document.body.classList.add("cloud");
+  el("wdemo").style.display="none";   // the demo button is not needed with the real clock
   var i;for(i=0;i<4;i++)members[i].empty=true;
   sel=slot;myLast=Date.now();lastAct[slot]=myLast;
   famRef().collection("members").onSnapshot(onMembers,function(e){note("Cloud error ("+(e.code||"error")+"). Check the Firestore rules.");});
@@ -137,6 +146,11 @@ function tick(){
   var me=fam.me,now=Date.now(),i;
   lastAct[me]=myLast;
   for(i=0;i<4;i++)if(!members[i].empty)members[i].h=Math.max(0,(now-lastAct[i])/3600000);
+  // real morning: if you use the app after your wake-up time, the light comes back on by itself
+  if(ub[me]===0&&!force[me]){
+    var wt=wakeTime(me);
+    if(wt&&now>=wt&&myLast>=wt){ub[me]=ubs[me]||0.8;say("Good morning! Your light is back on.");SND.ok();info();}
+  }
   var s=mySnap();
   if(s!==snap){snap=s;push();}
   else if(dirty&&now-lastPush>90000)push();
