@@ -65,3 +65,8 @@ button.red{background:#d64550;color:#fff;animation:pulse 1.4s ease-in-out infini
 .cl-code{font-size:26px;font-weight:700;letter-spacing:3px;text-align:center;margin:8px 0}
 .cl-mem{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
 .cl-mem li{padding:6px 0;border-bottom:1px solid rgba(122,102,80,.25)}
+
+/* settings screen */
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#setBtn{flex:none;width:44px;height:44px;padding:0;border-radius:50%;font-size:20px}
+.setbody{flex:1;overflow:auto;padding:0 14px 24px}
