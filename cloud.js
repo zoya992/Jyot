@@ -20,7 +20,7 @@ var uid=null,fam=null,lastAct=[0,0,0,0],msgs=[],firstMem=true,firstMsg=true;
 var myLast=Date.now(),dirty=false,lastPush=0,snap="",lastUi=0,timers=false;
 
 function famRef(){return db.collection("families").doc(fam.code);}
-function mySnap(){var m=fam.me;return [ub[m],ubs[m],wk[m],sleepAt[m],force[m]].join("|");}
+function mySnap(){var m=fam.me;return [ub[m],ubs[m],wk[m],sleepAt[m],force[m],members[m].n].join("|");}
 // the next wake-up time after the light was switched off (ms), or 0 if unknown
 function wakeTime(i){
   if(!sleepAt[i])return 0;
@@ -29,7 +29,7 @@ function wakeTime(i){
   if(d.getTime()<=sleepAt[i])d.setDate(d.getDate()+1);
   return d.getTime();
 }
-function myDoc(slot){return {uid:uid,n:NAMES[slot],ub:ub[slot],ubs:ubs[slot],wk:wk[slot],sleepAt:sleepAt[slot],force:force[slot],last:Date.now(),upd:Date.now()};}
+function myDoc(slot){return {uid:uid,n:members[slot].n,ub:ub[slot],ubs:ubs[slot],wk:wk[slot],sleepAt:sleepAt[slot],force:force[slot],last:Date.now(),upd:Date.now()};}
 
 // ---------- sign in ----------
 auth.signInAnonymously().catch(function(e){
@@ -125,6 +125,7 @@ function onMembers(qs){
   qs.forEach(function(d){
     i=parseInt(d.id,10);var x=d.data();if(!(i>=0&&i<4))return;
     seen[i]=1;CL.uidOf[i]=x.uid;members[i].empty=false;
+    if(x.n&&(i!==me||firstMem))applyName(i,x.n);
     if(i!==me||firstMem){
       ub[i]=(typeof x.ub==="number")?x.ub:0.8;ubs[i]=x.ubs||0.8;wk[i]=x.wk||"07:00";sleepAt[i]=x.sleepAt||0;force[i]=x.force||0;
     }
@@ -139,7 +140,7 @@ function onMembers(qs){
 }
 function push(){
   if(!fam)return;lastPush=Date.now();dirty=false;var i=fam.me;
-  famRef().collection("members").doc(String(i)).update({ub:ub[i],ubs:ubs[i],wk:wk[i],sleepAt:sleepAt[i],force:force[i],last:myLast,upd:Date.now()}).catch(function(){});
+  famRef().collection("members").doc(String(i)).update({n:members[i].n,ub:ub[i],ubs:ubs[i],wk:wk[i],sleepAt:sleepAt[i],force:force[i],last:myLast,upd:Date.now()}).catch(function(){});
 }
 function tick(){
   if(!fam)return;
@@ -167,10 +168,10 @@ function statusText(i){
 }
 function updMem(){
   var ul=el("clMem");if(!ul)return;ul.innerHTML="";
-  for(var i=0;i<4;i++)ul.appendChild(mk("li",null,NAMES[i]+(i===fam.me?" (you)":"")+": "+statusText(i)));
+  for(var i=0;i<4;i++)ul.appendChild(mk("li",null,members[i].n+(i===fam.me?" (you)":"")+": "+statusText(i)));
 }
 function renderFam(){
-  clear();note("Connected ✅ You are "+NAMES[fam.me]+".");
+  clear();note("Connected ✅ You are "+members[fam.me].n+".");
   body.appendChild(mk("p",null,"Family code. Share it with your family:"));
   body.appendChild(mk("div","cl-code",fam.code));
   var ul=mk("ul","cl-mem");ul.id="clMem";body.appendChild(ul);
@@ -199,8 +200,9 @@ function onMsgs(qs){
       var x=ch.doc.data();
       if(x.to===fam.me&&x.from!==fam.me){
         var open=(CM.chat===x.from&&!el("pChat").hidden&&el("ov").classList.contains("on"));
-        if(!open){say("💬 "+NAMES[x.from]+": "+x.t);bubble(chs[x.from],"💬",2.5);}
+        if(!open){say("💬 "+members[x.from].n+": "+x.t);bubble(chs[x.from],"💬",2.5);}
         SND.love();
+        NT.show("💬 "+members[x.from].n,x.t,"msg"+x.from);
         if(navigator.vibrate){try{navigator.vibrate(150);}catch(e){}}
       }
     });
@@ -214,13 +216,13 @@ CL.thread=function(i){
 };
 CL.send=function(i,txt){
   var to=CL.uidOf[i];
-  if(!to){say(NAMES[i]+" has not joined yet.");return;}
+  if(!to){say(members[i].n+" has not joined yet.");return;}
   famRef().collection("msgs").add({from:fam.me,to:i,t:String(txt).slice(0,300),ts:Date.now(),uids:[uid,to],fromUid:uid}).catch(function(){say("The message could not be sent.");});
   SND.select();
 };
 
 // ---------- calls (WebRTC, signaling through Firestore) ----------
-function resetRemote(){var rv=el("rv");rv.srcObject=null;rv.style.display="none";el("rwin").style.display="";}
+function resetRemote(){var rv=el("rv");rv.srcObject=null;rv.className="";rv.style.display="none";el("rwin").style.display="";}
 function newCall(i,video,incoming,id){
   return {i:i,video:!!video,incoming:incoming,state:"ringing",stream:null,t0:0,tm:null,to:null,an:null,
     cloud:true,id:id,pc:null,pend:[],rd:false,ready:!!incoming,outq:[],unsubs:[],done:false,gotAns:false};
@@ -232,7 +234,10 @@ function makePc(c,s){
   pc.ontrack=function(e){
     var rv=el("rv");
     if(e.streams&&e.streams[0]&&rv.srcObject!==e.streams[0])rv.srcObject=e.streams[0];
-    if(e.track.kind==="video"){rv.style.display="block";el("rwin").style.display="none";}
+    if(e.track.kind==="audio"&&!c.ran&&e.streams&&e.streams[0]){   // measure the other person's voice, so the cartoon face can talk
+      try{var a=ac(),src=a.createMediaStreamSource(e.streams[0]),an=a.createAnalyser();an.fftSize=256;src.connect(an);c.ran=an;c.rbuf=new Uint8Array(an.frequencyBinCount);}catch(x){}
+    }
+    if(e.track.kind==="video"){rv.className="big";rv.style.display="block";el("rwin").style.display="none";}
     var p=rv.play();if(p&&p.catch)p.catch(function(){});
   };
   pc.onicecandidate=function(e){
@@ -264,7 +269,7 @@ function flush(c){c.rd=true;c.pend.splice(0).forEach(function(x){if(c.pc)c.pc.ad
 CL.call=function(i,video){
   if(CM.call)return;
   var to=CL.uidOf[i];
-  if(!to){say(NAMES[i]+" has not joined yet.");return;}
+  if(!to){say(members[i].n+" has not joined yet.");return;}
   var c=CM.call=newCall(i,video,false,null);
   ovShow("call");el("cmTime").textContent="";el("micb").style.width="0";resetRemote();callUI(c);
   getMedia(video,function(s){
@@ -286,10 +291,12 @@ function ringIn(id,x){
   var c=CM.call=newCall(x.from,x.video,true,id);
   c.offer=x.offer;
   ovShow("call");el("cmTime").textContent="";el("micb").style.width="0";resetRemote();callUI(c);ringStart();
+  NT.show("📞 "+members[x.from].n+" is calling",x.video?"Video call":"Voice call","call",true);
   c.to=setTimeout(function(){if(CM.call===c&&c.state==="ringing")endCall("missed");},30000);
 }
 CL.accept=function(c){
   if(CM.call!==c)return;
+  NT.close("call");
   ringStop();clearTimeout(c.to);
   getMedia(c.video,function(s){
     if(CM.call!==c){if(s)s.getTracks().forEach(function(t){t.stop();});return;}
@@ -308,6 +315,8 @@ CL.accept=function(c){
 CL.decline=function(c){endCall("declined");};
 CL.endCall=function(c,res){
   clearTimeout(c.to);
+  NT.close("call");
+  if(c.incoming&&!c.t0&&res!=="declined"&&document.hidden)NT.show("📵 Missed call",members[c.i].n,"miss"+c.i);
   c.unsubs.forEach(function(u){try{u();}catch(e){}});c.unsubs=[];
   if(c.pc){try{c.pc.close();}catch(e){}c.pc=null;}
   resetRemote();
