@@ -35,7 +35,7 @@
   <div class="row demoOnly"><button id="cSim" class="alt">📲 Demo: incoming call</button></div>
   <div class="toast" id="toast"></div>
 </div>
-<div class="card"><h2>Recent calls</h2><ul id="clog" class="clog"></ul></div>
+<div class="card"><div class="hrow"><h2>Recent calls</h2><button id="clrCalls" class="alt small">Clear all</button></div><ul id="clog" class="clog"></ul></div>
 <p class="hint">Your location and app usage are never tracked.</p>
 
 <!-- Settings screen (sound, 3D model, family cloud) -->
@@ -44,8 +44,23 @@
   <div class="ovh"><button class="back alt" id="setBack" aria-label="Back">←</button><div style="flex:1;min-width:0"><b>Settings</b></div></div>
   <div class="setbody">
    <div class="card">
+    <h2>Name</h2>
+    <p>Change the name of <b id="nWho">Mom</b>. Choose the person on the main screen first.</p>
+    <div class="row"><input id="nmIn" class="cl-in" style="margin-top:0;flex:1;min-width:0" maxlength="12" aria-label="Name"><button id="nmSave" style="flex:none;padding:12px 18px">Save</button></div>
+   </div>
+   <div class="card">
+    <h2>Screen</h2>
+    <p>Day, night, or automatic (day from 6 AM to 6 PM).</p>
+    <div class="row"><button id="thAuto">Auto</button><button id="thDay" class="alt">Day</button><button id="thNight" class="alt">Night</button></div>
+   </div>
+   <div class="card">
     <h2>Sound</h2>
     <div class="row"><button id="snd" class="alt">🔊 Sound: on</button></div>
+   </div>
+   <div class="card">
+    <h2>Notifications</h2>
+    <p id="ntMsg"></p>
+    <div class="row"><button id="ntBtn">🔔 Turn on notifications</button></div>
    </div>
    <div class="card">
     <h2>3D model</h2>
@@ -71,7 +86,25 @@
  </section>
  <section id="pCall" hidden>
   <div class="ovh"><div style="flex:1"><b id="cmName"></b><small id="cmState"></small></div><small id="cmTime"></small></div>
-  <div class="callbox"><video id="rv" autoplay playsinline></video><div class="rwin" id="rwin"><i></i><i></i></div><video id="lv" autoplay muted playsinline></video><div class="demo">Demo: the other side is simulated</div></div>
+  <div class="callbox"><video id="rv" autoplay playsinline></video><div class="rwin" id="rwin">
+   <svg viewBox="0 0 200 250" aria-hidden="true">
+    <rect id="avHairB" x="38" y="36" width="124" height="170" rx="58" fill="#1b1b1b" style="display:none"/>
+    <path id="avShirt" d="M14 250 Q14 186 100 180 Q186 186 186 250Z" fill="#d9467a"/>
+    <rect id="avNeck" x="84" y="140" width="32" height="44" rx="12" fill="#e8b48a"/>
+    <ellipse id="avHead" cx="100" cy="98" rx="52" ry="60" fill="#e8b48a"/>
+    <path id="avHair" d="M46 96 Q44 34 100 32 Q156 34 154 96 Q138 66 100 64 Q62 66 46 96Z" fill="#1b1b1b"/>
+    <rect id="avB1" x="62" y="82" width="22" height="4" rx="2" fill="#1b1b1b"/>
+    <rect id="avB2" x="116" y="82" width="22" height="4" rx="2" fill="#1b1b1b"/>
+    <ellipse id="avE1" cx="74" cy="104" rx="6.5" ry="8" fill="#1a1010"/>
+    <ellipse id="avE2" cx="126" cy="104" rx="6.5" ry="8" fill="#1a1010"/>
+    <ellipse cx="100" cy="118" rx="4.5" ry="3.5" fill="rgba(0,0,0,.18)"/>
+    <circle cx="58" cy="124" r="8" fill="rgba(255,90,90,.22)"/>
+    <circle cx="142" cy="124" r="8" fill="rgba(255,90,90,.22)"/>
+    <ellipse id="avMouth" cx="100" cy="138" rx="15" ry="2.5" fill="#a14a4a"/>
+    <g id="avPhone" transform="rotate(14 160 130)"><rect x="150" y="96" width="22" height="60" rx="8" fill="#222"/><rect x="154" y="104" width="14" height="40" rx="4" fill="#7ad1ff"/></g>
+    <text id="avZ" x="146" y="44" font-size="30" fill="#9db4ff" style="display:none">Z z</text>
+   </svg>
+  </div><video id="lv" autoplay muted playsinline></video><div class="demo">Demo: the other side is simulated</div></div>
   <div class="mic"><i id="micb"></i></div>
   <div class="cbtns" id="cIn"><button id="cDecl" style="background:#b3283a;color:#fff">Decline</button><button id="cAcc" style="background:#1f7a4f;color:#fff">Accept</button></div>
   <div class="cbtns" id="cOut"><button class="alt" id="cMute">🎤 Mute</button><button class="alt" id="cCam">📷 Camera</button><button class="alt" id="cSpk">🔊 Speaker</button><button id="cEnd" style="background:#b3283a;color:#fff">End</button></div>
