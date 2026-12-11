@@ -103,3 +103,5 @@ body.day{--bg:#f4ead6;--card:#fffaf0;--text:#2b2113;--sub:#6e6455;--btn:#f0a30a;
 .pick button{flex:1;min-width:0;padding:10px 4px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick button.on{background:var(--btn);color:#2b1a00;border-color:var(--btn)}
 .pick button:disabled{opacity:.45}
+
+[hidden]{display:none!important}
