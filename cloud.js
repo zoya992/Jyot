@@ -713,7 +713,7 @@ function listenThread(j){
         var open=(CM.chat===j&&!el("pChat").hidden&&el("ov").classList.contains("on"));
         if(!open){say("💬 "+members[j].n+": "+m.t);bubble(chs[j],"💬",2.5);}
         SND.love();
-        NT.show("💬 "+members[j].n,m.t,"msg"+j);
+        NT.show(members[j].n,"💬 "+m.t,"msg"+j);
         if(navigator.vibrate){try{navigator.vibrate(150);}catch(e){}}
       });
       if(CM.chat===j&&!el("pChat").hidden)renderMsgs();
@@ -808,7 +808,7 @@ function ringIn(id,x){
   var c=CM.call=newCall(parseInt(x.from,10),x.video,true,id);
   c.offer=x.offer;
   ovShow("call");el("cmTime").textContent="";el("micb").style.width="0";resetRemote();callUI(c);ringStart();
-  NT.show("📞 "+members[c.i].n+" is calling",x.video?"Video call":"Voice call","call",true);
+  NT.show(members[c.i].n,x.video?"📞 Incoming video call":"📞 Incoming voice call","call",true);
   c.to=setTimeout(function(){if(CM.call===c&&c.state==="ringing")endCall("missed");},30000);
 }
 CL.accept=function(c){
@@ -835,7 +835,7 @@ CL.decline=function(c){endCall("declined");};
 CL.endCall=function(c,res){
   clearTimeout(c.to);
   NT.close("call");
-  if(c.incoming&&!c.t0&&res!=="declined"&&document.hidden)NT.show("📵 Missed call",members[c.i].n,"miss"+c.i);
+  if(c.incoming&&!c.t0&&res!=="declined"&&document.hidden)NT.show(members[c.i].n,c.video?"📵 Missed video call":"📵 Missed voice call","miss"+c.i);
   c.unsubs.forEach(function(u){try{u();}catch(e){}});c.unsubs=[];
   if(c.pc){try{c.pc.close();}catch(e){}c.pc=null;}
   resetRemote();
