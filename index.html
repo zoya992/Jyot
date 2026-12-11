@@ -17,26 +17,28 @@
 <div class="card">
   <h2 id="who">Mom</h2>
   <p id="info"></p>
-  <p id="actHint" class="lbl">Tap a person to call or message them.</p>
-  <div class="row" id="act" hidden>
-    <button id="cCall">📞 Call</button>
-    <button id="cVid" class="alt">🎥 Video</button>
-    <button id="cMsg" class="alt">💬 Message</button>
+  <p id="actHint" class="lbl">Tap another person to call or message them.</p>
+  <div id="act" hidden>
+    <div class="row">
+      <button id="cCall">📞 Call</button>
+      <button id="cVid" class="alt">🎥 Video</button>
+      <button id="cMsg" class="alt">💬 Message</button>
+    </div>
+    <div class="row"><button id="miss" class="alt">❤️ Thinking of you</button></div>
+    <div class="row demoOnly"><button id="cSim" class="alt">📲 Demo: incoming call</button></div>
   </div>
   <label class="lbl demoOnly" style="margin-top:0" for="hrs">Demo: hours since the phone was last used: <b id="hv">0</b> h</label>
   <input id="hrs" class="demoOnly" type="range" min="0" max="4" step="0.1" value="0">
-  <div class="row">
-    <button id="ok">🪔 I am OK</button>
-    <button id="miss" class="alt">❤️ Thinking of you</button>
+  <div id="own">
+    <div class="row"><button id="ok">🪔 I am OK</button></div>
+    <label class="lbl" for="bri">Room light: <b id="bv">80</b>% (dim ↔ bright)</label>
+    <input id="bri" type="range" min="15" max="100" step="1" value="80">
+    <label class="lbl" for="wk">Wake-up time (in sleep mode, alerts start 2 hours after this time)</label>
+    <div class="row">
+      <input id="wk" type="time" value="07:00">
+      <button id="wdemo" class="alt">⏩ Demo: morning has come</button>
+    </div>
   </div>
-  <label class="lbl" for="bri">Room light: <b id="bv">80</b>% (dim ↔ bright)</label>
-  <input id="bri" type="range" min="15" max="100" step="1" value="80">
-  <label class="lbl" for="wk">Wake-up time (in sleep mode, alerts start 2 hours after this time)</label>
-  <div class="row">
-    <input id="wk" type="time" value="07:00">
-    <button id="wdemo" class="alt">⏩ Demo: morning has come</button>
-  </div>
-  <div class="row demoOnly"><button id="cSim" class="alt">📲 Demo: incoming call</button></div>
   <div class="toast" id="toast"></div>
 </div>
 <div class="card"><div class="hrow"><h2>Recent calls</h2><button id="clrCalls" class="alt small">Clear all</button></div><ul id="clog" class="clog"></ul></div>
