@@ -551,9 +551,10 @@ function pickBar(){
 }
 function info(){
   pickBar();
-  var showAct=picked&&!(CL.on&&sel===CL.me);   // call/video/message only after tapping a person (and never for yourself)
-  if(el("act"))el("act").hidden=!showAct;
-  if(el("actHint"))el("actHint").hidden=showAct;
+  var own=CL.on?(sel===CL.me):(sel===0);   // in the demo, Mom is "me"
+  if(el("act"))el("act").hidden=own;                 // call, video, message, thinking of you: only for other people
+  if(el("own"))el("own").hidden=!own;                // I am OK, room light, wake-up time: only for me
+  if(el("actHint"))el("actHint").hidden=!own;
   var m=members[sel],t;
   el("who").textContent=m.n;el("hv").textContent=m.h.toFixed(1);
   var bv=Math.round((ub[sel]>0?ub[sel]:ubs[sel])*100);el("bri").value=bv;el("bv").textContent=ub[sel]>0?bv:"off";
@@ -564,8 +565,8 @@ function info(){
   el("wk").value=wk[sel];
   if(ub[sel]===0)t=expired(sel)?m.n+" passed the wake-up time ("+wk[sel]+") and has not used the phone for 2 hours. ⚠️ An alert was sent to the family.":m.n+" is sleeping 😴 The light is off, and the family will see this. Alerts are paused until 2 hours after "+wk[sel]+".";
   var c0=chs[sel];if(c0&&c0.act>=0&&ub[sel]>0&&m.h<3)t+=" Right now: "+ACT[c0.act].txt+".";
+  if(!own&&ub[sel]>0&&m.h<3)t+=" Their light is on.";
   el("info").textContent=t;
-  if(CL.on){var own=(sel===CL.me);["bri","wk","wdemo","ok"].forEach(function(id){var e=el(id);if(e)e.disabled=!own;});}
   var cc=el("cCall"),alertNow=ub[sel]>0&&m.h>=3;
   if(cc){cc.classList.toggle("red",alertNow);cc.textContent=alertNow?"📞 Call now":"📞 Call";}
 }
