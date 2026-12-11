@@ -529,7 +529,24 @@ function toggleBulb(r){
 }
 
 // ---------- UI ----------
+function pickBar(){
+  var box=el("pick");if(!box)return;
+  if(!box.children.length){
+    for(var i=0;i<4;i++)(function(i){
+      var b=document.createElement("button");b.className="alt";b.setAttribute("role","tab");b.id="pk"+i;
+      b.onclick=function(){if(CL.on&&members[i].empty)return;sel=i;SND.select();el("hrs").value=Math.min(4,members[sel].h);info();};
+      box.appendChild(b);
+    })(i);
+  }
+  for(var j=0;j<4;j++){
+    var e=el("pk"+j);if(!e)continue;
+    var off=CL.on&&members[j].empty;
+    e.textContent=members[j].n+(off?" ·":"");
+    e.disabled=!!off;e.classList.toggle("on",j===sel);e.setAttribute("aria-selected",j===sel?"true":"false");
+  }
+}
 function info(){
+  pickBar();
   var m=members[sel],t;
   el("who").textContent=m.n;el("hv").textContent=m.h.toFixed(1);
   var bv=Math.round((ub[sel]>0?ub[sel]:ubs[sel])*100);el("bri").value=bv;el("bv").textContent=ub[sel]>0?bv:"off";
