@@ -74,6 +74,9 @@ auth.onAuthStateChanged(function(u){if(u&&!uid){uid=u.uid;start();}});
 
 function start(){
   var s=lget("jyot_fam",null);
+  if(s&&(typeof s.id!=="string"||!/^[A-Z0-9]{12}$/.test(s.id)||typeof s.me!=="number")){   // left over from the old version of the app
+    try{localStorage.removeItem("jyot_fam");}catch(e){}s=null;
+  }
   if(!s){showWelcome();return;}
   note("Connecting…");
   SEC.vaultGet(s.id).then(function(v){
@@ -82,6 +85,7 @@ function start(){
       else showRecover({fid:s.id,slot:s.me,haveKey:!!(v&&v.priv),why:v&&v.priv?"This phone is not signed in to your place any more.":"This phone has lost its secret keys."});
     });
   }).catch(function(e){note("Could not reach the cloud ("+(e.code||"error")+"). Demo mode is on.");showWelcome();});
+  setTimeout(function(){if(!V&&msgEl.textContent==="Connecting…"){note("Could not reach the cloud. Check your internet.");showWelcome();}},15000);
 }
 
 // ---------- first screen ----------
