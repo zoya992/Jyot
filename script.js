@@ -10,6 +10,24 @@ function loadNames(){try{var a=JSON.parse(localStorage.getItem("jyot_names3d")||
 function saveNames(){try{localStorage.setItem("jyot_names3d",JSON.stringify(members.map(function(m){return m.n;})));}catch(e){}}
 loadNames();
 var picked=false,sel=0,ub=[.8,.8,.8,.8],ubs=[.8,.8,.8,.8],sleepAt=[0,0,0,0],force=[0,0,0,0],wk=["07:00","07:00","07:00","07:00"];
+// ---------- status ("I am at work"): the cartoon goes outside, alerts are paused ----------
+var away=[null,null,null,null],awPrev=false;
+function isAway(i){var a=away[i];return !!(a&&a.u>Date.now());}
+function awayClamp(){for(var i=0;i<4;i++)if(isAway(i)&&members[i].h>0.3)members[i].h=0.3;}   // while out, no "no phone use" alerts
+function awMine(){return CL.on?CL.me:0;}
+function awKind(t){return /bazaar|market|safar|travel|walk|tahal|gym|run|ghum|park|ride|mall/i.test(t)?"walk":"desk";}
+function awSave(){try{var a=away[awMine()];localStorage.setItem("jyot_away",JSON.stringify(a&&a.u>Date.now()?a:null));}catch(e){}}
+function loadAway(){
+  for(var i=0;i<4;i++)away[i]=null;
+  try{var a=JSON.parse(localStorage.getItem("jyot_away")||"null");if(a&&a.u>Date.now()&&typeof a.t==="string")away[awMine()]={t:a.t.slice(0,40),u:+a.u};}catch(e){}
+}
+function p2(n){return ("0"+n).slice(-2);}
+function awUi(){
+  if(!el("awForm"))return;
+  var i=awMine(),on=isAway(i);
+  el("awForm").hidden=on;el("awOn").hidden=!on;
+  if(on){var d=new Date(away[i].u);el("awNow").textContent="You are out: “"+away[i].t+"”. Back by "+p2(d.getHours())+":"+p2(d.getMinutes())+". Alerts are paused until then.";}
+}
 function lvl(h){return Math.max(0.05,1-(h/3)*0.95)}
 function el(id){return document.getElementById(id)}
 function rnd(a,b){return a+Math.random()*(b-a)}
@@ -347,15 +365,36 @@ function person(m){
   return {g:g,bd:bd,P:P};
 }
 
+function drawStatus(o,txt){
+  if(o.t===txt)return;o.t=txt;
+  if(!txt){o.sp.visible=false;return;}
+  var g=o.c.getContext("2d"),fs=30;g.clearRect(0,0,512,64);
+  do{g.font="bold "+fs+"px system-ui,sans-serif";fs-=2;}while(g.measureText(txt).width>470&&fs>14);
+  var w=Math.min(500,g.measureText(txt).width+26);
+  g.fillStyle="rgba(20,28,60,0.78)";g.beginPath();g.roundRect?g.roundRect(256-w/2,8,w,48,22):g.rect(256-w/2,8,w,48);g.fill();
+  g.textAlign="center";g.fillStyle="#ffe9b0";g.fillText(txt,256,44);
+  o.sp.material.map.needsUpdate=true;o.sp.visible=true;
+}
+// where each person stands when they are outside, and a little desk to work at
+function awaySpot(i){return {x:(i&1)?3.3:-3.3,z:(i>>1)?5.6:3.5,yaw:(i&1)?-Math.PI/2:Math.PI/2};}
+var deskG=[];
+for(var di=0;di<4;di++)(function(i){
+  var g=new THREE.Group(),sg=(i&1)?-1:1,s=awaySpot(i);
+  B(0.5,0.05,0.95,0x7a5a3a,0,0.62,0,g);
+  [[-0.2,-0.4],[0.2,-0.4],[-0.2,0.4],[0.2,0.4]].forEach(function(l){B(0.05,0.6,0.05,0x5a3a22,l[0],0.3,l[1],g);});
+  B(0.3,0.02,0.4,0x2a3550,-sg*0.02,0.66,0,g);
+  B(0.02,0.28,0.38,0x9ad1ff,sg*0.12,0.82,0,g);
+  g.position.set(s.x+sg*0.62,-0.27,s.z);g.visible=false;scene.add(g);deskG.push(g);
+})(di);
 var chs=[];
 for(var n=0;n<4;n++){
-  var pp=person(members[n]),nm=sprite(1.5,0.375,256,64),bb=sprite(0.55,0.55,64,64);
-  pp.g.add(nm.sp);pp.g.add(bb.sp);
+  var pp=person(members[n]),nm=sprite(1.5,0.375,256,64),bb=sprite(0.55,0.55,64,64),sl=sprite(2.6,0.325,512,64);
+  pp.g.add(nm.sp);pp.g.add(bb.sp);pp.g.add(sl.sp);sl.sp.position.y=2.52;sl.sp.visible=false;
   nm.sp.position.y=2.05;bb.sp.position.y=2.5;
   drawName(nm,members[n].n);drawBub(bb,"");
   pp.g.userData.c=n;scene.add(pp.g);
   var col=n&1,asl=members[n].h>=3;
-  chs.push({i:n,g:pp.g,bd:pp.bd,P:pp.P,nm:nm,bb:bb,
+  chs.push({i:n,g:pp.g,bd:pp.bd,P:pp.P,nm:nm,bb:bb,sl:sl,out:false,leaving:false,returning:false,kind:"desk",wt:0,
     x:asl?(col?1.8:-1.8):rnd(col?1:-3,col?3:-1),y:fy(n>>1),z:asl?0.7:rnd(-0.3,1.1),
     path:[],next:rnd(1,4),act:-1,goal:-1,actT:0,pt:0,sa:-2,lie:asl,f:asl?1:0,yaw:0,ph:0,bt:0,btxt:"",mv:false});
 }
@@ -458,7 +497,7 @@ function spot(r){
   else{z=rnd(-1.0,1.1);x=z<0.15?rnd(-4.0,-0.8):rnd(-2.3,-0.8);}
   return {x:x,z:z};
 }
-function pickRoom(){var ok=[];for(var r=0;r<4;r++)if(lvl(members[r].h)>0.3&&ub[r]>0&&!members[r].empty)ok.push(r);return ok.length?ok[Math.floor(Math.random()*ok.length)]:0;}
+function pickRoom(){var ok=[];for(var r=0;r<4;r++)if(lvl(members[r].h)>0.3&&ub[r]>0&&!members[r].empty&&!isAway(r))ok.push(r);return ok.length?ok[Math.floor(Math.random()*ok.length)]:0;}
 function bubble(c,t,s){c.btxt=t;c.bt=s;}
 function onStairs(c){return c.y>0.2&&c.y<2.9&&Math.abs(c.z+1.15)<0.3;}
 function angLerp(a,b,t){var d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*t;}
@@ -566,6 +605,8 @@ function info(){
   if(ub[sel]===0)t=expired(sel)?m.n+" passed the wake-up time ("+wk[sel]+") and has not used the phone for 2 hours. ⚠️ An alert was sent to the family.":m.n+" is sleeping 😴 The light is off, and the family will see this. Alerts are paused until 2 hours after "+wk[sel]+".";
   var c0=chs[sel];if(c0&&c0.act>=0&&ub[sel]>0&&m.h<3)t+=" Right now: "+ACT[c0.act].txt+".";
   if(!own&&ub[sel]>0&&m.h<3)t+=" Their light is on.";
+  if(isAway(sel)){var ad=new Date(away[sel].u);t=m.n+" is out: “"+away[sel].t+"” until "+p2(ad.getHours())+":"+p2(ad.getMinutes())+". Alerts are paused until then.";}
+  awUi();
   el("info").textContent=t;
   var cc=el("cCall"),alertNow=ub[sel]>0&&m.h>=3;
   if(cc){cc.classList.toggle("red",alertNow);cc.textContent=alertNow?"📞 Call now":"📞 Call";}
@@ -584,6 +625,19 @@ el("ok").onclick=function(){if(CL.pushStatus)setTimeout(CL.pushStatus,50);
   bubble(chs[sel],"🪔",2.2);SND.ok();burst("spark",sel);say("The light is back on. Family can see: "+members[sel].n+" is OK.");
 };
 el("miss").onclick=function(){if(CL.on&&sel!==CL.me&&CL.send)CL.send(sel,"Thinking of you ❤️");bubble(chs[sel],"❤️",2.2);SND.love();burst("heart",sel);say("❤️ Sent to "+members[sel].n+": Thinking of you.");};
+el("awSet").onclick=function(){
+  var i=awMine(),t=el("awTxt").value.trim().slice(0,40);
+  if(!t){say("Write what you are doing, for example: I am at work.");return;}
+  var hrs=parseFloat(el("awHrs").value)||1;
+  away[i]={t:t,u:Date.now()+hrs*3600000};awSave();el("awTxt").value="";
+  if(CL.pushStatus)setTimeout(CL.pushStatus,50);
+  SND.ok();info();say("🚪 You are out: “"+t+"”. Alerts are paused for "+hrs+" h.");
+};
+el("awBack").onclick=function(){
+  var i=awMine();away[i]=null;awSave();
+  if(CL.pushStatus)setTimeout(CL.pushStatus,50);
+  SND.ok();info();say("🏠 Welcome back!");
+};
 el("wk").onchange=function(e){wk[sel]=e.target.value||"07:00";info();};
 el("wdemo").onclick=function(){
   if(ub[sel]!==0){say("Switch the room light off first to start sleep mode.");return;}
@@ -608,12 +662,39 @@ el("mrm").onclick=function(){removeModelFrom(chs[sel]);dbDel(sel);say(members[se
 
 // ---------- loop ----------
 var rl=[0,0,0,0],clock=new THREE.Clock(),amber=new THREE.Color(0xffd27a),night=new THREE.Color(0x5a78ff);
+function awayStep(c,i,aw,dt){
+  c.act=-1;c.goal=-1;c.lie=false;
+  var s=awaySpot(i);
+  if(aw){
+    c.returning=false;c.kind=awKind(away[i].t);
+    if(!c.out&&!c.leaving&&c.f<0.05&&!c.path.length){   // walk down to the ground floor, out through the front, to my spot
+      c.leaving=true;
+      planTo(c,c.x<0?2:3,c.x<0?-1.2:1.2,1.0);
+      c.path.push({x:0,y:0,z:2.3},{x:0,y:-0.27,z:2.6},{x:s.x,y:-0.27,z:s.z});
+    }
+    if(c.leaving&&!c.path.length){c.leaving=false;c.out=true;c.wt=0;}
+    if(c.out&&c.kind==="walk"&&!c.path.length&&c.f<0.05){   // taking a walk around the spot
+      c.wt-=dt;if(c.wt<=0){c.wt=rnd(2,5);c.path.push({x:s.x+rnd(-1.2,1.2),y:-0.27,z:s.z+rnd(-0.9,0.9)});}
+    }
+  }else{   // time is up, or "I am back": walk home
+    if(!c.returning&&(c.out||c.leaving)){
+      c.returning=true;c.out=false;c.leaving=false;
+      var sp=spot(i);planTo(c,i,sp.x,sp.z);
+      c.path.unshift({x:0,y:-0.27,z:2.6},{x:0,y:0,z:1.4});
+    }
+    if(c.returning&&!c.path.length&&c.f<0.05){c.returning=false;c.next=rnd(1,3);}
+  }
+}
 function frame(){
   var dt=Math.min(0.05,clock.getDelta()),T=clock.elapsedTime;
   for(var i=0;i<4;i++){
-    var c=chs[i],m=members[i],h=m.h,col=i&1,slp=(h>=3||ub[i]===0);
+    var c=chs[i],m=members[i],col=i&1;
+    if(isAway(i)&&m.h>0.3)m.h=0.3;
+    var h=m.h,slp=(h>=3||ub[i]===0),aw=isAway(i),busy=aw||c.out||c.leaving||c.returning;
     var ax=col?1.8:-1.8,az0=0.7;
-    if(slp){
+    if(i===awMine()&&aw!==awPrev){awPrev=aw;awUi();info();}   // my time ran out, or I just went out
+    if(busy)awayStep(c,i,aw,dt);
+    else if(slp){
       c.act=-1;c.goal=-1;
       if(!c.lie){
         var at=Math.abs(c.x-ax)<0.15&&Math.abs(c.z-az0)<0.15&&Math.abs(c.y-fy(i>>1))<0.1;
@@ -664,8 +745,16 @@ function frame(){
       if(c.model.cur&&c.model.cur===ma.walk)c.model.cur.timeScale=(h<1?1.3:h<2?1.0:0.75);
       c.model.mx.update(dt);
     }
+    if(c.out&&aw&&!c.mv&&c.kind==="desk"){   // typing at the little desk outside
+      c.yaw=angLerp(c.yaw,awaySpot(i).yaw,Math.min(1,dt*6));
+      P.aL.rotation.x=-1.15+Math.sin(T*14)*0.08;P.aR.rotation.x=-1.15+Math.sin(T*14+2)*0.08;
+    }
+    deskG[i].visible=c.out&&aw&&c.kind==="desk"&&!members[i].empty;
+    drawStatus(c.sl,aw&&!members[i].empty?away[i].t:"");
+    c.bb.sp.position.y=aw?2.95:2.5;
     var bt="";
     if(c.bt>0){bt=c.btxt;c.bt-=dt;}
+    else if(aw)bt=(c.kind==="walk")?"🚶":"💼";
     else if(c.lie)bt=(ub[i]===0&&!expired(i))?"😴":"⚠️";
     else if(c.act>=0)bt=ACT[c.act].em;
     else if(h>=2&&ub[i]>0)bt="😪";
@@ -675,7 +764,7 @@ function frame(){
     if(c.lie&&ub[i]===0&&!expired(i)){c.pt+=dt;if(c.pt>1.3){c.pt=0;emit("z",(col?1:-1)*(2.6+1.4*m.sc),fy(i>>1)+1.0,0.7,0.1,0.4,0,2.0,0.3,0.6);}}
     c.nm.sp.material.opacity=(i===sel)?1:0.75;
     // roshni
-    rl[i]+=(lvl(h)*ub[i]-rl[i])*Math.min(1,dt*2.5);
+    rl[i]+=(lvl(h)*ub[i]*(aw?0.2:1)-rl[i])*Math.min(1,dt*2.5);
     var L=rl[i],sleepMode=ub[i]===0;
     if(fl[i]>0){fl[i]-=dt;L*=(Math.floor(fl[i]*28)%2)?0.25:1;}
     c.g.visible=!members[i].empty;
@@ -1014,4 +1103,4 @@ if(window.SEC&&SEC.ok){
 // delete recent calls
 el("clrCalls").onclick=function(){if(!CM.calls.length)return;if(confirm("Delete all recent calls?")){CM.calls=[];cmSave();renderLog();}};
 
-resize();info();frame();
+loadAway();resize();info();frame();
