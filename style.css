@@ -97,3 +97,9 @@ body.day{--bg:#f4ead6;--card:#fffaf0;--text:#2b2113;--sub:#6e6455;--btn:#f0a30a;
 .day #wrap{background:#8fcdf2}
 .day .rwin.lit{filter:drop-shadow(0 0 28px rgba(240,163,10,.5))}
 .day .card{box-shadow:0 1px 4px rgba(90,70,30,.15)}
+
+/* person chooser under the house */
+.pick{display:flex;gap:8px;margin:10px 0 0}
+.pick button{flex:1;min-width:0;padding:10px 4px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick button.on{background:var(--btn);color:#2b1a00;border-color:var(--btn)}
+.pick button:disabled{opacity:.45}
