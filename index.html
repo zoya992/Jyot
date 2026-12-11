@@ -38,6 +38,23 @@
       <input id="wk" type="time" value="07:00">
       <button id="wdemo" class="alt">⏩ Demo: morning has come</button>
     </div>
+    <div id="awBox">
+      <label class="lbl" for="awTxt">Status: what are you doing right now?</label>
+      <div id="awForm">
+        <input id="awTxt" class="cl-in" type="text" maxlength="40" placeholder="for example: I am at work" autocomplete="off">
+        <div class="row">
+          <select id="awHrs" class="cl-in" aria-label="For how long">
+            <option value="1">1 hour</option><option value="2" selected>2 hours</option><option value="4">4 hours</option><option value="8">8 hours</option>
+          </select>
+          <button id="awSet">🚪 Go out</button>
+        </div>
+        <p class="lbl">Your cartoon goes outside and does it. Alerts are paused for this time, and your light gets dim.</p>
+      </div>
+      <div id="awOn" hidden>
+        <p id="awNow"></p>
+        <div class="row"><button id="awBack" class="alt">🏠 I am back</button></div>
+      </div>
+    </div>
   </div>
   <div class="toast" id="toast"></div>
 </div>
