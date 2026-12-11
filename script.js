@@ -9,7 +9,7 @@ var members=[
 function loadNames(){try{var a=JSON.parse(localStorage.getItem("jyot_names3d")||"null");if(a)a.forEach(function(n,i){if(n&&members[i])members[i].n=String(n).slice(0,12);});}catch(e){}}
 function saveNames(){try{localStorage.setItem("jyot_names3d",JSON.stringify(members.map(function(m){return m.n;})));}catch(e){}}
 loadNames();
-var sel=0,ub=[.8,.8,.8,.8],ubs=[.8,.8,.8,.8],sleepAt=[0,0,0,0],force=[0,0,0,0],wk=["07:00","07:00","07:00","07:00"];
+var picked=false,sel=0,ub=[.8,.8,.8,.8],ubs=[.8,.8,.8,.8],sleepAt=[0,0,0,0],force=[0,0,0,0],wk=["07:00","07:00","07:00","07:00"];
 function lvl(h){return Math.max(0.05,1-(h/3)*0.95)}
 function el(id){return document.getElementById(id)}
 function rnd(a,b){return a+Math.random()*(b-a)}
@@ -234,13 +234,17 @@ function ac(){
   return AC;
 }
 document.addEventListener("pointerdown",function(){userActed=true;ac();},true);
+function master(a){   // everything goes through a compressor, so loud sounds stay clean
+  if(!a._m){var c=a.createDynamicsCompressor();c.threshold.value=-18;c.knee.value=24;c.ratio.value=6;c.attack.value=0.003;c.release.value=0.2;c.connect(a.destination);a._m=c;}
+  return a._m;
+}
 function tone(f,t,d,type,vol,slide){
   if(!soundOn||!userActed)return;var a=ac();if(!a)return;
   var o=a.createOscillator(),g=a.createGain(),t0=a.currentTime+t;
   o.type=type||"sine";o.frequency.setValueAtTime(f,t0);
   if(slide)o.frequency.exponentialRampToValueAtTime(slide,t0+d);
   g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol||0.12,t0+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);
-  o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+0.05);
+  o.connect(g);g.connect(master(a));o.start(t0);o.stop(t0+d+0.05);
 }
 var SND={
   click:function(on){tone(on?1200:700,0,0.05,"square",0.05);tone(on?1800:500,0.04,0.06,"square",0.04);},
@@ -509,7 +513,7 @@ function onTap(x,y){
     var o=hits[i].object,ci=owner(o);
     if(o.userData.bulb!==undefined){toggleBulb(o.userData.bulb);return;}
     if(o.userData.sw!==undefined){toggleBulb(o.userData.sw);return;}
-    if(ci>=0){sel=ci;SND.select();el("hrs").value=Math.min(4,members[sel].h);info();return;}
+    if(ci>=0){sel=ci;picked=true;SND.select();el("hrs").value=Math.min(4,members[sel].h);info();return;}
     if(o.userData.room!==undefined&&room<0)room=o.userData.room;
   }
   if(room>=0){
@@ -534,7 +538,7 @@ function pickBar(){
   if(!box.children.length){
     for(var i=0;i<4;i++)(function(i){
       var b=document.createElement("button");b.className="alt";b.setAttribute("role","tab");b.id="pk"+i;
-      b.onclick=function(){if(CL.on&&members[i].empty)return;sel=i;SND.select();el("hrs").value=Math.min(4,members[sel].h);info();};
+      b.onclick=function(){if(CL.on&&members[i].empty)return;sel=i;picked=true;SND.select();el("hrs").value=Math.min(4,members[sel].h);info();};
       box.appendChild(b);
     })(i);
   }
@@ -547,6 +551,9 @@ function pickBar(){
 }
 function info(){
   pickBar();
+  var showAct=picked&&!(CL.on&&sel===CL.me);   // call/video/message only after tapping a person (and never for yourself)
+  if(el("act"))el("act").hidden=!showAct;
+  if(el("actHint"))el("actHint").hidden=showAct;
   var m=members[sel],t;
   el("who").textContent=m.n;el("hv").textContent=m.h.toFixed(1);
   var bv=Math.round((ub[sel]>0?ub[sel]:ubs[sel])*100);el("bri").value=bv;el("bv").textContent=ub[sel]>0?bv:"off";
@@ -736,10 +743,26 @@ QUICK.forEach(function(q){var b=document.createElement("button");b.className="ch
 
 // calls
 var ringIv=null;
+function bell(f,t,d,v){tone(f,t,d,"sine",v);tone(f*2,t,d*0.6,"sine",v*0.35);tone(f*3,t,d*0.3,"triangle",v*0.12);}
+// Incoming voice call: a warm, rising tune. Incoming video call: a brighter, faster tune.
+// Both are loud and repeat until the call is answered. The caller hears a softer "ringing" sound.
+var TUNE={
+  voice:{gap:2500,v:0.7,notes:[[659,0,.2],[784,.18,.2],[880,.36,.2],[784,.54,.2],[659,.72,.2],[784,.9,.2],[1047,1.08,.7],[880,1.5,.25],[1047,1.68,.8]],bass:[[262,0,.6],[196,.9,.6],[262,1.5,.9]]},
+  video:{gap:2300,v:0.7,notes:[[784,0,.14],[988,.14,.14],[1175,.28,.14],[988,.42,.14],[1175,.56,.14],[1319,.7,.14],[1568,.84,.5],[1319,1.2,.14],[1568,1.34,.14],[1976,1.48,.7]],bass:[[196,0,.5],[247,.7,.5],[196,1.34,.8]]}
+};
 function ringStart(){
   ringStop();
-  function r(){tone(440,0,0.35,"sine",0.1);tone(480,0,0.35,"sine",0.1);if(navigator.vibrate){try{navigator.vibrate(300);}catch(e){}}}
-  r();ringIv=setInterval(r,2000);
+  var c=CM.call,inc=!!(c&&c.incoming),vid=!!(c&&c.video),tn=vid?TUNE.video:TUNE.voice;
+  function r(){
+    if(inc){
+      tn.notes.forEach(function(n){bell(n[0],n[1],n[2],tn.v);});
+      tn.bass.forEach(function(n){tone(n[0],n[1],n[2],"sine",tn.v*0.6);});
+      if(navigator.vibrate){try{navigator.vibrate([400,150,400,150,700]);}catch(e){}}
+    }else{
+      bell(523,0,0.55,0.28);bell(659,0.3,0.7,0.28);
+    }
+  }
+  r();ringIv=setInterval(r,inc?tn.gap:2800);
 }
 function ringStop(){if(ringIv){clearInterval(ringIv);ringIv=null;}}
 function callUI(c){
