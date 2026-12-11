@@ -930,6 +930,46 @@ el("ntBtn").onclick=function(){
 };
 NT.init();
 
+// delete a whole chat
+el("chDel").onclick=function(){
+  var i=CM.chat;if(i<0)return;
+  if(!confirm("Delete this whole chat for both of you?"))return;
+  if(CL.on&&CL.clearThread)CL.clearThread(i);else{CM.msgs[i]=[];cmSave();renderMsgs();}
+};
+
+// app lock (PIN). It stops someone who picks up your unlocked phone. It does not replace the phone's own lock.
+var LK={tries:0,until:0,hiddenAt:0};
+function lkData(){try{return JSON.parse(localStorage.getItem("jyot_pin")||"null");}catch(e){return null;}}
+function lkInfo(){var d=lkData();el("lkInfo").textContent=d?"App lock is on. Jyot locks after 1 minute away.":"App lock is off.";el("lkOff").disabled=!d;el("lkLock").disabled=!d;}
+function lkShow(){el("lockOv").classList.add("on");el("lkIn").value="";el("lkMsg").textContent="Enter your PIN.";setTimeout(function(){try{el("lkIn").focus();}catch(e){}},50);}
+function lkTry(){
+  var d=lkData();if(!d){el("lockOv").classList.remove("on");return;}
+  var now=Date.now();
+  if(now<LK.until){el("lkMsg").textContent="Too many tries. Wait "+Math.ceil((LK.until-now)/1000)+" s.";return;}
+  SEC.pinHash(el("lkIn").value,d.salt).then(function(h){
+    if(h===d.h){LK.tries=0;el("lockOv").classList.remove("on");el("lkIn").value="";}
+    else{LK.tries++;if(LK.tries>=3)LK.until=Date.now()+Math.min(300,Math.pow(2,LK.tries))*1000;el("lkMsg").textContent="Wrong PIN.";el("lkIn").value="";}
+  });
+}
+if(window.SEC&&SEC.ok){
+  el("lkGo").onclick=lkTry;
+  el("lkIn").onkeydown=function(e){if(e.key==="Enter")lkTry();};
+  el("lkSet").onclick=function(){
+    var pin=el("lkNew").value.trim();
+    if(!/^\d{4,8}$/.test(pin)){say("The PIN must be 4 to 8 digits.");return;}
+    var salt=SEC.b64(SEC.rnd(16));
+    SEC.pinHash(pin,salt).then(function(h){try{localStorage.setItem("jyot_pin",JSON.stringify({salt:salt,h:h}));}catch(e){}el("lkNew").value="";lkInfo();say("App lock is on.");});
+  };
+  el("lkOff").onclick=function(){if(!confirm("Turn off the app lock?"))return;try{localStorage.removeItem("jyot_pin");}catch(e){}lkInfo();say("App lock is off.");};
+  el("lkLock").onclick=function(){el("setOv").classList.remove("on");lkShow();};
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden){LK.hiddenAt=Date.now();}
+    else if(lkData()&&LK.hiddenAt&&Date.now()-LK.hiddenAt>60000){lkShow();}
+  });
+  lkInfo();
+  if(lkData())lkShow();
+}else{el("lkInfo").textContent="App lock needs https and a recent browser.";el("lkSet").disabled=true;}
+
 // delete recent calls
 el("clrCalls").onclick=function(){if(!CM.calls.length)return;if(confirm("Delete all recent calls?")){CM.calls=[];cmSave();renderLog();}};
 
