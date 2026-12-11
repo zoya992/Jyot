@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com blob: data:; frame-src https://*.firebaseapp.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>Jyot 3D Home</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -72,14 +74,24 @@
     <input id="mfile" type="file" multiple hidden>
    </div>
    <div class="card" id="cloudCard"><h2>Family (cloud)</h2><p id="cloudMsg">Connecting…</p><div id="cloudBody"></div></div>
+   <div class="card" id="secCard"><h2>Security</h2><div id="secBody"><p>Create or join a family first.</p></div></div>
+   <div class="card">
+    <h2>App lock</h2>
+    <p id="lkInfo"></p>
+    <input id="lkNew" class="cl-in" type="password" inputmode="numeric" maxlength="8" placeholder="New PIN (4 to 8 digits)" autocomplete="off" aria-label="New PIN">
+    <div class="row"><button id="lkSet">Set PIN</button><button id="lkOff" class="alt">Turn off</button><button id="lkLock" class="alt">Lock now</button></div>
+   </div>
    <div class="toast" id="setToast"></div>
   </div>
  </section>
 </div>
 
+<div class="ov" id="apOv"><div id="apBox"></div></div>
+<div class="ov" id="lockOv"><div class="askc"><h2>🔒 Jyot is locked</h2><p id="lkMsg">Enter your PIN.</p><input id="lkIn" class="cl-in" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN"><div class="row"><button id="lkGo">Unlock</button></div></div></div>
+
 <div class="ov" id="ov">
  <section id="pChat" hidden>
-  <div class="ovh"><button class="back alt" id="chBack" aria-label="Back">←</button><div style="flex:1;min-width:0"><b id="chName"></b><small id="chSub"></small></div><button class="back alt" id="chCall" aria-label="Voice call">📞</button><button class="back alt" id="chVid" aria-label="Video call">🎥</button></div>
+  <div class="ovh"><button class="back alt" id="chBack" aria-label="Back">←</button><div style="flex:1;min-width:0"><b id="chName"></b><small id="chSub"></small></div><button class="back alt" id="chCall" aria-label="Voice call">📞</button><button class="back alt" id="chVid" aria-label="Video call">🎥</button><button class="back alt" id="chDel" aria-label="Delete chat">🗑</button></div>
   <div id="msgs"></div>
   <div class="chips" id="chips"></div>
   <div class="inrow"><input id="msgIn" placeholder="Write a message" maxlength="300" aria-label="Write a message"><button id="msgSend" style="flex:none;padding:12px 18px">Send</button></div>
@@ -132,6 +144,7 @@ if(window.THREE){document.write('<script src="GLTFLoader.js"><\/script>');}
 <script>
 if(window.THREE&&!THREE.GLTFLoader){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');}
 </script>
+<script src="secure.js"></script>
 <script src="script.js"></script>
 <script src="cloud.js"></script>
 </body>
