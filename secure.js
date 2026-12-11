@@ -112,7 +112,7 @@ function tx(mode,fn){
   return new Promise(function(res,rej){
     idb(function(e,db){
       if(e){rej(e);return;}
-      var t=db.transaction("k",mode),out=fn(t.objectStore("k"));
+      var t,out;try{t=db.transaction("k",mode);out=fn(t.objectStore("k"));}catch(x){try{db.close();}catch(y){}rej(x);return;}
       t.oncomplete=function(){db.close();res(out&&out.result);};
       t.onerror=function(){rej(t.error);};
     });
