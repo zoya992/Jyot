@@ -443,7 +443,7 @@ function enter(){
   CL.on=true;CL.me=fam.me;CL.uidOf=[null,null,null,null];
   document.body.classList.add("cloud");el("wdemo").style.display="none";
   var i;for(i=0;i<4;i++)members[i].empty=true;
-  sel=fam.me;myLast=Date.now();lastAct[fam.me]=myLast;
+  sel=fam.me;myLast=Date.now();lastAct[fam.me]=myLast;loadAway();
   SEC.persist();
   SEC.fkKey(V.fk).then(function(k){
     FKkey=k;
@@ -466,8 +466,8 @@ function enter(){
 }
 
 // ---------- status (encrypted with the family key) ----------
-function myStatus(){var i=fam.me;return {n:members[i].n,ub:ub[i],ubs:ubs[i],wk:wk[i],sleepAt:sleepAt[i],force:force[i],last:myLast};}
-function mySnap(){var m=fam.me;return [ub[m],ubs[m],wk[m],sleepAt[m],force[m],members[m].n].join("|");}
+function myStatus(){var i=fam.me;return {n:members[i].n,ub:ub[i],ubs:ubs[i],wk:wk[i],sleepAt:sleepAt[i],force:force[i],last:myLast,aw:isAway(i)?{t:away[i].t,u:away[i].u}:null};}
+function mySnap(){var m=fam.me;return [ub[m],ubs[m],wk[m],sleepAt[m],force[m],members[m].n,isAway(m)?away[m].t+away[m].u:""].join("|");}
 function push(){
   if(!fam||!FKkey)return;lastPush=Date.now();dirty=false;
   SEC.seal(FKkey,myStatus(),"st/"+fam.id+"/"+fam.me).then(function(b){
@@ -525,13 +525,15 @@ function applyMembers(rs){
       if(s.n)applyName(i,s.n);
       if(i!==me||firstMem){ub[i]=(typeof s.ub==="number")?s.ub:0.8;ubs[i]=s.ubs||0.8;wk[i]=s.wk||"07:00";sleepAt[i]=s.sleepAt||0;force[i]=s.force||0;}
       if(i!==me)lastAct[i]=s.last||0;
+      var aa=s.aw;if(i!==me||(firstMem&&!isAway(me)))away[i]=(aa&&typeof aa.t==="string"&&+aa.u>Date.now())?{t:aa.t.slice(0,40),u:+aa.u}:null;
     }else if(i!==me&&!lastAct[i])lastAct[i]=x.upd||Date.now();
   });
-  for(i=0;i<4;i++)if(!seen[i]){members[i].empty=true;CL.uidOf[i]=null;peers[i]=null;listening[i]=0;}
+  for(i=0;i<4;i++)if(!seen[i]){away[i]=null;members[i].empty=true;CL.uidOf[i]=null;peers[i]=null;listening[i]=0;}
   if(!wasFirst&&!seen[me]){note("You are not in this family any more. Use Recover to get your place back.");return;}
   if(firstMem){firstMem=false;snap=mySnap();push();}   // opening the app counts as use
   lastAct[me]=myLast;
   for(i=0;i<4;i++)if(!members[i].empty)members[i].h=Math.max(0,(Date.now()-lastAct[i])/3600000);
+  awayClamp();
   if(members[sel]&&members[sel].empty)sel=me;
   for(i=0;i<4;i++)if(i!==me&&!members[i].empty&&peers[i]&&!listening[i]){listening[i]=1;listenThread(i);}
   var sig=[0,1,2,3].filter(function(k){return !members[k].empty;}).join(",");
@@ -543,6 +545,7 @@ function tick(){
   var me=fam.me,now=Date.now(),i;
   lastAct[me]=myLast;
   for(i=0;i<4;i++)if(!members[i].empty)members[i].h=Math.max(0,(now-lastAct[i])/3600000);
+  awayClamp();
   // real morning: if you use the app after your wake-up time, the light comes back on by itself
   if(ub[me]===0&&!force[me]){
     var wt=wakeTime(me);
@@ -581,6 +584,7 @@ function ensureShares(force){
 // ---------- family card ----------
 function statusText(i){
   if(members[i].empty)return "not joined yet";
+  if(isAway(i))return "out 🚪 "+away[i].t;
   if(ub[i]===0)return "sleeping 😴";
   var h=members[i].h;
   return h>=3?"⚠️ no phone use for 3 h":h<1?"active":"last active "+fmt(h)+" ago";
