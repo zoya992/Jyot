@@ -25,7 +25,7 @@ var ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.g
 
 var uid=null,fam=null,V=null,FKkey=null;
 var peers=[null,null,null,null],pkc={},lastAct=[0,0,0,0],threads=[[],[],[],[]],listening=[0,0,0,0],asked={};
-var firstMem=true,myLast=Date.now(),dirty=false,lastPush=0,snap="",lastUi=0,timers=false,shareSig="",unsubs=[],forceShares=false;
+var admin=-1,fkIv=null,lastQs=null,lostShown=false,firstMem=true,myLast=Date.now(),dirty=false,lastPush=0,snap="",lastUi=0,timers=false,shareSig="",unsubs=[],forceShares=false;
 function famRef(){return db.collection("families").doc(fam.id);}
 function pairId(a,b){return Math.min(a,b)+"_"+Math.max(a,b);}
 function retDays(){return lget("jyot_ret",30);}
@@ -77,7 +77,11 @@ function start(){
   if(s&&(typeof s.id!=="string"||!/^[A-Z0-9]{12}$/.test(s.id)||typeof s.me!=="number")){   // left over from the old version of the app
     try{localStorage.removeItem("jyot_fam");}catch(e){}s=null;
   }
-  if(!s){showWelcome();return;}
+  if(!s){
+    var jc=null;try{jc=new URLSearchParams(location.search).get("join");if(jc&&history.replaceState)history.replaceState(null,"",location.pathname);}catch(e){}
+    if(jc&&SEC.cleanCode(jc).length===8)showJoin(jc);else showWelcome();
+    return;
+  }
   note("Connecting…");
   SEC.vaultGet(s.id).then(function(v){
     return db.collection("families").doc(s.id).collection("uidx").doc(uid).get().then(function(d){
@@ -117,7 +121,7 @@ function createFamily(slot){
   }).then(function(b){bk=b;return SEC.vaultPut(fid,V);
   }).then(function(){
     var ref=db.collection("families").doc(fid);
-    return ref.set({by:uid,created:FV.serverTimestamp(),v:2}).then(function(){
+    return ref.set({by:uid,created:FV.serverTimestamp(),v:2,admin:String(slot)}).then(function(){
       var b=db.batch();
       b.set(ref.collection("members").doc(String(slot)),{uid:uid,pk:kp.pub,fk:fkBox,bk:bk,upd:Date.now()});
       b.set(ref.collection("uidx").doc(uid),{slot:String(slot)});
@@ -132,11 +136,19 @@ function showRecoveryCode(next){
   clear();note("Save your recovery code. It is the only way to get your old messages back on a new phone.");
   body.appendChild(mk("p",null,"Family ID"));body.appendChild(mk("div","cl-code",SEC.fmtFid(V.fid)));
   body.appendChild(mk("p",null,"Recovery code"));body.appendChild(mk("div","cl-code",SEC.fmtSecret(V.secret)));
-  body.appendChild(mk("p",null,"Write both on paper and keep the paper safe. Never send the code to anyone. Jyot cannot show it again to anyone but you, here in Settings."));
-  var r=row();
-  r.appendChild(btn("Copy",true,function(){copyText(SEC.fmtFid(V.fid)+"  "+SEC.fmtSecret(V.secret));}));
-  r.appendChild(btn("I saved it",false,next));
+  body.appendChild(mk("p",null,"Write both on paper, or take a screenshot and keep it safe. Never send the code to anyone you do not trust. Jyot cannot show it again to anyone but you, here in Settings."));
+  var r=row(),txt=SEC.fmtFid(V.fid)+"  "+SEC.fmtSecret(V.secret);
+  r.appendChild(btn("Copy",true,function(){copyText(txt);}));
+  if(navigator.share)r.appendChild(btn("Send to myself",true,function(){navigator.share({text:"Jyot recovery. Keep this private: "+txt}).catch(function(){});}));
   body.appendChild(r);
+  var raw=SEC.cleanCode(SEC.fmtSecret(V.secret));
+  body.appendChild(mk("p",null,"To be sure you saved it, type the 3rd and the 9th letter of the recovery code:"));
+  var chk=inp("2 letters",2);body.appendChild(chk);
+  var r2=row();r2.appendChild(btn("I saved it",false,function(){
+    var v=SEC.cleanCode(chk.value);
+    if(v!==raw.charAt(2)+raw.charAt(8)){say("Not matching. Look at the code again.");return;}
+    next();
+  }));body.appendChild(r2);
 }
 function copyText(t){
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){say("Copied.");},function(){say("Could not copy.");});}
@@ -144,10 +156,10 @@ function copyText(t){
 }
 
 // ---------- join with an invite ----------
-function showJoin(){
+function showJoin(pre){
   clear();note("Type the invite code you were given.");
-  var i=inp("Invite code",9);body.appendChild(i);
-  var r=row();r.appendChild(btn("Back",true,showWelcome));r.appendChild(btn("Next",false,function(){doJoin(i.value);}));body.appendChild(r);
+  var i=inp("Invite code",9);if(typeof pre==="string")i.value=pre;body.appendChild(i);
+  var r=row();r.appendChild(btn("Back",true,function(){showWelcome();}));r.appendChild(btn("Next",false,function(){doJoin(i.value);}));body.appendChild(r);
 }
 function doJoin(codeStr){
   var code=SEC.cleanCode(codeStr);
@@ -216,6 +228,43 @@ function approveJoin(ju,x){
     }).then(function(){say(ROLES[slot]+" joined the family.");}).catch(function(e){say("Could not approve ("+(e.code||"error")+"). That place may already be taken.");});
 }
 
+// ---------- manage the family (admin only) ----------
+function manageFlow(){
+  if(admin!==fam.me){say("Only the family admin can do this.");return;}
+  var nodes=["You are the admin. You can remove a person, or hand the admin job to someone else."],any=false;
+  for(var j=0;j<4;j++)(function(j){
+    if(j===fam.me||members[j].empty)return;any=true;
+    var g=row();g.style.flexWrap="wrap";
+    g.appendChild(btn("Make "+members[j].n+" admin",true,function(){closeModal();makeAdmin(j);}));
+    var rm=btn("Remove "+members[j].n,true,function(){closeModal();removeMember(j);});rm.style.color="#ff8a94";g.appendChild(rm);
+    nodes.push(g);
+  })(j);
+  if(!any)nodes.push("There is nobody else in the family yet.");
+  modal("Manage family",nodes,[["Close",null,true]]);
+}
+function makeAdmin(j){
+  if(!confirm("Make "+members[j].n+" the admin? You will not be the admin any more."))return;
+  famRef().update({admin:String(j)}).then(function(){say(members[j].n+" is the admin now.");}).catch(function(e){say("Could not do that ("+(e.code||"error")+").");});
+}
+function removeMember(j){
+  if(!confirm("Remove "+members[j].n+" from the family? Their place becomes free, their chats are deleted and they cannot read anything new."))return;
+  var F=famRef(),u=CL.uidOf[j],others=[0,1,2,3].filter(function(x){return x!==j;}),nm=members[j].n;
+  say("Removing "+nm+"…");
+  var b=db.batch();b.delete(F.collection("members").doc(String(j)));if(u)b.delete(F.collection("uidx").doc(u));
+  b.commit().then(function(){
+    var p=Promise.resolve();
+    others.forEach(function(x){p=p.then(function(){return delQuery(F.collection("threads").doc(pairId(j,x)).collection("msgs"));});});
+    return p.then(function(){
+      var r=[];others.forEach(function(x){r.push(F.collection("shares").doc(j+"_"+x));r.push(F.collection("shares").doc(x+"_"+j));});
+      if(u){r.push(F.collection("joins").doc(u));}
+      return delRefs(r);
+    }).then(function(){
+      if(!u)return;
+      return F.collection("recover").doc(u).delete().then(function(){return delQuery(F.collection("recover").doc(u).collection("rel"));});
+    });
+  }).then(function(){return rotateFK(j);}).then(function(){say(nm+" was removed. The family key was changed.");}).catch(function(e){say("Could not finish removing ("+(e.code||e.message||"error")+"). Try again.");});
+}
+
 // ---------- invite someone ----------
 function inviteFlow(){
   var free={};for(var i=0;i<4;i++)if(!members[i].empty)free[i]=1;
@@ -231,8 +280,13 @@ function makeInvite(slot){
   var code=SEC.newInvite();
   db.collection("invites").doc(code).set({fid:fam.id,slot:String(slot),by:uid,used:false,expAt:TS.fromMillis(Date.now()+30*60000)}).then(function(){
     modal("Invite for "+ROLES[slot],["Give this code to them. It works once and expires in 30 minutes.",mk("div","cl-code",SEC.fmtInvite(code)),"They type it in Jyot > Settings > Join. You will then be asked to approve them."],
-      [["Copy",function(){copyText(SEC.fmtInvite(code));}],["Done",null,true]]);
+      [["Copy",function(){copyText(SEC.fmtInvite(code));}],["Share",function(){shareInvite(code,slot);}],["Done",null,true]]);
   }).catch(function(e){say("Could not make an invite ("+(e.code||"error")+").");});
+}
+
+function shareInvite(code,slot){
+  var link=location.origin+location.pathname+"?join="+code,t="Join our family on Jyot as "+ROLES[slot]+". Open this link: "+link+"  (or type the code "+SEC.fmtInvite(code)+"). It works once and expires in 30 minutes.";
+  if(navigator.share)navigator.share({text:t}).catch(function(){});else copyText(t);
 }
 
 // ---------- recover a place on a new phone ----------
@@ -335,7 +389,7 @@ function finishRecover(R){
     });
   }).then(function(){return SEC.vaultPut(R.fid,V);}).then(function(){
     lset("jyot_fam",{id:R.fid,me:R.slot});
-    F.collection("recover").doc(uid).delete().catch(function(){});
+    F.collection("recover").doc(uid).collection("rel").get().then(function(qs){var r=[];qs.forEach(function(d){r.push(d.ref);});return delRefs(r);}).catch(function(){}).then(function(){return F.collection("recover").doc(uid).delete();}).catch(function(){});
     if(R.showCode)showRecoveryCode(function(){enter();});else enter();
   }).catch(function(e){note("Recovery failed ("+(e.code||e.message||"error")+"). The recovery code may be wrong.");fam=null;V=null;setTimeout(function(){showRecover({fid:R.fid,slot:R.slot});},2500);});
 }
@@ -373,12 +427,14 @@ function approveRecover(ru,x){
       });
     }).catch(function(){});
   }
+  var oldUid=null;
   work.then(function(){return F.collection("members").doc(String(slot)).get();}).then(function(md){
-    var b=db.batch();
+    oldUid=md.data().uid;var b=db.batch();
     b.update(F.collection("members").doc(String(slot)),upd);
     if(md.data().uid!==ru)b.set(F.collection("uidx").doc(ru),{slot:String(slot)});
     if(relDoc)b.set(F.collection("recover").doc(ru).collection("rel").doc(String(fam.me)),relDoc);
     return b.commit();
+  }).then(function(){if(oldUid&&oldUid!==ru)return F.collection("uidx").doc(oldUid).delete().catch(function(){});
   }).then(function(){say("Approved.");}).catch(function(e){say("Could not approve ("+(e.code||"error")+").");});
 }
 
@@ -391,7 +447,11 @@ function enter(){
   SEC.persist();
   SEC.fkKey(V.fk).then(function(k){
     FKkey=k;
-    unsubs.push(famRef().collection("members").onSnapshot(onMembers,function(e){note("Cloud error ("+(e.code||"error")+"). Check the Firestore rules.");}));
+    unsubs.push(famRef().collection("members").onSnapshot(onMembers,lost));
+    unsubs.push(famRef().onSnapshot(function(d){
+      if(!d.exists)return;var a=parseInt(d.data().admin,10);
+      if(a!==admin){admin=a;CL.adm=a;if(fam){renderFam();updMem();}}
+    },function(){}));
     unsubs.push(famRef().collection("calls").where("uids","array-contains",uid).onSnapshot(onCalls,function(){}));
     unsubs.push(famRef().collection("joins").onSnapshot(onJoins,function(){}));
     unsubs.push(famRef().collection("recover").onSnapshot(onRecovers,function(){}));
@@ -420,9 +480,41 @@ function readMember(i,x){
     return {i:i,x:x,st:null};
   }).catch(function(){return {i:i,x:x,st:null};});
 }
+function lost(e){
+  if(!e||e.code!=="permission-denied"){note("Cloud error ("+((e&&e.code)||"error")+"). Check your internet and the Firestore rules.");return;}
+  if(lostShown)return;lostShown=true;
+  unsubs.forEach(function(u){try{u();}catch(x){}});unsubs=[];
+  clear();note("This phone is not part of the family any more. You may have been removed, or your place moved to a new phone. If you just changed the rules, tap Try again.");
+  var r=row();r.appendChild(btn("Try again",true,function(){location.reload();}));
+  r.appendChild(btn("Remove the family from this phone",false,function(){if(confirm("Remove the family and its secret keys from this phone?"))wipeLocal().then(function(){location.reload();});}));
+  body.appendChild(r);
+}
 function onMembers(qs){
-  var docs=[];qs.forEach(function(d){docs.push({i:parseInt(d.id,10),x:d.data()});});
-  Promise.all(docs.map(function(d){return readMember(d.i,d.x);})).then(applyMembers);
+  lastQs=qs;var docs=[];qs.forEach(function(d){docs.push({i:parseInt(d.id,10),x:d.data()});});
+  Promise.all(docs.map(function(d){return readMember(d.i,d.x);})).then(function(rs){checkFK(rs);applyMembers(rs);});
+}
+// ---------- the family key: when someone is removed the admin makes a new one ----------
+function checkFK(rs){   // did the admin give me a new family key?
+  var m=null;rs.forEach(function(r){if(r.i===fam.me)m=r.x;});
+  if(!m||!m.fk||m.fk.iv===fkIv)return;
+  var iv=m.fk.iv;fkIv=iv;
+  unwrapFK(m.fk,fam.id,fam.me,V.priv,m).then(function(raw){
+    if(SEC.b64(raw)===SEC.b64(V.fk))return;
+    V.fk=raw;
+    return SEC.fkKey(raw).then(function(k){FKkey=k;return SEC.vaultPut(fam.id,V);}).then(function(){if(lastQs)onMembers(lastQs);push();});
+  }).catch(function(){fkIv=null;});
+}
+function wrapFor(j,raw){
+  var pr=j===fam.me?SEC.importPub(V.pub).then(function(pub){return SEC.pairKey(V.priv,pub,"jyot/v1/k/"+pairId(j,j));}):pkey(j,"k");
+  return pr.then(function(k){return SEC.seal(k,{k:SEC.b64(raw)},"fk/"+fam.id+"/"+fam.me+"/"+j);}).then(function(b){b.from=fam.me;return b;});
+}
+function rotateFK(skip){
+  var nf=SEC.newFK(),ps=[];
+  for(var j=0;j<4;j++)(function(j){
+    if(members[j].empty||j===skip)return;
+    ps.push(wrapFor(j,nf).then(function(box){return famRef().collection("members").doc(String(j)).update({fk:box,upd:Date.now()});}));
+  })(j);
+  return Promise.all(ps).then(function(){V.fk=nf;return SEC.fkKey(nf);}).then(function(k){FKkey=k;return SEC.vaultPut(fam.id,V);}).then(function(){push();});
 }
 function applyMembers(rs){
   var seen=[0,0,0,0],me=fam.me,i,wasFirst=firstMem;
@@ -495,12 +587,14 @@ function statusText(i){
 }
 function updMem(){
   var ul=el("clMem");if(!ul||!fam)return;ul.innerHTML="";
-  for(var i=0;i<4;i++)ul.appendChild(mk("li",null,members[i].n+(i===fam.me?" (you)":"")+": "+statusText(i)));
+  for(var i=0;i<4;i++)ul.appendChild(mk("li",null,(i===admin?"👑 ":"")+members[i].n+(i===fam.me?" (you)":"")+": "+statusText(i)));
 }
 function renderFam(){
-  clear();note("Connected 🔒 You are "+members[fam.me].n+". Everything is end-to-end encrypted.");
+  clear();note("Safe ✓ You are "+members[fam.me].n+". Everything is end-to-end encrypted.");
   var ul=mk("ul","cl-mem");ul.id="clMem";body.appendChild(ul);
-  var r=row();r.appendChild(btn("➕ Invite someone",false,inviteFlow));body.appendChild(r);
+  var r=row();r.appendChild(btn("➕ Invite someone",false,inviteFlow));
+  if(admin===fam.me)r.appendChild(btn("👑 Manage family",true,manageFlow));
+  body.appendChild(r);
   updMem();
 }
 
@@ -523,7 +617,7 @@ function renderSec(){
   s.onchange=function(){lset("jyot_ret",parseInt(s.value,10));say("Saved.");};
   s.setAttribute("aria-label","Auto delete");secBody.appendChild(s);
   secBody.appendChild(mk("p",null,"Delete everything"));
-  var r3=row();var del=btn("Delete my account and all my data",true,deleteAccount);del.style.borderColor="#d64550";del.style.color="#ff8a94";r3.appendChild(del);secBody.appendChild(r3);
+  var r3=row();var del=btn("Leave the family and delete my data",true,deleteAccount);del.style.borderColor="#d64550";del.style.color="#ff8a94";r3.appendChild(del);secBody.appendChild(r3);
   updSafety();
 }
 function updSafety(){
@@ -561,13 +655,14 @@ function delRefs(refs){
 function delQuery(q){return q.get().then(function(qs){var r=[];qs.forEach(function(d){r.push(d.ref);});return delRefs(r);});}
 function deleteAccount(){
   var i=mk("input","cl-in");i.placeholder="Type DELETE";i.setAttribute("aria-label","Type DELETE");
-  modal("Delete my account?",["This removes your place, all your chats (for both people), your calls, your recovery pieces and your sign-in from the server, and your keys from this phone. It cannot be undone.",i],
+  modal("Leave the family?",["This removes your place, all your chats (for both people), your calls, your recovery pieces and your sign-in from the server, and your keys from this phone. It cannot be undone.",i],
     [["Delete everything",function(){if(i.value.trim()!=="DELETE"){say("Not deleted. You must type DELETE.");return;}doDelete();}],["Cancel",null,true]]);
 }
 function doDelete(){
   var F=famRef(),me=fam.me,others=[0,1,2,3].filter(function(j){return j!==me;}),last=others.every(function(j){return members[j].empty;});
   say("Deleting… please wait.");note("Deleting your data…");
-  var p=Promise.resolve();
+  var p=Promise.resolve(),nextAdmin=others.filter(function(j){return !members[j].empty;})[0];
+  if(admin===me&&nextAdmin!==undefined)p=p.then(function(){return F.update({admin:String(nextAdmin)});});
   others.forEach(function(j){p=p.then(function(){return delQuery(F.collection("threads").doc(pairId(me,j)).collection("msgs"));});});
   p=p.then(function(){var r=[];others.forEach(function(j){r.push(F.collection("shares").doc(me+"_"+j));r.push(F.collection("shares").doc(j+"_"+me));});return delRefs(r);});
   p=p.then(function(){return F.collection("calls").where("uids","array-contains",uid).get();}).then(function(qs){
