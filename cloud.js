@@ -89,7 +89,7 @@ function start(){
       else showRecover({fid:s.id,slot:s.me,haveKey:!!(v&&v.priv),why:v&&v.priv?"This phone is not signed in to your place any more.":"This phone has lost its secret keys."});
     });
   }).catch(function(e){note("Could not reach the cloud ("+(e.code||"error")+"). Demo mode is on.");showWelcome();});
-  setTimeout(function(){if(!V&&msgEl.textContent==="Connecting…"){note("Could not reach the cloud. Check your internet.");showWelcome();}},15000);
+  setTimeout(function(){if(!V&&/^(Connecting…|कनेक्ट हो रहा है…)$/.test(msgEl.textContent)){note("Could not reach the cloud. Check your internet.");showWelcome();}},15000);
 }
 
 // ---------- first screen ----------
@@ -592,7 +592,15 @@ function statusText(i){
 }
 function updMem(){
   var ul=el("clMem");if(!ul||!fam)return;ul.innerHTML="";
-  for(var i=0;i<4;i++)ul.appendChild(mk("li",null,(i===admin?"👑 ":"")+members[i].n+(i===fam.me?" (you)":"")+": "+statusText(i)));
+  for(var i=0;i<4;i++){
+    var li=mk("li",null,"");
+    if(i===admin)li.appendChild(mk("span",null,"👑 "));
+    li.appendChild(mk("span",null,members[i].n));
+    if(i===fam.me)li.appendChild(mk("span",null," (you)"));
+    li.appendChild(mk("span",null,": "));
+    li.appendChild(mk("span",null,statusText(i)));
+    ul.appendChild(li);
+  }
 }
 function renderFam(){
   clear();note("Safe ✓ You are "+members[fam.me].n+". Everything is end-to-end encrypted.");
