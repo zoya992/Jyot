@@ -882,7 +882,25 @@ function callUI(c){
 }
 function getMedia(video,cb){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){cb(null);return;}
-  navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:"user"}:false}).then(cb).catch(function(){cb(null);});
+  navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:"user"}:false}).then(cb).catch(function(){
+    if(!video){cb(null);return;}   // the camera may be refused, but the microphone can still work
+    navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(cb).catch(function(){cb(null);});
+  });
+}
+function netNote(t){var n=el("cmNet");if(n)n.textContent=t||"";}
+function fillHelp(ol){
+  ol.textContent="";
+  var L=[];
+  if(PERM.inApp())L.push("This link is open inside another app. Tap ⋮ and choose Open in Chrome.");
+  L.push("Tap the 🔒 icon next to the web address.","Tap Permissions, then turn on Microphone.","Reload the page and try again.","Still blocked? Open the phone Settings > Apps > Chrome > Permissions > Microphone > Allow.");
+  L.forEach(function(t){var li=document.createElement("li");li.textContent=t;ol.appendChild(li);});
+}
+function micWarn(c,s){
+  var hasA=!!(s&&s.getAudioTracks().length),w=el("micWarn");
+  el("micRow").style.display=hasA?"":"none";el("mhint").style.display=hasA?"":"none";
+  w.hidden=hasA;
+  if(hasA){el("cHelp").hidden=true;return;}
+  el("mwWhy").textContent=PERM.inApp()?"This link is open inside another app. Open it in Chrome.":"The microphone is not allowed for this site.";
 }
 function attachStream(c,s){
   c.stream=s;
@@ -890,13 +908,15 @@ function attachStream(c,s){
   if(s&&s.getAudioTracks().length){
     try{var a=ac(),src=a.createMediaStreamSource(s),an=a.createAnalyser();an.fftSize=256;src.connect(an);c.an=an;c.buf=new Uint8Array(an.frequencyBinCount);}catch(e){}
   }
-  if(!s)say("Camera or microphone was not allowed, so you will not be heard.");
+  micWarn(c,s);
+  if(s&&c.video&&!s.getVideoTracks().length)say("The camera was not allowed, so only voice works.");
   callUI(c);
 }
 function connect(c){
   ringStop();c.state="on";c.t0=Date.now();callUI(c);SND.ok();
   c.tm=setInterval(function(){
     el("cmTime").textContent=fmtDur(Math.floor((Date.now()-c.t0)/1000));
+    if(c.micOffShown&&remLevel(c)>0.12){c.micOffShown=false;netNote("");}
     if(c.an){c.an.getByteTimeDomainData(c.buf);var mx=0;for(var k=0;k<c.buf.length;k++)mx=Math.max(mx,Math.abs(c.buf[k]-128));el("micb").style.width=Math.min(100,mx*1.6)+"%";}
   },200);
 }
@@ -921,7 +941,7 @@ function endCall(res){
   if(c.cloud&&CL.endCall)CL.endCall(c,res);
   ringStop();clearTimeout(c.to);clearInterval(c.tm);
   if(c.stream)c.stream.getTracks().forEach(function(t){t.stop();});
-  el("lv").srcObject=null;
+  el("lv").srcObject=null;el("micWarn").hidden=true;netNote("");el("micRow").style.display="";el("mhint").style.display="";
   var dur=c.t0?Math.floor((Date.now()-c.t0)/1000):0;
   CM.calls.unshift({i:c.i,video:c.video,inc:c.incoming,res:c.t0?"ok":(res||"missed"),dur:dur,ts:Date.now()});
   CM.calls=CM.calls.slice(0,20);cmSave();CM.call=null;ovHide();renderLog();
@@ -974,7 +994,7 @@ startModels();
 
 
 // settings screen
-el("setBtn").onclick=function(){el("mWho").textContent=members[sel].n;el("nWho").textContent=members[sel].n;el("nmIn").value=members[sel].n;markTheme();updNt();el("setOv").classList.add("on");};
+el("setBtn").onclick=function(){csUi();el("mWho").textContent=members[sel].n;el("nWho").textContent=members[sel].n;el("nmIn").value=members[sel].n;markTheme();updNt();el("setOv").classList.add("on");};
 el("setBack").onclick=function(){el("setOv").classList.remove("on");};
 
 // change a name
@@ -1217,6 +1237,69 @@ function renderBar(){
 }
 setInterval(alertLoop,1000);
 
+// ---------- permissions: setup screen, help steps, mic test ----------
+var PERM={
+  inApp:function(){var u=navigator.userAgent||"";return /FBAN|FBAV|Instagram|WhatsApp|Snapchat|MicroMessenger|; wv\)/i.test(u);},
+  mic:function(cb){   // granted, denied, prompt or unknown
+    try{if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:"microphone"}).then(function(r){cb(r.state);}).catch(function(){cb("unknown");});return;}}catch(e){}
+    cb("unknown");
+  },
+  askMic:function(cb){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){cb("unsupported");return;}
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){s.getTracks().forEach(function(t){t.stop();});cb("granted");}).catch(function(e){cb(e&&e.name==="NotFoundError"?"nomic":"denied");});
+  }
+};
+function csUi(){
+  PERM.mic(function(st){
+    var t=st==="granted"?"Microphone: allowed ✓":st==="denied"?"Microphone: blocked ✗ (see the steps below)":st==="prompt"?"Microphone: not asked yet. Tap Allow microphone.":"Microphone: tap Test microphone to check.";
+    el("csState").textContent=t;
+    if(st==="denied"){fillHelp(el("csHelp"));el("csHelp").hidden=false;}else el("csHelp").hidden=true;
+  });
+}
+el("csAllow").onclick=function(){userActed=true;PERM.askMic(function(r){
+  csUi();
+  if(r==="granted")say("Microphone is on.");
+  else if(r==="nomic")say("No microphone was found on this phone.");
+  else{say("The microphone is blocked. Follow the steps below.");fillHelp(el("csHelp"));el("csHelp").hidden=false;}
+});};
+el("csTest").onclick=function(){
+  userActed=true;var b=this;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==="undefined"){say("This browser cannot record a test.");return;}
+  b.disabled=true;
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
+    csUi();
+    var chunks=[],mr=new MediaRecorder(s),iv=null;
+    try{var a=ac(),src=a.createMediaStreamSource(s),an=a.createAnalyser();an.fftSize=256;src.connect(an);var buf=new Uint8Array(an.frequencyBinCount);
+      iv=setInterval(function(){an.getByteTimeDomainData(buf);var mx=0;for(var k=0;k<buf.length;k++)mx=Math.max(mx,Math.abs(buf[k]-128));el("csBar").style.width=Math.min(100,mx*1.6)+"%";},100);}catch(e){}
+    say("Speak now… (3 seconds)");
+    mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+    mr.onstop=function(){
+      clearInterval(iv);el("csBar").style.width="0";s.getTracks().forEach(function(t){t.stop();});b.disabled=false;
+      var au=new Audio(URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||"audio/webm"})));au.volume=1;
+      say("Playing back…");au.onended=function(){say("If you heard yourself, the microphone and speaker work.");};
+      var p=au.play();if(p&&p.catch)p.catch(function(){say("Could not play the test.");});
+    };
+    mr.start();setTimeout(function(){try{mr.stop();}catch(e){}},3000);
+  }).catch(function(){b.disabled=false;csUi();say("The microphone is blocked. Follow the steps below.");fillHelp(el("csHelp"));el("csHelp").hidden=false;});
+};
+el("csSpk").onclick=function(){
+  userActed=true;
+  if(!soundOn){say("Sound is off. Turn it on in Settings first.");return;}
+  SND.alert();say("Did you hear the beep? If not, turn up the media volume.");
+};
+el("mwFix").onclick=function(){var h=el("cHelp");fillHelp(h);h.hidden=!h.hidden;};
+el("mwTry").onclick=function(){
+  var c=CM.call;if(!c)return;userActed=true;
+  PERM.askMic(function(r){
+    if(CM.call!==c)return;
+    if(r==="granted"){
+      if(c.cloud){var i=c.i,v=c.video;say("The microphone is on now. Calling again.");endCall("ok");setTimeout(function(){callNow(i,v);},900);}
+      else getMedia(c.video,function(s){if(CM.call===c)attachStream(c,s);});
+    }else{fillHelp(el("cHelp"));el("cHelp").hidden=false;}
+  });
+};
+document.addEventListener("visibilitychange",function(){if(!document.hidden)csUi();});
+
 // ---------- language change, splash, first-run introduction ----------
 function afterLang(){
   try{for(var i=0;i<4;i++){if(chs[i]&&chs[i].nm)drawName(chs[i].nm,members[i].n);}}catch(e){}
@@ -1226,28 +1309,60 @@ function afterLang(){
 }
 window.afterLang=afterLang;
 var INTRO_KEY="jyot_intro",introAt=0;
+var SETUP_KEY="jyot_setup";
 function introSet(k){
   introAt=k;
-  for(var i=0;i<4;i++){var pg=el("intP"+i);if(pg)pg.hidden=(i!==k);}
+  for(var i=0;i<5;i++){var pg=el("intP"+i);if(pg)pg.hidden=(i!==k);}
   var d=el("intDots");if(d&&d.children)for(var j=0;j<4;j++){if(d.children[j])d.children[j].className=(j===k?"on":"");}
-  var nx=el("intNext");if(nx)nx.textContent=(k===3?"Start":"Next");
+  var setup=(k===4);
+  el("intBtns1").hidden=setup;el("intBtns2").hidden=!setup;el("intDots").style.visibility=setup?"hidden":"";
+  if(setup){
+    el("sRes").textContent="";el("sHelp").hidden=true;
+    el("intAllow").textContent="Allow";el("intAllow").disabled=false;el("intLater").hidden=false;
+    if(PERM.inApp()){var p=document.createElement("p");p.textContent="This link is open inside another app. Open it in Chrome for calls to work.";el("sRes").appendChild(p);}
+  }
 }
-function introShow(){introSet(0);el("intro").classList.add("on");}
+function introShow(k){introSet(k||0);el("intro").classList.add("on");}
 function introEnd(){
   el("intro").classList.remove("on");
-  try{localStorage.setItem(INTRO_KEY,"1");}catch(e){}
+  try{localStorage.setItem(INTRO_KEY,"1");localStorage.setItem(SETUP_KEY,"1");}catch(e){}
+  csUi();
 }
-el("intNext").onclick=function(){if(introAt>=3)introEnd();else introSet(introAt+1);};
-el("intSkip").onclick=introEnd;
-el("aboutIntro").onclick=function(){introShow();};
+el("intNext").onclick=function(){introSet(Math.min(4,introAt+1));};
+el("intSkip").onclick=function(){introSet(4);};
+el("intLater").onclick=introEnd;
+el("intAllow").onclick=function(){
+  userActed=true;var b=this;b.disabled=true;
+  var once=false;
+  function afterNt(){
+    if(once)return;once=true;
+    PERM.askMic(function(r){
+      var box=el("sRes");box.textContent="";
+      var l1=document.createElement("p"),l2=document.createElement("p");
+      l1.textContent=r==="granted"?"🎤 Microphone: allowed ✓":r==="nomic"?"🎤 Microphone: not found on this phone":"🎤 Microphone: not allowed ✗";
+      l2.textContent=(NT.perm()==="granted")?"🔔 Notifications: on ✓":"🔔 Notifications: not allowed";
+      box.appendChild(l1);box.appendChild(l2);
+      if(r!=="granted"){fillHelp(el("sHelp"));el("sHelp").hidden=false;}
+      b.disabled=false;b.textContent="Done";b.onclick=introEnd;el("intLater").hidden=true;
+    });
+  }
+  NT.ask(afterNt);   // the notification question first (it needs a tap), then the microphone
+};
+el("aboutIntro").onclick=function(){introShow(0);};
 (function(){
   var seen=false;try{seen=localStorage.getItem(INTRO_KEY)==="1";}catch(e){}
   var sp=el("splash");
   setTimeout(function(){
     if(sp&&sp.classList){sp.classList.add("out");}
     setTimeout(function(){if(sp&&sp.style)sp.style.display="none";},600);
-    if(!seen)introShow();
+    if(!seen){introShow(0);return;}
+    var done=false;try{done=localStorage.getItem(SETUP_KEY)==="1";}catch(e){}
+    if(!done)PERM.mic(function(st){
+      if(st==="granted"){try{localStorage.setItem(SETUP_KEY,"1");}catch(e){}return;}
+      introShow(4);
+      if(st==="denied"){fillHelp(el("sHelp"));el("sHelp").hidden=false;}
+    });
   },2000);
 })();
 
-loadAway();resize();info();frame();
+loadAway();resize();info();csUi();frame();
