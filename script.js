@@ -33,13 +33,16 @@ function el(id){return document.getElementById(id)}
 function rnd(a,b){return a+Math.random()*(b-a)}
 function fmt(h){var m=Math.round(h*60);return m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min"}
 function fy(f){return f?0:3}
-function expired(i){
-  if(ub[i]!==0)return false;
-  if(force[i])return true;
+function deadline(i){   // in sleep mode: when the family alert starts (2 hours after the wake-up time)
   var p=wk[i].split(":"),d=new Date(sleepAt[i]);
   d.setHours(parseInt(p[0],10),parseInt(p[1],10),0,0);
   if(d.getTime()<=sleepAt[i])d.setDate(d.getDate()+1);
-  return Date.now()>d.getTime()+2*3600*1000;
+  return d.getTime()+2*3600*1000;
+}
+function expired(i){
+  if(ub[i]!==0)return false;
+  if(force[i])return true;
+  return Date.now()>deadline(i);
 }
 
 // ---------- scene ----------
@@ -620,10 +623,13 @@ function applyName(i,nm){   // also used by cloud.js for the other family member
   if(CM.chat===i)el("chName").textContent=nm;
 }
 el("hrs").oninput=function(e){members[sel].h=parseFloat(e.target.value);info();};
-el("ok").onclick=function(){if(CL.pushStatus)setTimeout(CL.pushStatus,50);
-  members[sel].h=0;el("hrs").value=0;if(ub[sel]===0)ub[sel]=ubs[sel]||0.8;force[sel]=0;info();
-  bubble(chs[sel],"🪔",2.2);SND.ok();burst("spark",sel);say("The light is back on. Family can see: "+members[sel].n+" is OK.");
-};
+function iAmOk(i){
+  if(CL.pushStatus)setTimeout(CL.pushStatus,50);
+  members[i].h=0;if(i===sel)el("hrs").value=0;if(ub[i]===0)ub[i]=ubs[i]||0.8;force[i]=0;info();
+  bubble(chs[i],"🪔",2.2);SND.ok();burst("spark",i);say("The light is back on. Family can see: "+members[i].n+" is OK.");
+  NT.close("warn");VO.stop();alertLoop();
+}
+el("ok").onclick=function(){iAmOk(sel);};
 el("miss").onclick=function(){if(CL.on&&sel!==CL.me&&CL.send)CL.send(sel,"Thinking of you ❤️");bubble(chs[sel],"❤️",2.2);SND.love();burst("heart",sel);say("❤️ Sent to "+members[sel].n+": Thinking of you.");};
 el("awSet").onclick=function(){
   var i=awMine(),t=el("awTxt").value.trim().slice(0,40);
@@ -631,7 +637,7 @@ el("awSet").onclick=function(){
   var hrs=parseFloat(el("awHrs").value)||1;
   away[i]={t:t,u:Date.now()+hrs*3600000};awSave();el("awTxt").value="";
   if(CL.pushStatus)setTimeout(CL.pushStatus,50);
-  SND.ok();info();say("🚪 You are out: “"+t+"”. Alerts are paused for "+hrs+" h.");
+  SND.ok();info();say("You are out: “"+t+"”. Alerts are paused for "+hrs+" h.");
 };
 el("awBack").onclick=function(){
   var i=awMine();away[i]=null;awSave();
@@ -1102,5 +1108,106 @@ if(window.SEC&&SEC.ok){
 
 // delete recent calls
 el("clrCalls").onclick=function(){if(!CM.calls.length)return;if(confirm("Delete all recent calls?")){CM.calls=[];cmSave();renderLog();}};
+
+// ---------- voice: alerts, missed calls and messages are spoken aloud ----------
+var VO={on:true,lang:"hi",quiet:true,
+  load:function(){try{var v=JSON.parse(localStorage.getItem("jyot_voice")||"null");if(v){VO.on=v.on!==false;VO.lang=v.lang==="en"?"en":"hi";VO.quiet=v.quiet!==false;}}catch(e){}},
+  save:function(){try{localStorage.setItem("jyot_voice",JSON.stringify({on:VO.on,lang:VO.lang,quiet:VO.quiet}));}catch(e){}},
+  quietNow:function(){var h=new Date().getHours();return h>=22||h<7;},
+  ok:function(){return ("speechSynthesis" in window)&&(typeof SpeechSynthesisUtterance!=="undefined");},
+  say:function(hi,en,force){
+    if(!VO.ok())return;
+    if(!force&&(!VO.on||(VO.quiet&&VO.quietNow())))return;
+    try{
+      var u=new SpeechSynthesisUtterance(VO.lang==="hi"?hi:en);
+      u.lang=VO.lang==="hi"?"hi-IN":"en-IN";u.volume=1;u.rate=0.95;
+      if(speechSynthesis.pending)speechSynthesis.cancel();   // never build up a long queue
+      speechSynthesis.speak(u);
+    }catch(e){}
+  },
+  stop:function(){if(VO.ok()){try{speechSynthesis.cancel();}catch(e){}}}
+};
+VO.load();
+function vcUi(){
+  el("vcBtn").textContent=VO.on?"🗣️ Voice: on":"🔇 Voice: off";
+  el("vcHi").classList.toggle("alt",VO.lang!=="hi");el("vcEn").classList.toggle("alt",VO.lang!=="en");
+  el("vcQ").textContent="🌙 Quiet 10 PM to 7 AM: "+(VO.quiet?"on":"off");
+}
+el("vcBtn").onclick=function(){VO.on=!VO.on;VO.save();vcUi();if(!VO.on)VO.stop();};
+el("vcHi").onclick=function(){VO.lang="hi";VO.save();vcUi();};
+el("vcEn").onclick=function(){VO.lang="en";VO.save();vcUi();};
+el("vcQ").onclick=function(){VO.quiet=!VO.quiet;VO.save();vcUi();};
+el("vcTest").onclick=function(){
+  if(!VO.ok()){say("This browser cannot speak aloud.");return;}
+  userActed=true;VO.say("यह आवाज़ का टेस्ट है। पापा ने तीन घंटे से फोन इस्तेमाल नहीं किया।","This is a voice test. Dad has not used the phone for 3 hours.",true);
+};
+vcUi();
+function sayName(n){return String(n||"").slice(0,12);}
+var VT={   // what is spoken (Hindi in Devanagari, so the voice reads it well) and what is written in notifications
+  warn:function(left){
+    var m=Math.max(1,Math.ceil(left));
+    return left>0
+      ?{hi:"आपका फोन तीन घंटे से इस्तेमाल नहीं हुआ। "+m+" मिनट में परिवार को अलर्ट जाएगा। ऐप खोलकर आई एम ओके दबाइए।",en:"Your phone has not been used for 3 hours. The family gets an alert in "+m+" minutes. Open the app and press I am OK.",tx:"⏰ "+m+" min left. The family gets an alert. Open the app and press I am OK."}
+      :{hi:"परिवार को अलर्ट चला गया है। ऐप खोलकर आई एम ओके दबाइए।",en:"The family has been alerted. Open the app and press I am OK.",tx:"⚠️ The family was alerted. Open the app and press I am OK."};
+  },
+  alert:function(i){
+    var n=sayName(members[i].n),sl=ub[i]===0;
+    return sl?{hi:n+" ने उठने के समय के बाद ऐप नहीं खोला। एक बार कॉल कर लो।",en:n+" has not opened the app since waking-up time. Please call once.",tx:"⚠️ No app use since wake-up time"}
+             :{hi:n+" ने तीन घंटे से फोन इस्तेमाल नहीं किया। एक बार कॉल कर लो।",en:n+" has not used the phone for 3 hours. Please call once.",tx:"⚠️ No phone use for 3 hours"};
+  }
+};
+// ---------- alerts for others, and the warning for me before my own alert goes out ----------
+var WN={on:false,next:0,left:null},AL=[0,1,2,3].map(function(){return {on:false,mute:false,next:0};}),barSig="";
+function warnLeft(i){   // minutes until my family alert starts (null: not relevant right now)
+  if(i<0||members[i].empty||isAway(i))return null;
+  if(ub[i]>0)return (3-members[i].h)*60;
+  if(force[i])return 0;
+  if(!sleepAt[i])return null;
+  return (deadline(i)-Date.now())/60000;
+}
+function warnOn(i){var l=warnLeft(i);return l!==null&&l<=5;}
+function alertNow(i){return !members[i].empty&&((members[i].h>=3&&ub[i]>0)||(ub[i]===0&&expired(i)));}
+function alertLoop(){
+  var now=Date.now(),me=awMine(),left=warnLeft(me),on=left!==null&&left<=5;
+  WN.left=left;
+  if(on&&!WN.on){WN.on=true;WN.next=0;}
+  if(!on&&WN.on){WN.on=false;NT.close("warn");VO.stop();}
+  if(WN.on&&now>=WN.next){
+    WN.next=now+(left>0?60000:120000);
+    var w=VT.warn(left);
+    NT.show("🪔 Jyot",w.tx,"warn",true);
+    if(!document.hidden)SND.alert();
+    VO.say(w.hi,w.en);
+  }
+  for(var i=0;i<4;i++){
+    if(i===me)continue;
+    var a=AL[i],al=alertNow(i);
+    if(al&&!a.on){a.on=true;a.mute=false;a.next=0;}
+    if(!al&&a.on){a.on=false;a.mute=false;NT.close("alert"+i);}
+    if(a.on&&!a.mute&&now>=a.next){
+      a.next=now+300000;   // again every 5 minutes, until that person is OK or you press Mute
+      var t=VT.alert(i);
+      NT.show(members[i].n,t.tx,"alert"+i,true);
+      VO.say(t.hi,t.en);
+    }
+  }
+  renderBar();
+}
+function renderBar(){
+  var bar=el("warnBar");if(!bar)return;
+  var me=awMine(),rows=[],sig="";
+  if(WN.on){var m=Math.max(0,Math.ceil(WN.left));sig+="w"+(WN.left>0?m:"x");rows.push({t:WN.left>0?"⏰ "+m+" min left, then the family gets an alert.":"⚠️ The family was alerted. Press I am OK.",b:"🪔 I am OK",f:function(){iAmOk(me);}});}
+  for(var i=0;i<4;i++)if(i!==me&&AL[i].on&&!AL[i].mute){sig+="a"+i;(function(i){rows.push({t:"⚠️ "+members[i].n+": "+VT.alert(i).tx.replace("⚠️ ",""),b:"Mute",f:function(){AL[i].mute=true;VO.stop();renderBar();}});})(i);}
+  if(sig===barSig)return;barSig=sig;
+  bar.textContent="";
+  rows.forEach(function(r){
+    var d=document.createElement("div");d.className="wl";
+    var s=document.createElement("span");s.className="wt";s.textContent=r.t;d.appendChild(s);
+    var b=document.createElement("button");b.textContent=r.b;b.onclick=r.f;d.appendChild(b);
+    bar.appendChild(d);
+  });
+  bar.hidden=!rows.length;
+}
+setInterval(alertLoop,1000);
 
 loadAway();resize();info();frame();
