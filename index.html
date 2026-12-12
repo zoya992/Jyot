@@ -87,10 +87,14 @@
     <div class="row"><button id="ntBtn">🔔 Turn on notifications</button></div>
    </div>
    <div class="card">
+    <h2>Language</h2>
+    <p>Choose the language of the whole app.</p>
+    <div class="row"><button id="langEn">English</button><button id="langHi" class="alt">हिन्दी</button></div>
+   </div>
+   <div class="card">
     <h2>Voice alerts</h2>
     <p>Alerts, missed calls and new messages are also spoken aloud while the app is open.</p>
     <div class="row"><button id="vcBtn" class="alt">🗣️ Voice: on</button><button id="vcTest" class="alt">▶ Test</button></div>
-    <div class="row"><button id="vcHi">हिन्दी</button><button id="vcEn" class="alt">English</button></div>
     <div class="row"><button id="vcQ" class="alt">🌙 Quiet 10 PM to 7 AM: on</button></div>
    </div>
    <div class="card">
@@ -110,12 +114,50 @@
     <input id="lkNew" class="cl-in" type="password" inputmode="numeric" maxlength="8" placeholder="New PIN (4 to 8 digits)" autocomplete="off" aria-label="New PIN">
     <div class="row"><button id="lkSet">Set PIN</button><button id="lkOff" class="alt">Turn off</button><button id="lkLock" class="alt">Lock now</button></div>
    </div>
+   <div class="card">
+    <h2>About Jyot</h2>
+    <p>Jyot is a small private app for families. It shows who is fine, lets you call and message, and tells the family if someone has not used their phone for 3 hours.</p>
+    <p class="lbl">Version 1.0</p>
+    <div class="row"><button id="aboutIntro" class="alt">Read the introduction again</button></div>
+   </div>
    <div class="toast" id="setToast"></div>
   </div>
  </section>
 </div>
 
 <div class="ov" id="apOv"><div id="apBox"></div></div>
+<div class="ov" id="intro" role="dialog" aria-modal="true">
+ <div class="intp" id="intP0">
+  <div class="intIc">🪔</div>
+  <h2>Welcome to Jyot</h2>
+  <p>A little 3D house for your family. Everyone has their own room.</p>
+  <p>The room light shows if they are fine, asleep, or have not used the phone for a long time.</p>
+ </div>
+ <div class="intp" id="intP1" hidden>
+  <div class="intIc">👨‍👩‍👧‍👦</div>
+  <h2>The whole family at a glance</h2>
+  <p>Tap a cartoon to call, video call or message.</p>
+  <p>Write a status like “I am at work”, and your cartoon goes outside to work.</p>
+  <p>If Jyot is not opened for 3 hours, the family gets an alert. You get a warning 5 minutes before.</p>
+ </div>
+ <div class="intp" id="intP2" hidden>
+  <div class="intIc">🔐</div>
+  <h2>Your words stay yours</h2>
+  <p>Messages and names are locked so only you and the other person can read them. Not the server, not others.</p>
+  <p>Your location is never taken. The family only sees when you last opened Jyot.</p>
+  <p>If you delete your account, your data is removed from the server.</p>
+ </div>
+ <div class="intp" id="intP3" hidden>
+  <div class="intIc">🏠</div>
+  <h2>Let us begin</h2>
+  <p>Create a family: you go first and become the admin.</p>
+  <p>Join with a code: enter the invite code someone in your family sent you.</p>
+  <p>You will get a recovery code. Write it on paper. It is the way to get your old messages back if you lose your phone.</p>
+ </div>
+ <div class="intDots" id="intDots"><i></i><i></i><i></i><i></i></div>
+ <div class="row intBtns"><button id="intSkip" class="alt">Skip</button><button id="intNext">Next</button></div>
+</div>
+<div id="splash" aria-hidden="true"><div class="spIc">🪔</div><h1>Jyot</h1><p>The light of home, close to the heart</p></div>
 <div class="ov" id="lockOv"><div class="askc"><h2>🔒 Jyot is locked</h2><p id="lkMsg">Enter your PIN.</p><input id="lkIn" class="cl-in" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN"><div class="row"><button id="lkGo">Unlock</button></div></div></div>
 
 <div class="ov" id="ov">
@@ -173,6 +215,7 @@ if(window.THREE){document.write('<script src="GLTFLoader.js"><\/script>');}
 <script>
 if(window.THREE&&!THREE.GLTFLoader){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');}
 </script>
+<script src="i18n.js"></script>
 <script src="secure.js"></script>
 <script src="script.js"></script>
 <script src="cloud.js"></script>
