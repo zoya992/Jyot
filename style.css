@@ -131,3 +131,16 @@ body.day{--bg:#f4ead6;--card:#fffaf0;--text:#2b2113;--sub:#6e6455;--btn:#f0a30a;
 #intro .intDots i.on{background:var(--btn);opacity:1}
 .day #splash,.day #intro{background:#f4ead6}
 @media (prefers-reduced-motion:reduce){#splash .spIc{animation:none}#splash{transition:none}}
+
+/* permissions, mic warning, mic test */
+.phelp{margin:8px 0 0;padding-left:22px;font-size:14px;line-height:1.5;color:var(--text);text-align:left}
+.phelp li{margin:4px 0}
+.mwarn{margin:10px 14px 0;padding:10px 12px;border-radius:12px;background:#4a1620;color:#ffd9de;font-size:14px;line-height:1.45}
+.mwarn b{display:block;margin-bottom:4px}
+.mwarn .row{margin-top:8px}
+.mhint{display:block;text-align:center;color:var(--sub);font-size:12px;margin:4px 14px 0}
+.cmnet{margin:6px 14px 0;text-align:center;color:#ffd27a;font-size:13px;min-height:1em}
+#sRes p{margin:4px 0;font-size:16px}
+#csBar{background:#7be0a4}
+.day .mwarn{background:#ffe1e4;color:#5a1020}
+.day .cmnet{color:#8a5a00}
