@@ -994,8 +994,36 @@ startModels();
 
 
 // settings screen
-el("setBtn").onclick=function(){csUi();el("mWho").textContent=members[sel].n;el("nWho").textContent=members[sel].n;el("nmIn").value=members[sel].n;markTheme();updNt();el("setOv").classList.add("on");};
-el("setBack").onclick=function(){el("setOv").classList.remove("on");};
+el("setBtn").onclick=function(){setShow("");menuUi();csUi();el("mWho").textContent=members[sel].n;el("nWho").textContent=members[sel].n;el("nmIn").value=members[sel].n;markTheme();updNt();el("setOv").classList.add("on");};
+var SETK=["lang","name","family","sec","notif","calls","look","about"],setPage="";
+function setShow(p){
+  setPage=p||"";
+  el("setMenu").hidden=!!setPage;
+  SETK.forEach(function(k){el("sp_"+k).hidden=(k!==setPage);});
+  el("setTitle").textContent=setPage?el("mr_"+setPage).getAttribute("data-t"):"Settings";
+  el("setBody").scrollTop=0;
+  el("setToast").textContent="";
+}
+SETK.forEach(function(k){el("mr_"+k).onclick=function(){setShow(k);};});
+function menuUi(){   // the short status text and red dots on the settings menu
+  try{
+    function v(id,t){var e=el("mv_"+id);if(e)e.textContent=t;}
+    function dot(id,on){var e=el("md_"+id);if(e)e.hidden=!on;}
+    v("lang",LANG==="hi"?"हिन्दी":"English");
+    v("name",members[awMine()].n);
+    var n=0;for(var i=0;i<4;i++)if(!members[i].empty)n++;
+    v("family",CL.on?n+" of 4 joined":"Not joined");dot("family",!CL.on);
+    v("sec",lkData()?"App lock: on":"App lock: off");
+    var np=NT.perm();v("notif",np==="granted"?"On":"Off");dot("notif",np==="default"||np==="denied");
+    v("look",themeMode==="day"?"Day":themeMode==="night"?"Night":"Auto");
+    v("about","Version 1.0");
+    if(typeof PERM!=="undefined"&&PERM.mic)PERM.mic(function(st){
+      v("calls",st==="granted"?"Mic ✓":st==="denied"?"Mic blocked":"Mic: not asked");dot("calls",st==="denied"||st==="prompt");
+    });
+  }catch(e){}
+}
+window.menuUi=menuUi;
+el("setBack").onclick=function(){if(setPage){setShow("");menuUi();}else el("setOv").classList.remove("on");};
 
 // change a name
 el("nmSave").onclick=function(){
@@ -1011,7 +1039,7 @@ el("nmSave").onclick=function(){
 var dayNow=false;
 var themeMode="auto";try{themeMode=localStorage.getItem("jyot_theme")||"auto";}catch(e){}
 function isDay(){if(themeMode==="day")return true;if(themeMode==="night")return false;var h=new Date().getHours();return h>=6&&h<18;}
-function markTheme(){[["thAuto","auto"],["thDay","day"],["thNight","night"]].forEach(function(p){el(p[0]).className=(themeMode===p[1])?"":"alt";});}
+function markTheme(){[["thAuto","auto"],["thDay","day"],["thNight","night"]].forEach(function(p){el(p[0]).className=(themeMode===p[1])?"":"alt";});if(window.menuUi)menuUi();}
 function applyTheme(){
   var d=isDay();
   document.body.classList.toggle("day",d);
@@ -1083,7 +1111,7 @@ var NT={reg:null,
     try{NT.reg.getNotifications({tag:tag}).then(function(l){l.forEach(function(n){n.close();});});}catch(e){}
   }
 };
-function updNt(){
+function updNt(){if(window.menuUi)setTimeout(menuUi,0);
   var p=NT.perm(),m=el("ntMsg"),b=el("ntBtn");
   if(p==="unsupported"){m.textContent="Notifications work only on an https site, in a browser that supports them.";b.disabled=true;b.textContent="Not available";}
   else if(p==="granted"){m.textContent="On. You get a notification for new messages and calls when the app is in the background. Keep the app open in your browser.";b.disabled=false;b.textContent="🔔 Send a test";}
@@ -1106,7 +1134,7 @@ el("chDel").onclick=function(){
 // app lock (PIN). It stops someone who picks up your unlocked phone. It does not replace the phone's own lock.
 var LK={tries:0,until:0,hiddenAt:0};
 function lkData(){try{return JSON.parse(localStorage.getItem("jyot_pin")||"null");}catch(e){return null;}}
-function lkInfo(){var d=lkData();el("lkInfo").textContent=d?"App lock is on. Jyot locks after 1 minute away.":"App lock is off.";el("lkOff").disabled=!d;el("lkLock").disabled=!d;}
+function lkInfo(){if(window.menuUi)menuUi();var d=lkData();el("lkInfo").textContent=d?"App lock is on. Jyot locks after 1 minute away.":"App lock is off.";el("lkOff").disabled=!d;el("lkLock").disabled=!d;}
 function lkShow(){el("lockOv").classList.add("on");el("lkIn").value="";el("lkMsg").textContent="Enter your PIN.";setTimeout(function(){try{el("lkIn").focus();}catch(e){}},50);}
 function lkTry(){
   var d=lkData();if(!d){el("lockOv").classList.remove("on");return;}
@@ -1234,6 +1262,7 @@ function renderBar(){
     bar.appendChild(d);
   });
   bar.hidden=!rows.length;
+  try{document.documentElement.style.setProperty("--wbh",(rows.length?bar.offsetHeight:0)+"px");}catch(e){}   // keep the alert bar from covering the top of a full screen
 }
 setInterval(alertLoop,1000);
 
@@ -1302,6 +1331,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)csUi
 
 // ---------- language change, splash, first-run introduction ----------
 function afterLang(){
+  if(window.menuUi)menuUi();
   try{for(var i=0;i<4;i++){if(chs[i]&&chs[i].nm)drawName(chs[i].nm,members[i].n);}}catch(e){}
   try{info();renderLog();pickBar();vcUi();updNt();}catch(e){}
   barSig="";try{renderBar();}catch(e){}
