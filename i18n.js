@@ -232,6 +232,10 @@ var LANG="en";
 ["The microphone is not allowed for this site.","इस साइट के लिए माइक की अनुमति नहीं है।"],["How to fix","कैसे ठीक करें"],
 ["Weak network…","नेटवर्क कमज़ोर है…"],["{1}'s microphone seems off.","{1} का माइक बंद लगता है।"],
 ["The camera was not allowed, so only voice works.","कैमरा की अनुमति नहीं मिली, इसलिए सिर्फ आवाज़ चलेगी।"],
+// ----- settings menu -----
+["My name","मेरा नाम"],["Family","परिवार"],["Notifications and sound","सूचनाएँ और आवाज़"],["Appearance","दिखावट"],
+["{1} of 4 joined","4 में से {1} जुड़े"],["Not joined","जुड़े नहीं"],["App lock: on","ऐप लॉक: चालू"],["App lock: off","ऐप लॉक: बंद"],
+["On","चालू"],["Off","बंद"],["Mic ✓","माइक ✓"],["Mic blocked","माइक बंद है"],["Mic: not asked","माइक: अभी पूछा नहीं"],
 // ----- intro screens -----
 ["Skip","छोड़ें"],["Start","शुरू करें"],
 ["The light of home, close to the heart","घर की रोशनी, दिल के पास"],
