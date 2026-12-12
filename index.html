@@ -7,7 +7,6 @@
 <meta name="referrer" content="no-referrer">
 <title>Jyot 3D Home</title>
 <link rel="stylesheet" href="style.css">
-<link rel="manifest" href="manifest.json">
 </head>
 <body>
 <div id="warnBar" hidden role="alert"></div>
@@ -93,6 +92,14 @@
     <div class="row"><button id="langEn">English</button><button id="langHi" class="alt">हिन्दी</button></div>
    </div>
    <div class="card">
+    <h2>Calls and microphone</h2>
+    <p id="csState"></p>
+    <div class="row"><button id="csAllow">🎤 Allow microphone</button><button id="csTest" class="alt">▶ Test microphone</button></div>
+    <div class="row"><button id="csSpk" class="alt">🔊 Test speaker</button></div>
+    <div class="mic"><i id="csBar"></i></div>
+    <ol id="csHelp" class="phelp" hidden></ol>
+   </div>
+   <div class="card">
     <h2>Voice alerts</h2>
     <p>Alerts, missed calls and new messages are also spoken aloud while the app is open.</p>
     <div class="row"><button id="vcBtn" class="alt">🗣️ Voice: on</button><button id="vcTest" class="alt">▶ Test</button></div>
@@ -155,8 +162,18 @@
   <p>Join with a code: enter the invite code someone in your family sent you.</p>
   <p>You will get a recovery code. Write it on paper. It is the way to get your old messages back if you lose your phone.</p>
  </div>
+ <div class="intp" id="intP4" hidden>
+  <div class="intIc">🎤</div>
+  <h2>Before we start</h2>
+  <p>🎤 Microphone: so you can talk in calls.</p>
+  <p>🔔 Notifications: so you know about messages and calls.</p>
+  <p>Your phone will ask you. Tap Allow each time.</p>
+  <div id="sRes"></div>
+  <ol id="sHelp" class="phelp" hidden></ol>
+ </div>
  <div class="intDots" id="intDots"><i></i><i></i><i></i><i></i></div>
- <div class="row intBtns"><button id="intSkip" class="alt">Skip</button><button id="intNext">Next</button></div>
+ <div class="row intBtns" id="intBtns1"><button id="intSkip" class="alt">Skip</button><button id="intNext">Next</button></div>
+ <div class="row intBtns" id="intBtns2" hidden><button id="intLater" class="alt">Later</button><button id="intAllow">Allow</button></div>
 </div>
 <div id="splash" aria-hidden="true"><div class="spIc">🪔</div><h1>Jyot</h1><p>The light of home, close to the heart</p></div>
 <div class="ov" id="lockOv"><div class="askc"><h2>🔒 Jyot is locked</h2><p id="lkMsg">Enter your PIN.</p><input id="lkIn" class="cl-in" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN"><div class="row"><button id="lkGo">Unlock</button></div></div></div>
@@ -189,7 +206,15 @@
     <text id="avZ" x="146" y="44" font-size="30" fill="#9db4ff" style="display:none">Z z</text>
    </svg>
   </div><video id="lv" autoplay muted playsinline></video><div class="demo">Demo: the other side is simulated</div></div>
-  <div class="mic"><i id="micb"></i></div>
+  <div class="mic" id="micRow"><i id="micb"></i></div>
+  <small class="mhint" id="mhint">🎤 Speak, and the green bar moves.</small>
+  <p id="cmNet" class="cmnet"></p>
+  <div id="micWarn" class="mwarn" hidden>
+   <b>⚠️ The other person cannot hear you.</b>
+   <span id="mwWhy"></span>
+   <ol id="cHelp" class="phelp" hidden></ol>
+   <div class="row"><button id="mwFix" class="alt">How to fix</button><button id="mwTry">Try again</button></div>
+  </div>
   <div class="cbtns" id="cIn"><button id="cDecl" style="background:#b3283a;color:#fff">Decline</button><button id="cAcc" style="background:#1f7a4f;color:#fff">Accept</button></div>
   <div class="cbtns" id="cOut"><button class="alt" id="cMute">🎤 Mute</button><button class="alt" id="cCam">📷 Camera</button><button class="alt" id="cSpk">🔊 Speaker</button><button id="cEnd" style="background:#b3283a;color:#fff">End</button></div>
  </section>
