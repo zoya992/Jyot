@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="warnBar" hidden role="alert"></div>
 <div class="top"><h1>🪔 Jyot 3D</h1><button id="setBtn" class="alt" aria-label="Settings">⚙️</button></div>
 <p class="tag">Drag to rotate. Tap a person, then tap a room to send them there. Tap the wall switch next to the door to turn a room light on or off.</p>
 <div id="wrap"><canvas id="c"></canvas></div>
@@ -46,7 +47,7 @@
           <select id="awHrs" class="cl-in" aria-label="For how long">
             <option value="1">1 hour</option><option value="2" selected>2 hours</option><option value="4">4 hours</option><option value="8">8 hours</option>
           </select>
-          <button id="awSet">🚪 Go out</button>
+          <button id="awSet">Go out</button>
         </div>
         <p class="lbl">Your cartoon goes outside and does it. Alerts are paused for this time, and your light gets dim.</p>
       </div>
@@ -84,6 +85,13 @@
     <h2>Notifications</h2>
     <p id="ntMsg"></p>
     <div class="row"><button id="ntBtn">🔔 Turn on notifications</button></div>
+   </div>
+   <div class="card">
+    <h2>Voice alerts</h2>
+    <p>Alerts, missed calls and new messages are also spoken aloud while the app is open.</p>
+    <div class="row"><button id="vcBtn" class="alt">🗣️ Voice: on</button><button id="vcTest" class="alt">▶ Test</button></div>
+    <div class="row"><button id="vcHi">हिन्दी</button><button id="vcEn" class="alt">English</button></div>
+    <div class="row"><button id="vcQ" class="alt">🌙 Quiet 10 PM to 7 AM: on</button></div>
    </div>
    <div class="card">
     <h2>3D model</h2>
