@@ -65,18 +65,45 @@
 <!-- Settings screen (sound, 3D model, family cloud) -->
 <div class="ov" id="setOv">
  <section id="pSet">
-  <div class="ovh"><button class="back alt" id="setBack" aria-label="Back">←</button><div style="flex:1;min-width:0"><b>Settings</b></div></div>
-  <div class="setbody">
+  <div class="ovh"><button class="back alt" id="setBack" aria-label="Back">←</button><div style="flex:1;min-width:0"><b id="setTitle">Settings</b></div></div>
+  <div class="setbody" id="setBody">
+     <div id="setMenu">
+    <button class="mrow" id="mr_lang" data-t="Language"><span class="mi">🌐</span><span class="mt">Language</span><span class="mdot" id="md_lang" hidden></span><span class="mv" id="mv_lang"></span><span class="mch">›</span></button>
+    <button class="mrow" id="mr_name" data-t="My name"><span class="mi">👤</span><span class="mt">My name</span><span class="mdot" id="md_name" hidden></span><span class="mv" id="mv_name"></span><span class="mch">›</span></button>
+    <button class="mrow" id="mr_family" data-t="Family"><span class="mi">👨‍👩‍👧</span><span class="mt">Family</span><span class="mdot" id="md_family" hidden></span><span class="mv" id="mv_family"></span><span class="mch">›</span></button>
+    <button class="mrow" id="mr_sec" data-t="Security"><span class="mi">🔒</span><span class="mt">Security</span><span class="mdot" id="md_sec" hidden></span><span class="mv" id="mv_sec"></span><span class="mch">›</span></button>
+    <button class="mrow" id="mr_notif" data-t="Notifications and sound"><span class="mi">🔔</span><span class="mt">Notifications and sound</span><span class="mdot" id="md_notif" hidden></span><span class="mv" id="mv_notif"></span><span class="mch">›</span></button>
+    <button class="mrow" id="mr_calls" data-t="Calls and microphone"><span class="mi">📞</span><span class="mt">Calls and microphone</span><span class="mdot" id="md_calls" hidden></span><span class="mv" id="mv_calls"></span><span class="mch">›</span></button>
+    <button class="mrow" id="mr_look" data-t="Appearance"><span class="mi">🎨</span><span class="mt">Appearance</span><span class="mdot" id="md_look" hidden></span><span class="mv" id="mv_look"></span><span class="mch">›</span></button>
+    <button class="mrow" id="mr_about" data-t="About Jyot"><span class="mi">ℹ️</span><span class="mt">About Jyot</span><span class="mdot" id="md_about" hidden></span><span class="mv" id="mv_about"></span><span class="mch">›</span></button>
+   </div>
+   <div class="spage" id="sp_lang" hidden>
+   <div class="card">
+    <h2>Language</h2>
+    <p>Choose the language of the whole app.</p>
+    <div class="row"><button id="langEn">English</button><button id="langHi" class="alt">हिन्दी</button></div>
+   </div>
+   </div>
+   <div class="spage" id="sp_name" hidden>
    <div class="card">
     <h2>Name</h2>
     <p>Change the name of <b id="nWho">Mom</b>. Choose the person on the main screen first.</p>
     <div class="row"><input id="nmIn" class="cl-in" style="margin-top:0;flex:1;min-width:0" maxlength="12" aria-label="Name"><button id="nmSave" style="flex:none;padding:12px 18px">Save</button></div>
    </div>
-   <div class="card">
-    <h2>Screen</h2>
-    <p>Day, night, or automatic (day from 6 AM to 6 PM).</p>
-    <div class="row"><button id="thAuto">Auto</button><button id="thDay" class="alt">Day</button><button id="thNight" class="alt">Night</button></div>
    </div>
+   <div class="spage" id="sp_family" hidden>
+   <div class="card" id="cloudCard"><h2>Family (cloud)</h2><p id="cloudMsg">Connecting…</p><div id="cloudBody"></div></div>
+   </div>
+   <div class="spage" id="sp_sec" hidden>
+   <div class="card" id="secCard"><h2>Security</h2><div id="secBody"><p>Create or join a family first.</p></div></div>
+   <div class="card">
+    <h2>App lock</h2>
+    <p id="lkInfo"></p>
+    <input id="lkNew" class="cl-in" type="password" inputmode="numeric" maxlength="8" placeholder="New PIN (4 to 8 digits)" autocomplete="off" aria-label="New PIN">
+    <div class="row"><button id="lkSet">Set PIN</button><button id="lkOff" class="alt">Turn off</button><button id="lkLock" class="alt">Lock now</button></div>
+   </div>
+   </div>
+   <div class="spage" id="sp_notif" hidden>
    <div class="card">
     <h2>Sound</h2>
     <div class="row"><button id="snd" class="alt">🔊 Sound: on</button></div>
@@ -87,10 +114,13 @@
     <div class="row"><button id="ntBtn">🔔 Turn on notifications</button></div>
    </div>
    <div class="card">
-    <h2>Language</h2>
-    <p>Choose the language of the whole app.</p>
-    <div class="row"><button id="langEn">English</button><button id="langHi" class="alt">हिन्दी</button></div>
+    <h2>Voice alerts</h2>
+    <p>Alerts, missed calls and new messages are also spoken aloud while the app is open.</p>
+    <div class="row"><button id="vcBtn" class="alt">🗣️ Voice: on</button><button id="vcTest" class="alt">▶ Test</button></div>
+    <div class="row"><button id="vcQ" class="alt">🌙 Quiet 10 PM to 7 AM: on</button></div>
    </div>
+   </div>
+   <div class="spage" id="sp_calls" hidden>
    <div class="card">
     <h2>Calls and microphone</h2>
     <p id="csState"></p>
@@ -99,11 +129,12 @@
     <div class="mic"><i id="csBar"></i></div>
     <ol id="csHelp" class="phelp" hidden></ol>
    </div>
+   </div>
+   <div class="spage" id="sp_look" hidden>
    <div class="card">
-    <h2>Voice alerts</h2>
-    <p>Alerts, missed calls and new messages are also spoken aloud while the app is open.</p>
-    <div class="row"><button id="vcBtn" class="alt">🗣️ Voice: on</button><button id="vcTest" class="alt">▶ Test</button></div>
-    <div class="row"><button id="vcQ" class="alt">🌙 Quiet 10 PM to 7 AM: on</button></div>
+    <h2>Screen</h2>
+    <p>Day, night, or automatic (day from 6 AM to 6 PM).</p>
+    <div class="row"><button id="thAuto">Auto</button><button id="thDay" class="alt">Day</button><button id="thNight" class="alt">Night</button></div>
    </div>
    <div class="card">
     <h2>3D model</h2>
@@ -114,19 +145,14 @@
     </div>
     <input id="mfile" type="file" multiple hidden>
    </div>
-   <div class="card" id="cloudCard"><h2>Family (cloud)</h2><p id="cloudMsg">Connecting…</p><div id="cloudBody"></div></div>
-   <div class="card" id="secCard"><h2>Security</h2><div id="secBody"><p>Create or join a family first.</p></div></div>
-   <div class="card">
-    <h2>App lock</h2>
-    <p id="lkInfo"></p>
-    <input id="lkNew" class="cl-in" type="password" inputmode="numeric" maxlength="8" placeholder="New PIN (4 to 8 digits)" autocomplete="off" aria-label="New PIN">
-    <div class="row"><button id="lkSet">Set PIN</button><button id="lkOff" class="alt">Turn off</button><button id="lkLock" class="alt">Lock now</button></div>
    </div>
+   <div class="spage" id="sp_about" hidden>
    <div class="card">
     <h2>About Jyot</h2>
     <p>Jyot is a small private app for families. It shows who is fine, lets you call and message, and tells the family if someone has not used their phone for 3 hours.</p>
     <p class="lbl">Version 1.0</p>
     <div class="row"><button id="aboutIntro" class="alt">Read the introduction again</button></div>
+   </div>
    </div>
    <div class="toast" id="setToast"></div>
   </div>
