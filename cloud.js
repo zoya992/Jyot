@@ -591,6 +591,7 @@ function statusText(i){
   return h>=3?"⚠️ no phone use for 3 h":h<1?"active":"last active "+fmt(h)+" ago";
 }
 function updMem(){
+  if(window.menuUi)menuUi();
   var ul=el("clMem");if(!ul||!fam)return;ul.innerHTML="";
   for(var i=0;i<4;i++){
     var li=mk("li",null,"");
