@@ -771,6 +771,19 @@ function makePc(c,s){
     if(c.ready)sendCand(c,j);else c.outq.push(j);
   };
   pc.onconnectionstatechange=function(){
+    if(CM.call===c&&!c.done){
+      var st=pc.connectionState;
+      if(st==="new"||st==="connecting")netNote("Connecting…");
+      else if(st==="disconnected")netNote("Weak network…");
+      else if(st==="connected"){
+        netNote("");
+        setTimeout(function(){   // the other phone sends no voice at all: its microphone is probably off
+          if(CM.call!==c||c.done||c.state!=="on"||c.micOffShown)return;
+          var rs=el("rv").srcObject,tr=rs&&rs.getAudioTracks&&rs.getAudioTracks()[0];
+          if(!tr||tr.muted){c.micOffShown=true;netNote(members[c.i].n+"'s microphone seems off.");}
+        },5000);
+      }
+    }
     if(pc.connectionState==="failed"&&CM.call===c&&!c.done){say("The connection failed. Try again.");c.done=true;endCall("ok");}
   };
   return pc;
