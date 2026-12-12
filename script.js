@@ -1,3 +1,5 @@
+if(!window.TX){window.TX=function(x){return x;};window.TR=function(x){return x;};}
+if(typeof LANG==='undefined'){window.LANG='en';}
 if(!window.THREE){document.getElementById("wrap").innerHTML='<p style="padding:20px;color:#f3e9d2">The 3D library did not load. Check your internet, or put three.min.js in this folder.</p>';throw new Error("no three");}
 
 var members=[
@@ -329,7 +331,7 @@ function sprite(w,h,cw,ch){
   var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
   sp.scale.set(w,h,1);return {sp:sp,c:c,t:null};
 }
-function drawName(o,txt){var g=o.c.getContext("2d");g.clearRect(0,0,256,64);g.font="bold 34px system-ui,sans-serif";g.textAlign="center";g.fillStyle="#fff";g.shadowColor="#000";g.shadowBlur=6;g.fillText(txt,128,44);o.sp.material.map.needsUpdate=true;}
+function drawName(o,txt){txt=TX(txt);var g=o.c.getContext("2d");g.clearRect(0,0,256,64);g.font="bold 34px system-ui,sans-serif";g.textAlign="center";g.fillStyle="#fff";g.shadowColor="#000";g.shadowBlur=6;g.fillText(txt,128,44);o.sp.material.map.needsUpdate=true;}
 function drawBub(o,txt){if(o.t===txt)return;o.t=txt;var g=o.c.getContext("2d");g.clearRect(0,0,64,64);g.font="40px sans-serif";g.textAlign="center";g.fillText(txt,32,46);o.sp.material.map.needsUpdate=true;o.sp.visible=!!txt;}
 
 function person(m){
@@ -419,10 +421,17 @@ function removeModelFrom(c){
   if(c.cart)c.cart.forEach(function(o){o.visible=true;});
   c.model=null;
 }
+function fixMat(m){   // metal materials turn black here (the house has nothing to reflect), so make them matt
+  if(!m)return;
+  if(m.metalness!==undefined){m.metalness=Math.min(m.metalness,0.05);m.metalnessMap=null;}
+  if(m.roughness!==undefined){m.roughness=Math.max(m.roughness,0.7);m.roughnessMap=null;}
+  if(m.emissive&&m.emissiveIntensity!==undefined&&m.map&&m.emissive.getHex()===0){m.emissive.copy(m.color);m.emissiveMap=m.map;m.emissiveIntensity=0.18;}   // a little self-light, so the texture never goes pitch black
+  m.needsUpdate=true;
+}
 function applyModel(i,scn,clips){
   var c=chs[i];removeModelFrom(c);
   if(!c.cart)c.cart=c.bd.children.slice();
-  scn.traverse(function(o){if(o.isMesh)o.frustumCulled=false;});
+  scn.traverse(function(o){if(o.isMesh){o.frustumCulled=false;(Array.isArray(o.material)?o.material:[o.material]).forEach(fixMat);}});
   var box=new THREE.Box3().setFromObject(scn),sz=new THREE.Vector3();
   box.getSize(sz);
   scn.scale.setScalar(MODEL_H/Math.max(0.01,sz.y));
@@ -830,12 +839,12 @@ function sendMsg(txt){
   (CM.msgs[i]=CM.msgs[i]||[]).push({me:1,t:txt,ts:Date.now()});cmSave();renderMsgs();SND.select();
   if(ub[i]!==0&&members[i].h<3){   // demo: the other person answers after a moment
     setTimeout(function(){
-      (CM.msgs[i]=CM.msgs[i]||[]).push({me:0,t:REPLIES[Math.floor(Math.random()*REPLIES.length)],ts:Date.now()});cmSave();
+      (CM.msgs[i]=CM.msgs[i]||[]).push({me:0,t:TX(REPLIES[Math.floor(Math.random()*REPLIES.length)]),ts:Date.now()});cmSave();
       if(CM.chat===i)renderMsgs();SND.love();
     },rnd(1200,2600));
   }
 }
-QUICK.forEach(function(q){var b=document.createElement("button");b.className="chip";b.textContent=q;b.onclick=function(){sendMsg(q);};el("chips").appendChild(b);});
+QUICK.forEach(function(q){var b=document.createElement("button");b.className="chip";b.textContent=q;b.onclick=function(){sendMsg(TX(q));};el("chips").appendChild(b);});
 
 // calls
 var ringIv=null;
@@ -1046,6 +1055,7 @@ var NT={reg:null,
   show:function(title,body,tag,urgent,force){
     if(NT.perm()!=="granted"||!NT.reg)return;
     if(!force&&!document.hidden)return;   // when the app is open, the alert inside the app is enough
+    title=TX(title);body=TR(body);
     try{NT.reg.showNotification(title,{body:body,tag:tag,renotify:true,vibrate:urgent?[300,150,300,150,300]:[150],requireInteraction:!!urgent});}catch(e){}
   },
   close:function(tag){
@@ -1110,17 +1120,17 @@ if(window.SEC&&SEC.ok){
 el("clrCalls").onclick=function(){if(!CM.calls.length)return;if(confirm("Delete all recent calls?")){CM.calls=[];cmSave();renderLog();}};
 
 // ---------- voice: alerts, missed calls and messages are spoken aloud ----------
-var VO={on:true,lang:"hi",quiet:true,
-  load:function(){try{var v=JSON.parse(localStorage.getItem("jyot_voice")||"null");if(v){VO.on=v.on!==false;VO.lang=v.lang==="en"?"en":"hi";VO.quiet=v.quiet!==false;}}catch(e){}},
-  save:function(){try{localStorage.setItem("jyot_voice",JSON.stringify({on:VO.on,lang:VO.lang,quiet:VO.quiet}));}catch(e){}},
+var VO={on:true,quiet:true,
+  load:function(){try{var v=JSON.parse(localStorage.getItem("jyot_voice")||"null");if(v){VO.on=v.on!==false;VO.quiet=v.quiet!==false;}}catch(e){}},
+  save:function(){try{localStorage.setItem("jyot_voice",JSON.stringify({on:VO.on,quiet:VO.quiet}));}catch(e){}},
   quietNow:function(){var h=new Date().getHours();return h>=22||h<7;},
   ok:function(){return ("speechSynthesis" in window)&&(typeof SpeechSynthesisUtterance!=="undefined");},
   say:function(hi,en,force){
     if(!VO.ok())return;
     if(!force&&(!VO.on||(VO.quiet&&VO.quietNow())))return;
     try{
-      var u=new SpeechSynthesisUtterance(VO.lang==="hi"?hi:en);
-      u.lang=VO.lang==="hi"?"hi-IN":"en-IN";u.volume=1;u.rate=0.95;
+      var hiV=(LANG==="hi");var u=new SpeechSynthesisUtterance(hiV?hi:en);
+      u.lang=hiV?"hi-IN":"en-IN";u.volume=1;u.rate=0.95;
       if(speechSynthesis.pending)speechSynthesis.cancel();   // never build up a long queue
       speechSynthesis.speak(u);
     }catch(e){}
@@ -1130,19 +1140,16 @@ var VO={on:true,lang:"hi",quiet:true,
 VO.load();
 function vcUi(){
   el("vcBtn").textContent=VO.on?"🗣️ Voice: on":"🔇 Voice: off";
-  el("vcHi").classList.toggle("alt",VO.lang!=="hi");el("vcEn").classList.toggle("alt",VO.lang!=="en");
   el("vcQ").textContent="🌙 Quiet 10 PM to 7 AM: "+(VO.quiet?"on":"off");
 }
 el("vcBtn").onclick=function(){VO.on=!VO.on;VO.save();vcUi();if(!VO.on)VO.stop();};
-el("vcHi").onclick=function(){VO.lang="hi";VO.save();vcUi();};
-el("vcEn").onclick=function(){VO.lang="en";VO.save();vcUi();};
 el("vcQ").onclick=function(){VO.quiet=!VO.quiet;VO.save();vcUi();};
 el("vcTest").onclick=function(){
   if(!VO.ok()){say("This browser cannot speak aloud.");return;}
   userActed=true;VO.say("यह आवाज़ का टेस्ट है। पापा ने तीन घंटे से फोन इस्तेमाल नहीं किया।","This is a voice test. Dad has not used the phone for 3 hours.",true);
 };
 vcUi();
-function sayName(n){return String(n||"").slice(0,12);}
+function sayName(n){return TX(String(n||"").slice(0,12));}
 var VT={   // what is spoken (Hindi in Devanagari, so the voice reads it well) and what is written in notifications
   warn:function(left){
     var m=Math.max(1,Math.ceil(left));
@@ -1209,5 +1216,38 @@ function renderBar(){
   bar.hidden=!rows.length;
 }
 setInterval(alertLoop,1000);
+
+// ---------- language change, splash, first-run introduction ----------
+function afterLang(){
+  try{for(var i=0;i<4;i++){if(chs[i]&&chs[i].nm)drawName(chs[i].nm,members[i].n);}}catch(e){}
+  try{info();renderLog();pickBar();vcUi();updNt();}catch(e){}
+  barSig="";try{renderBar();}catch(e){}
+  if(window.CL&&CL.relang)try{CL.relang();}catch(e){}
+}
+window.afterLang=afterLang;
+var INTRO_KEY="jyot_intro",introAt=0;
+function introSet(k){
+  introAt=k;
+  for(var i=0;i<4;i++){var pg=el("intP"+i);if(pg)pg.hidden=(i!==k);}
+  var d=el("intDots");if(d&&d.children)for(var j=0;j<4;j++){if(d.children[j])d.children[j].className=(j===k?"on":"");}
+  var nx=el("intNext");if(nx)nx.textContent=(k===3?"Start":"Next");
+}
+function introShow(){introSet(0);el("intro").classList.add("on");}
+function introEnd(){
+  el("intro").classList.remove("on");
+  try{localStorage.setItem(INTRO_KEY,"1");}catch(e){}
+}
+el("intNext").onclick=function(){if(introAt>=3)introEnd();else introSet(introAt+1);};
+el("intSkip").onclick=introEnd;
+el("aboutIntro").onclick=function(){introShow();};
+(function(){
+  var seen=false;try{seen=localStorage.getItem(INTRO_KEY)==="1";}catch(e){}
+  var sp=el("splash");
+  setTimeout(function(){
+    if(sp&&sp.classList){sp.classList.add("out");}
+    setTimeout(function(){if(sp&&sp.style)sp.style.display="none";},600);
+    if(!seen)introShow();
+  },2000);
+})();
 
 loadAway();resize();info();frame();
