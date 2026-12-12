@@ -459,7 +459,7 @@ function enter(){
   if(!timers){
     timers=true;setInterval(tick,1000);
     ["pointerdown","keydown","touchstart"].forEach(function(ev){
-      document.addEventListener(ev,function(){if(!fam)return;myLast=Date.now();lastAct[fam.me]=myLast;members[fam.me].h=0;dirty=true;},true);
+      document.addEventListener(ev,function(){if(!fam||warnOn(fam.me))return;myLast=Date.now();lastAct[fam.me]=myLast;members[fam.me].h=0;dirty=true;},true);
     });
   }
   renderFam();renderSec();info();
@@ -525,6 +525,7 @@ function applyMembers(rs){
       if(s.n)applyName(i,s.n);
       if(i!==me||firstMem){ub[i]=(typeof s.ub==="number")?s.ub:0.8;ubs[i]=s.ubs||0.8;wk[i]=s.wk||"07:00";sleepAt[i]=s.sleepAt||0;force[i]=s.force||0;}
       if(i!==me)lastAct[i]=s.last||0;
+      else if(firstMem&&typeof s.ub==="number"&&s.ub>0&&s.last&&Date.now()-s.last>=(3*3600000-300000)&&!isAway(me))myLast=s.last;   // the warning is still running: only I am OK stops it
       var aa=s.aw;if(i!==me||(firstMem&&!isAway(me)))away[i]=(aa&&typeof aa.t==="string"&&+aa.u>Date.now())?{t:aa.t.slice(0,40),u:+aa.u}:null;
     }else if(i!==me&&!lastAct[i])lastAct[i]=x.upd||Date.now();
   });
@@ -584,7 +585,7 @@ function ensureShares(force){
 // ---------- family card ----------
 function statusText(i){
   if(members[i].empty)return "not joined yet";
-  if(isAway(i))return "out 🚪 "+away[i].t;
+  if(isAway(i))return "out: "+away[i].t;
   if(ub[i]===0)return "sleeping 😴";
   var h=members[i].h;
   return h>=3?"⚠️ no phone use for 3 h":h<1?"active":"last active "+fmt(h)+" ago";
@@ -717,6 +718,7 @@ function listenThread(j){
         var open=(CM.chat===j&&!el("pChat").hidden&&el("ov").classList.contains("on"));
         if(!open){say("💬 "+members[j].n+": "+m.t);bubble(chs[j],"💬",2.5);}
         SND.love();
+        if(!open)VO.say(sayName(members[j].n)+" का मैसेज: "+m.t.slice(0,140),"Message from "+sayName(members[j].n)+": "+m.t.slice(0,140));
         NT.show(members[j].n,"💬 "+m.t,"msg"+j);
         if(navigator.vibrate){try{navigator.vibrate(150);}catch(e){}}
       });
@@ -839,6 +841,7 @@ CL.decline=function(c){endCall("declined");};
 CL.endCall=function(c,res){
   clearTimeout(c.to);
   NT.close("call");
+  if(c.incoming&&!c.t0&&res!=="declined")VO.say(sayName(members[c.i].n)+" की कॉल छूट गई।","Missed call from "+sayName(members[c.i].n)+".");
   if(c.incoming&&!c.t0&&res!=="declined"&&document.hidden)NT.show(members[c.i].n,c.video?"📵 Missed video call":"📵 Missed voice call","miss"+c.i);
   c.unsubs.forEach(function(u){try{u();}catch(e){}});c.unsubs=[];
   if(c.pc){try{c.pc.close();}catch(e){}c.pc=null;}
