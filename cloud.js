@@ -789,6 +789,81 @@ function makePc(c,s){
   };
   return pc;
 }
+// ---------- keeps a call usable on a weak network: light voice, smaller video, then voice only ----------
+function lowSdp(sdp){   // ask for a light, mono voice that survives lost packets
+  try{
+    var m=/a=rtpmap:(\d+) opus\/48000\/2/.exec(sdp);if(!m)return sdp;
+    var pt=m[1],mine=["minptime=20","useinbandfec=1","usedtx=1","stereo=0","sprop-stereo=0","maxaveragebitrate="+(lowData()?16000:24000),"maxplaybackrate=16000"];
+    var re=new RegExp("a=fmtp:"+pt+" ([^\\r\\n]*)");
+    if(re.test(sdp)){
+      sdp=sdp.replace(re,function(all,p){
+        var keep=p.split(";").filter(function(x){return !/^(minptime|useinbandfec|usedtx|stereo|sprop-stereo|maxaveragebitrate|maxplaybackrate)=/.test(x.trim());});
+        return "a=fmtp:"+pt+" "+keep.concat(mine).join(";");
+      });
+    }else sdp=sdp.replace(m[0],m[0]+"\r\na=fmtp:"+pt+" "+mine.join(";"));
+    return sdp;
+  }catch(e){return sdp;}
+}
+function sndr(pc,kind){var r=pc&&pc.getSenders?pc.getSenders():[];for(var k=0;k<r.length;k++)if(r[k].track&&r[k].track.kind===kind)return r[k];return null;}
+function setEnc(s,o){
+  if(!s||!s.getParameters)return;
+  try{
+    var p=s.getParameters();if(!p.encodings||!p.encodings.length)p.encodings=[{}];
+    for(var k in o)p.encodings[0][k]=o[k];
+    var r=s.setParameters(p);if(r&&r.catch)r.catch(function(){});
+  }catch(e){}
+}
+function qosApply(c,lvl){
+  var low=lowData(),v=sndr(c.pc,"video");
+  if(lvl===0)setEnc(v,{active:true,maxBitrate:low?40000:350000,scaleResolutionDownBy:1,maxFramerate:low?8:20});
+  else if(lvl===1)setEnc(v,{active:true,maxBitrate:50000,scaleResolutionDownBy:2,maxFramerate:8});
+  else setEnc(v,{active:false});
+}
+function qosLevel(loss,rtt,avail){   // 0 good, 1 weak, 2 very weak
+  var l=0;
+  if(loss>0.08||(rtt!==null&&rtt>0.8)||(avail!==null&&avail<150000))l=1;
+  if(loss>0.2||(rtt!==null&&rtt>1.5)||(avail!==null&&avail<60000))l=2;
+  return l;
+}
+function qosNote(c,lvl,was){
+  if(c.micOffShown)return;
+  if(lvl===0){if(was>0&&c.video){netNote("Network is better. Video is back.");setTimeout(function(){if(CM.call===c&&c.q&&c.q.lvl===0&&!c.micOffShown)netNote("");},4000);}else if(was>0)netNote("");return;}
+  if(!c.video)netNote("Weak network…");
+  else netNote(lvl===1?"Weak network. Video is smaller to keep the voice clear.":"Very weak network. Voice only.");
+}
+function qosStart(c){
+  if(!c.pc)return;
+  c.q={lvl:0,bad:0,good:0,fd:null,stale:0,vOff:false};
+  setEnc(sndr(c.pc,"audio"),{maxBitrate:lowData()?16000:24000});
+  if(c.video)qosApply(c,0);
+  c.qt=setInterval(function(){qosTick(c);},3000);
+}
+function qosTick(c){
+  if(!c.pc||c.done||CM.call!==c){clearInterval(c.qt);return;}
+  if(Date.now()-c.t0<6000)return;   // the first seconds are not a fair measure
+  c.pc.getStats().then(function(rep){
+    var rtt=null,avail=null,loss=0,fd=null;
+    rep.forEach(function(r){
+      if(r.type==="candidate-pair"&&r.state==="succeeded"&&(r.nominated||r.selected)){
+        if(typeof r.currentRoundTripTime==="number")rtt=r.currentRoundTripTime;
+        if(typeof r.availableOutgoingBitrate==="number")avail=r.availableOutgoingBitrate;
+      }else if(r.type==="remote-inbound-rtp"){
+        if(typeof r.fractionLost==="number")loss=Math.max(loss,r.fractionLost);
+        if(rtt===null&&typeof r.roundTripTime==="number")rtt=r.roundTripTime;
+      }else if(r.type==="inbound-rtp"&&r.kind==="video"&&typeof r.framesDecoded==="number")fd=r.framesDecoded;
+    });
+    var q=c.q,lvl=qosLevel(loss,rtt,avail);
+    if(lvl>q.lvl){q.good=0;q.bad++;if(q.bad>=2){var was=q.lvl;q.lvl=lvl;q.bad=0;if(c.video)qosApply(c,lvl);qosNote(c,lvl,was);}}
+    else if(lvl<q.lvl){q.bad=0;q.good++;if(q.good>=3){var w2=q.lvl;q.lvl=q.lvl-1;q.good=0;if(c.video)qosApply(c,q.lvl);qosNote(c,q.lvl,w2);}}
+    else{q.bad=0;q.good=0;}
+    if(c.video&&fd!==null){   // the other video stopped: show the cartoon, and bring the video back when it moves again
+      var rv=el("rv");
+      if(fd===q.fd){q.stale++;if(q.stale>=2&&!q.vOff){q.vOff=true;rv.style.display="none";el("rwin").style.display="";}}
+      else{q.stale=0;if(q.vOff){q.vOff=false;rv.style.display="block";el("rwin").style.display="none";}}
+      q.fd=fd;
+    }
+  }).catch(function(){});
+}
 function sendCand(c,j){
   SEC.seal(c.key,j,"call/"+c.id+"/cand").then(function(b){
     return famRef().collection("calls").doc(c.id).collection("cands").add({side:c.incoming?"callee":"caller",iv:b.iv,ct:b.ct,ts:Date.now()});
@@ -819,7 +894,7 @@ CL.call=function(i,video){
     var ref=famRef().collection("calls").doc();c.id=ref.id;
     pkey(i,"m").then(function(k){
       c.key=k;var pc=makePc(c,s);
-      return pc.createOffer().then(function(o){return pc.setLocalDescription(o).then(function(){return o;});})
+      return pc.createOffer().then(function(o0){var o={type:o0.type,sdp:lowSdp(o0.sdp)};return pc.setLocalDescription(o).then(function(){return o;});})
         .then(function(o){return SEC.seal(k,{type:o.type,sdp:o.sdp},"call/"+c.id+"/offer");});
     }).then(function(box){
       return ref.set({from:String(fam.me),to:String(i),uids:[uid,to],fromUid:uid,video:!!video,state:"ringing",offer:box,ts:Date.now(),exp:TS.fromMillis(Date.now()+600000)});
@@ -849,7 +924,7 @@ CL.accept=function(c){
     pkey(c.i,"m").then(function(k){
       c.key=k;var pc=makePc(c,s);
       return SEC.open(k,c.offer,"call/"+c.id+"/offer").then(function(o){return pc.setRemoteDescription(o);})
-        .then(function(){flush(c);return pc.createAnswer();}).then(function(a){return pc.setLocalDescription(a).then(function(){return a;});})
+        .then(function(){flush(c);return pc.createAnswer();}).then(function(a0){var a={type:a0.type,sdp:lowSdp(a0.sdp)};return pc.setLocalDescription(a).then(function(){return a;});})
         .then(function(a){return SEC.seal(k,{type:a.type,sdp:a.sdp},"call/"+c.id+"/answer");});
     }).then(function(box){
       return famRef().collection("calls").doc(c.id).update({answer:box,state:"on"});
