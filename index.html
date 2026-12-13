@@ -134,6 +134,8 @@
     <div class="row"><button id="csAllow">🎤 Allow microphone</button><button id="csTest" class="alt">▶ Test microphone</button></div>
     <div class="row"><button id="csSpk" class="alt">🔊 Test speaker</button></div>
     <div class="row"><button id="ldBtn" class="alt">📉 Low data mode: off</button></div>
+    <div class="row"><button id="ttBtn" class="alt">🧪 Test call connection</button></div>
+    <p class="hint" id="ttState"></p>
     <p class="hint" id="ldHint">For 2G or a weak network: video is smaller and calls use less data. It turns on by itself on a 2G network.</p>
     <div class="mic"><i id="csBar"></i></div>
     <ol id="csHelp" class="phelp" hidden></ol>
@@ -259,6 +261,7 @@
 </div>
 
 <script src="firebase-config.js"></script>
+<script src="turn-config.js"></script>
 <script>
 // Firebase scripts (only for the cloud features). They need internet and a web address (http/https).
 if(location.protocol!=="file:"){["app","auth","firestore"].forEach(function(n){document.write('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-'+n+'-compat.js"><\/script>');});}
