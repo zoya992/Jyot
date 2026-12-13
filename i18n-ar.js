@@ -440,5 +440,11 @@ window.JYOT_PACKS.ar={
 "{1} has not opened the app since waking-up time. Please call once.": "لم يفتح {1} التطبيق منذ وقت الاستيقاظ. اتصل به مرة واحدة من فضلك.",
 "{1} has not used the phone for 3 hours. Please call once.": "لم يستخدم {1} هاتفه منذ 3 ساعات. اتصل به مرة واحدة من فضلك.",
 "Message from {1}: {2}": "رسالة من {1}: {2}",
-"This is a voice test. Dad has not used the phone for 3 hours.": "هذا اختبار صوتي. أبي لم يستخدم هاتفه منذ 3 ساعات."
+"This is a voice test. Dad has not used the phone for 3 hours.": "هذا اختبار صوتي. أبي لم يستخدم هاتفه منذ 3 ساعات.",
+"Weak network. Video is smaller to keep the voice clear.": "الشبكة ضعيفة. تم تصغير الفيديو للحفاظ على وضوح الصوت.",
+"Very weak network. Voice only.": "الشبكة ضعيفة جدًا. الصوت فقط.",
+"Network is better. Video is back.": "الشبكة أفضل الآن. عاد الفيديو.",
+"📉 Low data mode: on": "📉 وضع البيانات المنخفضة: مفعّل",
+"📉 Low data mode: off": "📉 وضع البيانات المنخفضة: متوقف",
+"For 2G or a weak network: video is smaller and calls use less data. It turns on by itself on a 2G network.": "لشبكة 2G أو الشبكة الضعيفة: يصغر الفيديو وتستهلك المكالمات بيانات أقل. يعمل تلقائيًا على شبكة 2G."
 };
