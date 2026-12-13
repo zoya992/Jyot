@@ -451,5 +451,11 @@ window.JYOT_PACKS.ur={
 "To install: tap ⋮ in Chrome, then Install app or Add to Home screen.": "انسٹال کرنے کے لیے: Chrome میں ⋮ دبائیں، پھر “ایپ انسٹال کریں” یا “ہوم اسکرین پر شامل کریں” چنیں۔",
 "On iPhone: tap Share, then Add to Home Screen.": "iPhone پر: شیئر دبائیں، پھر “ہوم اسکرین پر شامل کریں” چنیں۔",
 "Slow network. Trying again…": "نیٹ ورک سست ہے۔ دوبارہ کوشش ہو رہی ہے…",
-"Slow network. Still connecting…": "نیٹ ورک سست ہے۔ اب بھی کنیکٹ ہو رہا ہے…"
+"Slow network. Still connecting…": "نیٹ ورک سست ہے۔ اب بھی کنیکٹ ہو رہا ہے…",
+"🧪 Test call connection": "🧪 کال کنکشن ٹیسٹ کریں",
+"Testing… (up to 15 seconds)": "ٹیسٹ ہو رہا ہے… (15 سیکنڈ تک)",
+"Call connection works ✓ (the TURN server answered).": "کال کنکشن ٹھیک ہے ✓ (TURN سرور نے جواب دیا)۔",
+"The TURN server did not accept the username or password. Check turn-config.js.": "TURN سرور نے یوزر نیم یا پاس ورڈ قبول نہیں کیا۔ turn-config.js چیک کریں۔",
+"No answer from the TURN server. Check the internet and try again.": "TURN سرور سے جواب نہیں ملا۔ انٹرنیٹ چیک کریں اور دوبارہ کوشش کریں۔",
+"No TURN server is set up.": "کوئی TURN سرور سیٹ نہیں ہے۔"
 };
