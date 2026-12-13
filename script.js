@@ -880,10 +880,21 @@ function callUI(c){
   el("cOut").hidden=(c.state==="ringing"&&c.incoming);
   el("lv").style.display=(c.video&&c.stream&&c.stream.getVideoTracks().length)?"block":"none";
 }
+function lowPref(){try{return localStorage.getItem("jyot_lowdata")==="1";}catch(e){return false;}}
+function lowData(){   // the person turned it on, or the phone says the network is 2G
+  var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  return lowPref()||!!(c&&/(^|-)2g$/.test(c.effectiveType||""));
+}
+function mediaConstraints(video){
+  var a={echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1};
+  if(!video)return {audio:a,video:false};
+  var low=lowData();   // small video, so a weak network can carry it
+  return {audio:a,video:{facingMode:"user",width:{ideal:low?160:480},height:{ideal:low?120:360},frameRate:{ideal:low?8:20,max:low?10:24}}};
+}
 function getMedia(video,cb){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){cb(null);return;}
-  navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:"user"}:false}).then(cb).catch(function(){
-    if(!video){cb(null);return;}   // the camera may be refused, but the microphone can still work
+  navigator.mediaDevices.getUserMedia(mediaConstraints(video)).then(cb).catch(function(){
+    // the camera may be refused, but the microphone can still work
     navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(cb).catch(function(){cb(null);});
   });
 }
@@ -914,6 +925,7 @@ function attachStream(c,s){
 }
 function connect(c){
   ringStop();c.state="on";c.t0=Date.now();callUI(c);SND.ok();
+  if(c.cloud&&window.qosStart)qosStart(c);
   c.tm=setInterval(function(){
     el("cmTime").textContent=fmtDur(Math.floor((Date.now()-c.t0)/1000));
     if(c.micOffShown&&remLevel(c)>0.12){c.micOffShown=false;netNote("");}
@@ -1197,6 +1209,9 @@ el("vcTest").onclick=function(){
   userActed=true;VO.say("यह आवाज़ का टेस्ट है। पापा ने तीन घंटे से फोन इस्तेमाल नहीं किया।","This is a voice test. Dad has not used the phone for 3 hours.",true);
 };
 vcUi();
+function ldUi(){var b=el("ldBtn");if(b)b.textContent=lowPref()?"📉 Low data mode: on":"📉 Low data mode: off";}
+el("ldBtn").onclick=function(){try{localStorage.setItem("jyot_lowdata",lowPref()?"0":"1");}catch(e){}ldUi();};
+ldUi();
 function sayName(n){return TX(String(n||"").slice(0,12));}
 var VT={   // what is spoken (Hindi in Devanagari, so the voice reads it well) and what is written in notifications
   warn:function(left){
@@ -1333,7 +1348,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)csUi
 function afterLang(){
   if(window.menuUi)menuUi();
   try{for(var i=0;i<4;i++){if(chs[i]&&chs[i].nm)drawName(chs[i].nm,members[i].n);}}catch(e){}
-  try{info();renderLog();pickBar();vcUi();updNt();}catch(e){}
+  try{info();renderLog();pickBar();vcUi();updNt();ldUi();}catch(e){}
   barSig="";try{renderBar();}catch(e){}
   if(window.CL&&CL.relang)try{CL.relang();}catch(e){}
 }
