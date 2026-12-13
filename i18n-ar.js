@@ -451,5 +451,11 @@ window.JYOT_PACKS.ar={
 "To install: tap ⋮ in Chrome, then Install app or Add to Home screen.": "للتثبيت: اضغط ⋮ في Chrome ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
 "On iPhone: tap Share, then Add to Home Screen.": "على iPhone: اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».",
 "Slow network. Trying again…": "الشبكة بطيئة. جارٍ المحاولة مرة أخرى…",
-"Slow network. Still connecting…": "الشبكة بطيئة. ما زال الاتصال جاريًا…"
+"Slow network. Still connecting…": "الشبكة بطيئة. ما زال الاتصال جاريًا…",
+"🧪 Test call connection": "🧪 اختبار اتصال المكالمات",
+"Testing… (up to 15 seconds)": "جارٍ الاختبار… (حتى 15 ثانية)",
+"Call connection works ✓ (the TURN server answered).": "اتصال المكالمات يعمل ✓ (استجاب خادم TURN).",
+"The TURN server did not accept the username or password. Check turn-config.js.": "لم يقبل خادم TURN اسم المستخدم أو كلمة المرور. تحقق من turn-config.js.",
+"No answer from the TURN server. Check the internet and try again.": "لا رد من خادم TURN. تحقق من الإنترنت وحاول مرة أخرى.",
+"No TURN server is set up.": "لم يتم إعداد خادم TURN."
 };
