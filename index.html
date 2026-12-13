@@ -7,7 +7,6 @@
 <meta name="referrer" content="no-referrer">
 <title>Jyot 3D Home</title>
 <link rel="stylesheet" href="style.css">
-<link rel="manifest" href="manifest.json">
 </head>
 <body>
 <div id="warnBar" hidden role="alert"></div>
@@ -82,14 +81,14 @@
    <div class="card">
     <h2>Language</h2>
     <p>Choose the language of the whole app.</p>
-    <div class="row"><button id="langEn">English</button><button id="langHi" class="alt">हिन्दी</button></div>
+    <div class="row lrow"><button id="langEn">English</button><button id="langHi" class="alt">हिन्दी</button><button id="langAr" class="alt">العربية</button><button id="langUr" class="alt">اردو</button></div>
    </div>
    </div>
    <div class="spage" id="sp_name" hidden>
    <div class="card">
     <h2>Name</h2>
     <p>Change the name of <b id="nWho">Mom</b>. Choose the person on the main screen first.</p>
-    <div class="row"><input id="nmIn" class="cl-in" style="margin-top:0;flex:1;min-width:0" maxlength="12" aria-label="Name"><button id="nmSave" style="flex:none;padding:12px 18px">Save</button></div>
+    <div class="row"><input id="nmIn" dir="auto" class="cl-in" style="margin-top:0;flex:1;min-width:0" maxlength="12" aria-label="Name"><button id="nmSave" style="flex:none;padding:12px 18px">Save</button></div>
    </div>
    </div>
    <div class="spage" id="sp_family" hidden>
@@ -210,7 +209,7 @@
   <div class="ovh"><button class="back alt" id="chBack" aria-label="Back">←</button><div style="flex:1;min-width:0"><b id="chName"></b><small id="chSub"></small></div><button class="back alt" id="chCall" aria-label="Voice call">📞</button><button class="back alt" id="chVid" aria-label="Video call">🎥</button><button class="back alt" id="chDel" aria-label="Delete chat">🗑</button></div>
   <div id="msgs"></div>
   <div class="chips" id="chips"></div>
-  <div class="inrow"><input id="msgIn" placeholder="Write a message" maxlength="300" aria-label="Write a message"><button id="msgSend" style="flex:none;padding:12px 18px">Send</button></div>
+  <div class="inrow"><input id="msgIn" dir="auto" placeholder="Write a message" maxlength="300" aria-label="Write a message"><button id="msgSend" style="flex:none;padding:12px 18px">Send</button></div>
  </section>
  <section id="pCall" hidden>
   <div class="ovh"><div style="flex:1"><b id="cmName"></b><small id="cmState"></small></div><small id="cmTime"></small></div>
@@ -268,6 +267,8 @@ if(window.THREE){document.write('<script src="GLTFLoader.js"><\/script>');}
 <script>
 if(window.THREE&&!THREE.GLTFLoader){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');}
 </script>
+<script src="i18n-ar.js"></script>
+<script src="i18n-ur.js"></script>
 <script src="i18n.js"></script>
 <script src="secure.js"></script>
 <script src="script.js"></script>
