@@ -446,5 +446,8 @@ window.JYOT_PACKS.ar={
 "Network is better. Video is back.": "الشبكة أفضل الآن. عاد الفيديو.",
 "📉 Low data mode: on": "📉 وضع البيانات المنخفضة: مفعّل",
 "📉 Low data mode: off": "📉 وضع البيانات المنخفضة: متوقف",
-"For 2G or a weak network: video is smaller and calls use less data. It turns on by itself on a 2G network.": "لشبكة 2G أو الشبكة الضعيفة: يصغر الفيديو وتستهلك المكالمات بيانات أقل. يعمل تلقائيًا على شبكة 2G."
+"For 2G or a weak network: video is smaller and calls use less data. It turns on by itself on a 2G network.": "لشبكة 2G أو الشبكة الضعيفة: يصغر الفيديو وتستهلك المكالمات بيانات أقل. يعمل تلقائيًا على شبكة 2G.",
+"📲 Install app": "📲 تثبيت التطبيق",
+"To install: tap ⋮ in Chrome, then Install app or Add to Home screen.": "للتثبيت: اضغط ⋮ في Chrome ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».",
+"On iPhone: tap Share, then Add to Home Screen.": "على iPhone: اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية»."
 };
