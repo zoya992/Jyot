@@ -446,5 +446,8 @@ window.JYOT_PACKS.ur={
 "Network is better. Video is back.": "نیٹ ورک بہتر ہے۔ ویڈیو واپس آ گئی۔",
 "📉 Low data mode: on": "📉 کم ڈیٹا موڈ: چالو",
 "📉 Low data mode: off": "📉 کم ڈیٹا موڈ: بند",
-"For 2G or a weak network: video is smaller and calls use less data. It turns on by itself on a 2G network.": "2G یا کمزور نیٹ ورک کے لیے: ویڈیو چھوٹی ہوتی ہے اور کال میں کم ڈیٹا لگتا ہے۔ 2G نیٹ ورک پر یہ خود بخود چالو ہو جاتا ہے۔"
+"For 2G or a weak network: video is smaller and calls use less data. It turns on by itself on a 2G network.": "2G یا کمزور نیٹ ورک کے لیے: ویڈیو چھوٹی ہوتی ہے اور کال میں کم ڈیٹا لگتا ہے۔ 2G نیٹ ورک پر یہ خود بخود چالو ہو جاتا ہے۔",
+"📲 Install app": "📲 ایپ انسٹال کریں",
+"To install: tap ⋮ in Chrome, then Install app or Add to Home screen.": "انسٹال کرنے کے لیے: Chrome میں ⋮ دبائیں، پھر “ایپ انسٹال کریں” یا “ہوم اسکرین پر شامل کریں” چنیں۔",
+"On iPhone: tap Share, then Add to Home Screen.": "iPhone پر: شیئر دبائیں، پھر “ہوم اسکرین پر شامل کریں” چنیں۔"
 };
