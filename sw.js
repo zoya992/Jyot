@@ -1,6 +1,6 @@
 // sw.js: notifications (messages and calls), and a saved copy of the app so it opens fast on a slow network (2G) and offline.
-var CACHE="jyot-shell-2";
-var FILES=["./","index.html","style.css","script.js","cloud.js","secure.js","i18n.js","i18n-ar.js","i18n-ur.js","firebase-config.js","manifest.webmanifest","icon-192.png"];
+var CACHE="jyot-shell-3";
+var FILES=["./","index.html","style.css","script.js","cloud.js","secure.js","i18n.js","i18n-ar.js","i18n-ur.js","firebase-config.js","turn-config.js","manifest.webmanifest","icon-192.png"];
 var LIBS=[
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js",
