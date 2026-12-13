@@ -258,25 +258,18 @@
  <div id="ask" hidden><div class="askc"><h2 id="askT"></h2><p id="askP"></p><div class="row"><button id="askMsg" class="alt">Send a message</button><button id="askGo">Call anyway</button></div><button id="askNo" class="alt" style="margin-top:8px;width:100%">Cancel</button></div></div>
 </div>
 
-<!-- Offline use: keep three.min.js (r128) in this folder; it is loaded first -->
 <script src="firebase-config.js"></script>
 <script>
 // Firebase scripts (only for the cloud features). They need internet and a web address (http/https).
 if(location.protocol!=="file:"){["app","auth","firestore"].forEach(function(n){document.write('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-'+n+'-compat.js"><\/script>');});}
 </script>
 <script>
-// try three.min.js from this folder first (offline), else load it from the internet
-document.write('<script src="three.min.js"><\/script>');
+// three.js comes from the internet once. sw.js keeps a copy, so the app opens fast on a slow network and even offline.
+document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
 </script>
 <script>
-if(!window.THREE){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');}
-</script>
-<script>
-// optional: GLTFLoader, needed only for real human models (models/*.glb)
-if(window.THREE){document.write('<script src="GLTFLoader.js"><\/script>');}
-</script>
-<script>
-if(window.THREE&&!THREE.GLTFLoader){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');}
+// optional: GLTFLoader, needed only for real human models (.glb)
+if(window.THREE){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');}
 </script>
 <script src="i18n-ar.js"></script>
 <script src="i18n-ur.js"></script>
