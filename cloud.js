@@ -21,7 +21,7 @@ if(!window.SEC||!SEC.ok){note("This browser cannot do secure encryption (it need
 try{firebase.initializeApp(firebaseConfig);}catch(e){note("Firebase setup failed. Demo mode is on.");return;}
 var auth=firebase.auth(),db=firebase.firestore(),TS=firebase.firestore.Timestamp,FV=firebase.firestore.FieldValue;
 // For calls on all networks, add a TURN server here (STUN alone fails on some mobile networks).
-var ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
+var ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}].concat(window.JYOT_TURN||[])};   // turn-config.js adds the TURN server
 
 var uid=null,fam=null,V=null,FKkey=null;
 var peers=[null,null,null,null],pkc={},lastAct=[0,0,0,0],threads=[[],[],[],[]],listening=[0,0,0,0],asked={};
