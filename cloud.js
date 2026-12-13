@@ -67,9 +67,14 @@ function refreshPeer(i,pub){
 }
 
 // ---------- sign in, then start ----------
-auth.signInAnonymously().catch(function(e){
-  note("Sign-in failed ("+(e.code||"error")+"). Turn on Anonymous sign-in in the Firebase console. Demo mode is on.");
-});
+function netErr(e){return /unavailable|deadline|network|cancelled|aborted/.test((e&&e.code)||"")||/offline|network/i.test((e&&e.message)||"");}   // a slow or broken network, not a real refusal
+function signIn(n){
+  auth.signInAnonymously().catch(function(e){
+    if(netErr(e)){note("Slow network. Trying again…");setTimeout(function(){if(!uid)signIn(n+1);},Math.min(4000*(n+1),20000));return;}
+    note("Sign-in failed ("+(e.code||"error")+"). Turn on Anonymous sign-in in the Firebase console. Demo mode is on.");
+  });
+}
+signIn(0);
 auth.onAuthStateChanged(function(u){if(u&&!uid){uid=u.uid;start();}});
 
 function start(){
@@ -83,13 +88,21 @@ function start(){
     return;
   }
   note("Connecting…");
-  SEC.vaultGet(s.id).then(function(v){
-    return db.collection("families").doc(s.id).collection("uidx").doc(uid).get().then(function(d){
-      if(v&&v.fk&&d.exists&&parseInt(d.data().slot,10)===s.me){V=v;fam={id:s.id,me:s.me};enter();}
-      else showRecover({fid:s.id,slot:s.me,haveKey:!!(v&&v.priv),why:v&&v.priv?"This phone is not signed in to your place any more.":"This phone has lost its secret keys."});
+  var tries=0;
+  (function go(){
+    SEC.vaultGet(s.id).then(function(v){
+      return db.collection("families").doc(s.id).collection("uidx").doc(uid).get().then(function(d){
+        if(v&&v.fk&&d.exists&&parseInt(d.data().slot,10)===s.me){V=v;fam={id:s.id,me:s.me};enter();}
+        else showRecover({fid:s.id,slot:s.me,haveKey:!!(v&&v.priv),why:v&&v.priv?"This phone is not signed in to your place any more.":"This phone has lost its secret keys."});
+      });
+    }).catch(function(e){
+      if(V)return;
+      // a slow network (2G) is not a reason to lose the family: keep trying, never show "Create family" for it
+      if(netErr(e)){tries++;note("Slow network. Trying again…");setTimeout(go,Math.min(3000*tries,15000));return;}
+      note("Could not reach the cloud ("+(e.code||"error")+"). Demo mode is on.");showWelcome();
     });
-  }).catch(function(e){note("Could not reach the cloud ("+(e.code||"error")+"). Demo mode is on.");showWelcome();});
-  setTimeout(function(){if(!V&&(msgEl.textContent==="Connecting…"||msgEl.textContent===window.TR("Connecting…"))){note("Could not reach the cloud. Check your internet.");showWelcome();}},15000);
+  })();
+  setTimeout(function(){if(!V&&(msgEl.textContent==="Connecting…"||msgEl.textContent===window.TR("Connecting…")))note("Slow network. Still connecting…");},15000);
 }
 
 // ---------- first screen ----------
