@@ -6,6 +6,13 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com blob: data:; frame-src https://*.firebaseapp.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Jyot 3D Home</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1226">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jyot">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -154,6 +161,8 @@
     <p>Jyot is a small private app for families. It shows who is fine, lets you call and message, and tells the family if someone has not used their phone for 3 hours.</p>
     <p class="lbl">Version 1.0</p>
     <div class="row"><button id="aboutIntro" class="alt">Read the introduction again</button></div>
+    <div class="row" id="instRow" hidden><button id="instBtn">📲 Install app</button></div>
+    <p class="hint" id="instHint" hidden></p>
    </div>
    </div>
    <div class="toast" id="setToast"></div>
