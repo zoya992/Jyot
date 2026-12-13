@@ -1009,7 +1009,7 @@ function menuUi(){   // the short status text and red dots on the settings menu
   try{
     function v(id,t){var e=el("mv_"+id);if(e)e.textContent=t;}
     function dot(id,on){var e=el("md_"+id);if(e)e.hidden=!on;}
-    v("lang",LANG==="hi"?"हिन्दी":"English");
+    v("lang",(window.LANGS&&LANGS[LANG])?LANGS[LANG].name:"English");
     v("name",members[awMine()].n);
     var n=0;for(var i=0;i<4;i++)if(!members[i].empty)n++;
     v("family",CL.on?n+" of 4 joined":"Not joined");dot("family",!CL.on);
@@ -1177,8 +1177,8 @@ var VO={on:true,quiet:true,
     if(!VO.ok())return;
     if(!force&&(!VO.on||(VO.quiet&&VO.quietNow())))return;
     try{
-      var hiV=(LANG==="hi");var u=new SpeechSynthesisUtterance(hiV?hi:en);
-      u.lang=hiV?"hi-IN":"en-IN";u.volume=1;u.rate=0.95;
+      var hiV=(LANG==="hi"),xl=(LANG==="ar"||LANG==="ur");var u=new SpeechSynthesisUtterance(hiV?hi:(xl?TR(en):en));
+      u.lang=hiV?"hi-IN":(xl?LANGS[LANG].speech:"en-IN");u.volume=1;u.rate=0.95;
       if(speechSynthesis.pending)speechSynthesis.cancel();   // never build up a long queue
       speechSynthesis.speak(u);
     }catch(e){}
