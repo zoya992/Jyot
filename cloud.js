@@ -89,7 +89,7 @@ function start(){
       else showRecover({fid:s.id,slot:s.me,haveKey:!!(v&&v.priv),why:v&&v.priv?"This phone is not signed in to your place any more.":"This phone has lost its secret keys."});
     });
   }).catch(function(e){note("Could not reach the cloud ("+(e.code||"error")+"). Demo mode is on.");showWelcome();});
-  setTimeout(function(){if(!V&&/^(Connecting…|कनेक्ट हो रहा है…)$/.test(msgEl.textContent)){note("Could not reach the cloud. Check your internet.");showWelcome();}},15000);
+  setTimeout(function(){if(!V&&(msgEl.textContent==="Connecting…"||msgEl.textContent===window.TR("Connecting…"))){note("Could not reach the cloud. Check your internet.");showWelcome();}},15000);
 }
 
 // ---------- first screen ----------
