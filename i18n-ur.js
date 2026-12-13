@@ -440,5 +440,11 @@ window.JYOT_PACKS.ur={
 "{1} has not opened the app since waking-up time. Please call once.": "{1} نے جاگنے کے وقت سے ایپ نہیں کھولی۔ براہِ کرم ایک بار کال کریں۔",
 "{1} has not used the phone for 3 hours. Please call once.": "{1} نے 3 گھنٹے سے فون استعمال نہیں کیا۔ براہِ کرم ایک بار کال کریں۔",
 "Message from {1}: {2}": "{1} کا میسج: {2}",
-"This is a voice test. Dad has not used the phone for 3 hours.": "یہ آواز کا ٹیسٹ ہے۔ ابو نے 3 گھنٹے سے فون استعمال نہیں کیا۔"
+"This is a voice test. Dad has not used the phone for 3 hours.": "یہ آواز کا ٹیسٹ ہے۔ ابو نے 3 گھنٹے سے فون استعمال نہیں کیا۔",
+"Weak network. Video is smaller to keep the voice clear.": "نیٹ ورک کمزور ہے۔ آواز صاف رکھنے کے لیے ویڈیو چھوٹی کر دی گئی ہے۔",
+"Very weak network. Voice only.": "نیٹ ورک بہت کمزور ہے۔ صرف آواز چل رہی ہے۔",
+"Network is better. Video is back.": "نیٹ ورک بہتر ہے۔ ویڈیو واپس آ گئی۔",
+"📉 Low data mode: on": "📉 کم ڈیٹا موڈ: چالو",
+"📉 Low data mode: off": "📉 کم ڈیٹا موڈ: بند",
+"For 2G or a weak network: video is smaller and calls use less data. It turns on by itself on a 2G network.": "2G یا کمزور نیٹ ورک کے لیے: ویڈیو چھوٹی ہوتی ہے اور کال میں کم ڈیٹا لگتا ہے۔ 2G نیٹ ورک پر یہ خود بخود چالو ہو جاتا ہے۔"
 };
