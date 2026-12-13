@@ -1224,6 +1224,25 @@ window.addEventListener("appinstalled",function(){instEv=null;instUi();});
 el("instBtn").onclick=function(){if(!instEv)return;try{instEv.prompt();instEv.userChoice.then(function(){instEv=null;instUi();}).catch(function(){});}catch(e){}};
 instUi();
 if("serviceWorker" in navigator&&location.protocol==="https:")try{navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}
+function turnTest(cb){   // asks the TURN server for a relay address: proves the username and password work
+  var T=window.JYOT_TURN||[];
+  if(!T.length||!window.RTCPeerConnection){cb("none");return;}
+  var pc,done=false,code=0,tm;
+  function fin(r){if(done)return;done=true;clearTimeout(tm);try{pc.close();}catch(e){}cb(r);}
+  try{pc=new RTCPeerConnection({iceServers:T,iceTransportPolicy:"relay"});}catch(e){cb("fail");return;}
+  pc.onicecandidate=function(e){
+    if(e.candidate&&/ typ relay/.test(e.candidate.candidate))fin("ok");
+    else if(!e.candidate)fin(code===401?"auth":"fail");
+  };
+  pc.onicecandidateerror=function(e){if(e&&e.errorCode)code=e.errorCode;};
+  tm=setTimeout(function(){fin(code===401?"auth":"fail");},15000);
+  try{pc.createDataChannel("t");}catch(e){}
+  pc.createOffer().then(function(o){return pc.setLocalDescription(o);}).catch(function(){fin("fail");});
+}
+el("ttBtn").onclick=function(){
+  var st=el("ttState");st.textContent="Testing… (up to 15 seconds)";
+  turnTest(function(r){st.textContent={ok:"Call connection works ✓ (the TURN server answered).",auth:"The TURN server did not accept the username or password. Check turn-config.js.",fail:"No answer from the TURN server. Check the internet and try again.",none:"No TURN server is set up."}[r];});
+};
 function ldUi(){var b=el("ldBtn");if(b)b.textContent=lowPref()?"📉 Low data mode: on":"📉 Low data mode: off";}
 el("ldBtn").onclick=function(){try{localStorage.setItem("jyot_lowdata",lowPref()?"0":"1");}catch(e){}ldUi();};
 ldUi();
