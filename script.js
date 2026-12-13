@@ -1209,6 +1209,21 @@ el("vcTest").onclick=function(){
   userActed=true;VO.say("यह आवाज़ का टेस्ट है। पापा ने तीन घंटे से फोन इस्तेमाल नहीं किया।","This is a voice test. Dad has not used the phone for 3 hours.",true);
 };
 vcUi();
+// ---------- install on the home screen (PWA) ----------
+var instEv=null;
+function standalone(){return !!((window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true);}
+function instUi(){
+  var row=el("instRow"),h=el("instHint");if(!row||!h)return;
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent),sa=standalone();
+  row.hidden=!(instEv&&!sa);
+  h.hidden=sa||!!instEv;
+  if(!h.hidden)h.textContent=ios?"On iPhone: tap Share, then Add to Home Screen.":"To install: tap ⋮ in Chrome, then Install app or Add to Home screen.";
+}
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();instEv=e;instUi();});
+window.addEventListener("appinstalled",function(){instEv=null;instUi();});
+el("instBtn").onclick=function(){if(!instEv)return;try{instEv.prompt();instEv.userChoice.then(function(){instEv=null;instUi();}).catch(function(){});}catch(e){}};
+instUi();
+if("serviceWorker" in navigator&&location.protocol==="https:")try{navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}
 function ldUi(){var b=el("ldBtn");if(b)b.textContent=lowPref()?"📉 Low data mode: on":"📉 Low data mode: off";}
 el("ldBtn").onclick=function(){try{localStorage.setItem("jyot_lowdata",lowPref()?"0":"1");}catch(e){}ldUi();};
 ldUi();
@@ -1238,6 +1253,11 @@ function warnLeft(i){   // minutes until my family alert starts (null: not relev
 function warnOn(i){var l=warnLeft(i);return l!==null&&l<=5;}
 function alertNow(i){return !members[i].empty&&((members[i].h>=3&&ub[i]>0)||(ub[i]===0&&expired(i)));}
 function alertLoop(){
+  if(!CL.on){   // the demo (no family yet): no alert bar, voice or notification. The house still shows the ⚠️.
+    if(WN.on){WN.on=false;NT.close("warn");VO.stop();}
+    for(var d=0;d<4;d++)if(AL[d].on){AL[d].on=false;AL[d].mute=false;NT.close("alert"+d);}
+    renderBar();return;
+  }
   var now=Date.now(),me=awMine(),left=warnLeft(me),on=left!==null&&left<=5;
   WN.left=left;
   if(on&&!WN.on){WN.on=true;WN.next=0;}
