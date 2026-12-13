@@ -258,30 +258,53 @@ var LANG="en";
 ["Jyot is a small private app for families. It shows who is fine, lets you call and message, and tells the family if someone has not used their phone for 3 hours.","जोत परिवारों के लिए एक छोटा निजी ऐप है। यह दिखाता है कि कौन ठीक है, कॉल और मैसेज करने देता है, और अगर कोई 3 घंटे तक फोन न चलाए तो परिवार को बताता है।"],
 ["Next","आगे"]
   ];
-  var D={},P=[];
+  // ---- one table per language: the English text is the key ----
+  var SPOKEN=[   // sentences that are spoken aloud (English wording); Hindi has its own spoken texts in script.js
+    "Your phone has not been used for 3 hours. The family gets an alert in {1} minutes. Open the app and press I am OK.",
+    "The family has been alerted. Open the app and press I am OK.",
+    "{1} has not opened the app since waking-up time. Please call once.",
+    "{1} has not used the phone for 3 hours. Please call once.",
+    "Message from {1}: {2}",
+    "This is a voice test. Dad has not used the phone for 3 hours."
+  ];
+  var MAPS={hi:{}},TABS={},UNITS={hi:["घंटे","मिनट"],ar:["ساعة","دقيقة"],ur:["گھنٹے","منٹ"]};
+  var KEYS=[];
+  var PK=window.JYOT_PACKS||{};for(var pc in PK){if(PK.hasOwnProperty(pc))MAPS[pc]=PK[pc];}   // the other language files (i18n-ar.js, i18n-ur.js) are loaded first
+  T.forEach(function(p){MAPS.hi[p[0]]=p[1];KEYS.push(p[0]);});
+  SPOKEN.forEach(function(k){KEYS.push(k);});
+  window.LANGS={
+    en:{name:"English",speech:"en-IN",rtl:false},
+    hi:{name:"हिन्दी",speech:"hi-IN",rtl:false},
+    ar:{name:"العربية",speech:"ar-SA",rtl:true},
+    ur:{name:"اردو",speech:"ur-PK",rtl:true}
+  };
+  window.JYOT_KEYS=KEYS;
+  window.jyotLang=function(code,map){MAPS[code]=map;delete TABS[code];};   // other language files call this
   function esc(s){return s.replace(/[.*+?^$|()\[\]\\]/g,"\\$&");}
-  T.forEach(function(p){
-    var en=p[0],hi=p[1];
-    if(en.indexOf("{")<0){D[en]=hi;return;}
-    var re=esc(en).replace(/\{u?\d\}/g,"(.+?)").replace(/\{\d\}/g,"(.+?)");   // note: {n} are escaped only by the character classes below
-    re=esc(en).replace(/\\?\{(u?)(\d)\\?\}/g,function(){return "(.+?)";});
-    P.push({re:new RegExp("^"+re+"$"),hi:hi,src:en});
-  });
-  // placeholder order: numbers in the English text are in order, so group k is the k-th placeholder
-  P.forEach(function(p){
-    var idx=[],m,r=/\{(u?)(\d)\}/g;
-    while((m=r.exec(p.src)))idx.push({u:!!m[1],n:+m[2]});
-    p.idx=idx;
-  });
-  function unit(s){return s.replace(/(\d+)\s*h\b/g,"$1 घंटे").replace(/(\d+)\s*min\b/g,"$1 मिनट");}
-  function X(s){return (D[s]!==undefined)?D[s]:s;}
+  function build(code){
+    if(TABS[code])return TABS[code];
+    var m=MAPS[code]||{},D={},P=[];
+    KEYS.forEach(function(en){
+      var tr=m[en];if(typeof tr!=="string")return;
+      if(en.indexOf("{")<0){D[en]=tr;return;}
+      var re=esc(en).replace(/\\?\{(u?)(\d)\\?\}/g,function(){return "(.+?)";});
+      var idx=[],mm,r=/\{(u?)(\d)\}/g;
+      while((mm=r.exec(en)))idx.push({u:!!mm[1],n:+mm[2]});
+      P.push({re:new RegExp("^"+re+"$"),hi:tr,src:en,idx:idx});
+    });
+    P.sort(function(a,b){return b.src.length-a.src.length;});   // the most specific sentence first
+    return (TABS[code]={D:D,P:P,u:UNITS[code]||UNITS.hi});
+  }
+  function unit(s,u){return s.replace(/(\d+)\s*h\b/g,"$1 "+u[0]).replace(/(\d+)\s*min\b/g,"$1 "+u[1]);}
+  function X(s){var D=build(LANG).D;return (D[s]!==undefined)?D[s]:s;}
   function trCore(core){
+    var B=build(LANG),D=B.D,P=B.P;
     if(D[core]!==undefined)return D[core];
     for(var i=0;i<P.length;i++){
       var m=P[i].re.exec(core);
       if(!m)continue;
       var vals={};   // placeholder -> text
-      P[i].idx.forEach(function(d,k){vals[(d.u?"u":"")+d.n]=d.u?unit(m[k+1]):X(m[k+1]);});
+      P[i].idx.forEach(function(d,k){vals[(d.u?"u":"")+d.n]=d.u?unit(m[k+1],B.u):X(m[k+1]);});
       return P[i].hi.replace(/\{(u?\d)\}/g,function(a,k){return vals[k]!==undefined?vals[k]:a;});
     }
     return null;
@@ -302,11 +325,11 @@ var LANG="en";
   }
   // TR: translate any text. TX: translate only a fixed word or phrase (names, labels).
   window.TR=function(s){
-    if(LANG!=="hi"||typeof s!=="string"||!s)return s;
+    if(LANG==="en"||typeof s!=="string"||!s)return s;
     var m=/^(\s*)([\s\S]*?)(\s*)$/.exec(s);if(!m[2])return s;
     return m[1]+lookup(m[2])+m[3];
   };
-  window.TX=function(s){return (LANG==="hi"&&typeof s==="string"&&D[s]!==undefined)?D[s]:s;};
+  window.TX=function(s){if(LANG==="en"||typeof s!=="string")return s;var D=build(LANG).D;return (D[s]!==undefined)?D[s]:s;};
 
   // ---- keep the page translated: new text, changed text and changed attributes ----
   var tRec=new WeakMap(),aRec=new WeakMap(),ATTR=["placeholder","aria-label","title"];
@@ -320,7 +343,7 @@ var LANG="en";
     if(skip(n))return;
     var v=n.nodeValue,r=tRec.get(n);
     if(r&&v===r.hi&&r.hi!==r.en)return;   // this is our own change
-    var t=(LANG==="hi")?window.TR(v):v;
+    var t=(LANG!=="en")?window.TR(v):v;
     tRec.set(n,{en:v,hi:t});
     if(t!==v)n.nodeValue=t;
   }
@@ -329,7 +352,7 @@ var LANG="en";
     var rec=aRec.get(e)||{};aRec.set(e,rec);
     var r=rec[a];
     if(r&&v===r.hi&&r.hi!==r.en)return;
-    var t=(LANG==="hi")?window.TR(v):v;
+    var t=(LANG!=="en")?window.TR(v):v;
     rec[a]={en:v,hi:t};
     if(t!==v)e.setAttribute(a,t);
   }
@@ -361,42 +384,51 @@ var LANG="en";
     obs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:ATTR});
   }
   function detect(){
-    try{var s=localStorage.getItem(KEY);if(s==="hi"||s==="en")return s;}catch(e){}
-    var l=(navigator.language||navigator.userLanguage||"en")+"";
-    return /^hi/i.test(l)?"hi":"en";
+    try{var s=localStorage.getItem(KEY);if(s&&window.LANGS[s]&&(s==="en"||MAPS[s]))return s;}catch(e){}
+    var l=((navigator.language||navigator.userLanguage||"en")+"").slice(0,2).toLowerCase();
+    return (MAPS[l]&&window.LANGS[l])?l:"en";
+  }
+  function setDir(l){
+    var de=document.documentElement;if(!de)return;
+    de.lang=l;
+    try{de.dir=(window.LANGS[l]&&window.LANGS[l].rtl)?"rtl":"ltr";}catch(e){}
   }
   window.setLang=function(l,quiet){
-    l=(l==="hi")?"hi":"en";
+    if(!window.LANGS[l]||(l!=="en"&&!MAPS[l]))l="en";
     if(!quiet){try{localStorage.setItem(KEY,l);}catch(e){}}
     var was=LANG;LANG=l;cache={};cacheN=0;
-    if(document.documentElement)document.documentElement.lang=l;
+    setDir(l);
     if(document.body){
-      if(l==="hi")walk(document.body);else if(was==="hi")restore(document.body);
+      if(was!=="en")restore(document.body);   // back to the English original first, then into the new language
+      if(l!=="en")walk(document.body);
     }
     langUi();
     if(typeof afterLang==="function")afterLang();
   };
   function langUi(){
-    var a=document.getElementById("langEn"),b=document.getElementById("langHi");
-    if(a)a.classList.toggle("alt",LANG!=="en");
-    if(b)b.classList.toggle("alt",LANG!=="hi");
+    ["en","hi","ar","ur"].forEach(function(c){
+      var b=document.getElementById("lang"+c.charAt(0).toUpperCase()+c.slice(1));
+      if(b)b.classList.toggle("alt",LANG!==c);
+    });
+  }
+  function bindLang(){
+    ["en","hi","ar","ur"].forEach(function(c){
+      var b=document.getElementById("lang"+c.charAt(0).toUpperCase()+c.slice(1));
+      if(b)b.onclick=function(){window.setLang(c);};
+    });
   }
   window.confirm=(function(c){return function(m){return c.call(window,window.TR(m));};})(window.confirm?window.confirm.bind(window):function(){return true;});
-  // start up
-  LANG=detect();
-  if(document.documentElement)document.documentElement.lang=LANG;
+  // start up (the other language files are loaded before this runs its first translation)
+  LANG=detect();setDir(LANG);
   window.addEventListener("DOMContentLoaded",function(){
-    var a=document.getElementById("langEn"),b=document.getElementById("langHi");
-    if(a)a.onclick=function(){window.setLang("en");};
-    if(b)b.onclick=function(){window.setLang("hi");};
-    if(LANG==="hi")walk(document.body);
+    bindLang();
+    if(LANG!=="en")walk(document.body);
     startObs();langUi();
+    if(typeof afterLang==="function")afterLang();
   });
   if(document.readyState!=="loading"&&document.body){
-    var a2=document.getElementById("langEn"),b2=document.getElementById("langHi");
-    if(a2)a2.onclick=function(){window.setLang("en");};
-    if(b2)b2.onclick=function(){window.setLang("hi");};
-    if(LANG==="hi")walk(document.body);
+    bindLang();
+    if(LANG!=="en")walk(document.body);
     startObs();
   }
 })();
