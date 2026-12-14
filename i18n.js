@@ -6,6 +6,27 @@ var LANG="en";
 (function(){
   var KEY="jyot_lang";
   var T=[
+    ["Connection check","कनेक्शन जाँच"],
+    ["If messages or calls do not arrive, tap this. It shows which step is slow or blocked.","अगर मैसेज या कॉल नहीं आ रहे, तो इसे दबाइए। ये बताएगा कि कौन सा कदम धीमा या बंद है।"],
+    ["🛰 Check connection","🛰 कनेक्शन जाँचें"],
+    ["Checking… this can take up to a minute on a slow network.","जाँच हो रही है… धीमे नेटवर्क पर एक मिनट तक लग सकता है।"],
+    ["Cloud is not available right now. Reload the app.","क्लाउड अभी उपलब्ध नहीं है। ऐप दोबारा खोलिए।"],
+    ["Network type:","नेटवर्क का प्रकार:"],
+    ["Internet: reaches Google","इंटरनेट: गूगल तक पहुँच रहा है"],
+    ["Internet: cannot reach Google","इंटरनेट: गूगल तक नहीं पहुँच रहा"],
+    ["Login: ok","लॉगिन: ठीक"],
+    ["Login: not signed in yet","लॉगिन: अभी साइन-इन नहीं हुआ"],
+    ["Login: slow or failed","लॉगिन: धीमा या फेल"],
+    ["Family data: skipped (no family yet)","परिवार का डेटा: छोड़ा गया (अभी परिवार नहीं है)"],
+    ["Family data: loads","परिवार का डेटा: आ रहा है"],
+    ["Family data: slow or failed","परिवार का डेटा: धीमा या फेल"],
+    ["Your phone cannot reach Google. The network (signal or data) is the problem, not the app.","आपका फोन गूगल तक नहीं पहुँच पा रहा। दिक्कत नेटवर्क (सिग्नल या डेटा) की है, ऐप की नहीं।"],
+    ["Internet works but login is failing or very slow. Try again with better signal.","इंटरनेट चल रहा है पर लॉगिन फेल या बहुत धीमा है। बेहतर सिग्नल में दोबारा कोशिश करो।"],
+    ["Google is reachable but the family data is slow or blocked. Try again; if it keeps failing, tell the developer.","गूगल तक पहुँच है पर परिवार का डेटा धीमा या बंद है। दोबारा कोशिश करो; बार-बार फेल हो तो डेवलपर को बताओ।"],
+    ["Everything works, but it is slow. Messages may arrive late.","सब चल रहा है, पर धीमा है। मैसेज देर से आ सकते हैं।"],
+    ["Everything works ✓","सब ठीक चल रहा है ✓"],
+    ["Everything works. You have not created or joined a family yet.","सब ठीक चल रहा है। आपने अभी परिवार बनाया या जॉइन नहीं किया है।"],
+    ["The check could not finish.","जाँच पूरी नहीं हो सकी।"],
 // ----- people and activities -----
 ["Mom","मम्मी"],["Dad","पापा"],["Sister","बहन"],["Brother","भाई"],
 ["cooking dinner 🍳","खाना बना रहे हैं 🍳"],["watching TV 📺","टीवी देख रहे हैं 📺"],["studying on the laptop 💻","लैपटॉप पर पढ़ रहे हैं 💻"],["dancing to music 🎵","संगीत पर नाच रहे हैं 🎵"],
@@ -256,7 +277,7 @@ var LANG="en";
 ["You will get a recovery code. Write it on paper. It is the way to get your old messages back if you lose your phone.","आपको एक रिकवरी कोड मिलेगा। उसे कागज़ पर लिख लीजिए। फोन खो जाए तो पुराने मैसेज वापस पाने का यही तरीका है।"],
 ["About Jyot","जोत के बारे में"],["Read the introduction again","परिचय फिर से देखें"],["Version {1}","संस्करण {1}"],
 ["Jyot is a small private app for families. It shows who is fine, lets you call and message, and tells the family if someone has not used their phone for 3 hours.","जोत परिवारों के लिए एक छोटा निजी ऐप है। यह दिखाता है कि कौन ठीक है, कॉल और मैसेज करने देता है, और अगर कोई 3 घंटे तक फोन न चलाए तो परिवार को बताता है।"],
-["Next","आगे"],["Weak network. Video is smaller to keep the voice clear.","नेटवर्क कमज़ोर है। आवाज़ साफ रखने के लिए वीडियो छोटा किया गया है।"],["Very weak network. Voice only.","नेटवर्क बहुत कमज़ोर है। सिर्फ आवाज़ चल रही है।"],["Network is better. Video is back.","नेटवर्क बेहतर है। वीडियो वापस आ गया।"],["📉 Low data mode: on","📉 कम डेटा मोड: चालू"],["📉 Low data mode: off","📉 कम डेटा मोड: बंद"],["For 2G or a weak network: video is smaller and calls use less data. It turns on by itself on a 2G network.","2G या कमज़ोर नेटवर्क के लिए: वीडियो छोटा होता है और कॉल में कम डेटा लगता है। 2G नेटवर्क पर ये अपने आप चालू हो जाता है।"],["📲 Install app","📲 ऐप इंस्टॉल करें"],["To install: tap ⋮ in Chrome, then Install app or Add to Home screen.","इंस्टॉल करने के लिए: Chrome में ⋮ दबाइए, फिर “ऐप इंस्टॉल करें” या “होम स्क्रीन पर जोड़ें” चुनिए।"],["On iPhone: tap Share, then Add to Home Screen.","iPhone पर: शेयर दबाइए, फिर “होम स्क्रीन पर जोड़ें” चुनिए।"],["Slow network. Trying again…","नेटवर्क धीमा है। फिर कोशिश हो रही है…"],["Slow network. Still connecting…","नेटवर्क धीमा है। अब भी कनेक्ट हो रहा है…"],["🧪 Test call connection","🧪 कॉल कनेक्शन टेस्ट करें"],["Testing… (up to 15 seconds)","टेस्ट हो रहा है… (15 सेकंड तक)"],["Call connection works ✓ (the TURN server answered).","कॉल कनेक्शन ठीक है ✓ (TURN सर्वर ने जवाब दिया)।"],["The TURN server did not accept the username or password. Check turn-config.js.","TURN सर्वर ने यूज़रनेम या पासवर्ड नहीं माना। turn-config.js जाँचिए।"],["No answer from the TURN server. Check the internet and try again.","TURN सर्वर से जवाब नहीं मिला। इंटरनेट जाँचिए और फिर कोशिश कीजिए।"],["No TURN server is set up.","कोई TURN सर्वर सेट नहीं है।"]
+["Next","आगे"],["Weak network. Video is smaller to keep the voice clear.","नेटवर्क कमज़ोर है। आवाज़ साफ रखने के लिए वीडियो छोटा किया गया है।"],["Very weak network. Voice only.","नेटवर्क बहुत कमज़ोर है। सिर्फ आवाज़ चल रही है।"],["Network is better. Video is back.","नेटवर्क बेहतर है। वीडियो वापस आ गया।"],["📉 Low data mode: on","📉 कम डेटा मोड: चालू"],["📉 Low data mode: off","📉 कम डेटा मोड: बंद"],["For 2G or a weak network: video is smaller and calls use less data. It turns on by itself on a 2G network.","2G या कमज़ोर नेटवर्क के लिए: वीडियो छोटा होता है और कॉल में कम डेटा लगता है। 2G नेटवर्क पर ये अपने आप चालू हो जाता है।"],["📲 Install app","📲 ऐप इंस्टॉल करें"],["To install: tap ⋮ in Chrome, then Install app or Add to Home screen.","इंस्टॉल करने के लिए: Chrome में ⋮ दबाइए, फिर “ऐप इंस्टॉल करें” या “होम स्क्रीन पर जोड़ें” चुनिए।"],["On iPhone: tap Share, then Add to Home Screen.","iPhone पर: शेयर दबाइए, फिर “होम स्क्रीन पर जोड़ें” चुनिए।"],["Slow network. Trying again…","नेटवर्क धीमा है। फिर कोशिश हो रही है…"],["Slow network. Still connecting…","नेटवर्क धीमा है। अब भी कनेक्ट हो रहा है…"],["🧪 Test call connection","🧪 कॉल कनेक्शन टेस्ट करें"],["Testing… (up to 15 seconds)","टेस्ट हो रहा है… (15 सेकंड तक)"],["Call connection works ✓ (the TURN server answered).","कॉल कनेक्शन ठीक है ✓ (TURN सर्वर ने जवाब दिया)।"],["The TURN server did not accept the username or password. Check turn-config.js.","TURN सर्वर ने यूज़रनेम या पासवर्ड नहीं माना। turn-config.js जाँचिए।"],["No answer from the TURN server. Check the internet and try again.","TURN सर्वर से जवाब नहीं मिला। इंटरनेट जाँचिए और फिर कोशिश कीजिए।"],["No TURN server is set up.","कोई TURN सर्वर सेट नहीं है।"],["✓✓ Read receipts: on","✓✓ पढ़ लिया का निशान: चालू"],["✓✓ Read receipts: off","✓✓ पढ़ लिया का निशान: बंद"],["Read receipts","पढ़ लिया का निशान"],["Let the other person see ✓✓ when you have read their message.","जब आप किसी का मैसेज पढ़ लें, तो उन्हें ✓✓ दिखे।"]
   ];
   // ---- one table per language: the English text is the key ----
   var SPOKEN=[   // sentences that are spoken aloud (English wording); Hindi has its own spoken texts in script.js
@@ -267,16 +288,14 @@ var LANG="en";
     "Message from {1}: {2}",
     "This is a voice test. Dad has not used the phone for 3 hours."
   ];
-  var MAPS={hi:{}},TABS={},UNITS={hi:["घंटे","मिनट"],ar:["ساعة","دقيقة"],ur:["گھنٹے","منٹ"]};
+  var MAPS={hi:{}},TABS={},UNITS={hi:["घंटे","मिनट"]};
   var KEYS=[];
-  var PK=window.JYOT_PACKS||{};for(var pc in PK){if(PK.hasOwnProperty(pc))MAPS[pc]=PK[pc];}   // the other language files (i18n-ar.js, i18n-ur.js) are loaded first
+  var PK=window.JYOT_PACKS||{};for(var pc in PK){if(PK.hasOwnProperty(pc))MAPS[pc]=PK[pc];}   // extra language files (none right now) load first
   T.forEach(function(p){MAPS.hi[p[0]]=p[1];KEYS.push(p[0]);});
   SPOKEN.forEach(function(k){KEYS.push(k);});
   window.LANGS={
     en:{name:"English",speech:"en-IN",rtl:false},
-    hi:{name:"हिन्दी",speech:"hi-IN",rtl:false},
-    ar:{name:"العربية",speech:"ar-SA",rtl:true},
-    ur:{name:"اردو",speech:"ur-PK",rtl:true}
+    hi:{name:"हिन्दी",speech:"hi-IN",rtl:false}
   };
   window.JYOT_KEYS=KEYS;
   window.jyotLang=function(code,map){MAPS[code]=map;delete TABS[code];};   // other language files call this
@@ -406,13 +425,13 @@ var LANG="en";
     if(typeof afterLang==="function")afterLang();
   };
   function langUi(){
-    ["en","hi","ar","ur"].forEach(function(c){
+    ["en","hi"].forEach(function(c){
       var b=document.getElementById("lang"+c.charAt(0).toUpperCase()+c.slice(1));
       if(b)b.classList.toggle("alt",LANG!==c);
     });
   }
   function bindLang(){
-    ["en","hi","ar","ur"].forEach(function(c){
+    ["en","hi"].forEach(function(c){
       var b=document.getElementById("lang"+c.charAt(0).toUpperCase()+c.slice(1));
       if(b)b.onclick=function(){window.setLang(c);};
     });
