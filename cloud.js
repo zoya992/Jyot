@@ -24,7 +24,7 @@ var auth=firebase.auth(),db=firebase.firestore(),TS=firebase.firestore.Timestamp
 var ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}].concat(window.JYOT_TURN||[])};   // turn-config.js adds the TURN server
 
 var uid=null,fam=null,V=null,FKkey=null;
-var peers=[null,null,null,null],pkc={},lastAct=[0,0,0,0],threads=[[],[],[],[]],listening=[0,0,0,0],asked={};
+var sentSeen=[0,0,0,0],peers=[null,null,null,null],pkc={},lastAct=[0,0,0,0],threads=[[],[],[],[]],listening=[0,0,0,0],asked={};
 var admin=-1,fkIv=null,lastQs=null,lostShown=false,firstMem=true,myLast=Date.now(),dirty=false,lastPush=0,snap="",lastUi=0,timers=false,shareSig="",unsubs=[],forceShares=false;
 function famRef(){return db.collection("families").doc(fam.id);}
 function pairId(a,b){return Math.min(a,b)+"_"+Math.max(a,b);}
@@ -259,6 +259,9 @@ function makeAdmin(j){
   if(!confirm("Make "+members[j].n+" the admin? You will not be the admin any more."))return;
   famRef().update({admin:String(j)}).then(function(){say(members[j].n+" is the admin now.");}).catch(function(e){say("Could not do that ("+(e.code||"error")+").");});
 }
+function delThread(F,pid){   // a chat is its messages and the "seen" marker
+  return delQuery(F.collection("threads").doc(pid).collection("msgs")).then(function(){return delQuery(F.collection("threads").doc(pid).collection("seen"));});
+}
 function removeMember(j){
   if(!confirm("Remove "+members[j].n+" from the family? Their place becomes free, their chats are deleted and they cannot read anything new."))return;
   var F=famRef(),u=CL.uidOf[j],others=[0,1,2,3].filter(function(x){return x!==j;}),nm=members[j].n;
@@ -266,7 +269,7 @@ function removeMember(j){
   var b=db.batch();b.delete(F.collection("members").doc(String(j)));if(u)b.delete(F.collection("uidx").doc(u));
   b.commit().then(function(){
     var p=Promise.resolve();
-    others.forEach(function(x){p=p.then(function(){return delQuery(F.collection("threads").doc(pairId(j,x)).collection("msgs"));});});
+    others.forEach(function(x){p=p.then(function(){return delThread(F,pairId(j,x));});});
     return p.then(function(){
       var r=[];others.forEach(function(x){r.push(F.collection("shares").doc(j+"_"+x));r.push(F.collection("shares").doc(x+"_"+j));});
       if(u){r.push(F.collection("joins").doc(u));}
@@ -610,6 +613,7 @@ function updMem(){
     var li=mk("li",null,"");
     if(i===admin)li.appendChild(mk("span",null,"👑 "));
     li.appendChild(mk("span",null,members[i].n));
+    var bq=(window.badgeStr&&i!==fam.me)?badgeStr(i):"";if(bq)li.appendChild(mk("span",null," "+bq));
     if(i===fam.me)li.appendChild(mk("span",null," (you)"));
     li.appendChild(mk("span",null,": "));
     li.appendChild(mk("span",null,statusText(i)));
@@ -690,7 +694,7 @@ function doDelete(){
   say("Deleting… please wait.");note("Deleting your data…");
   var p=Promise.resolve(),nextAdmin=others.filter(function(j){return !members[j].empty;})[0];
   if(admin===me&&nextAdmin!==undefined)p=p.then(function(){return F.update({admin:String(nextAdmin)});});
-  others.forEach(function(j){p=p.then(function(){return delQuery(F.collection("threads").doc(pairId(me,j)).collection("msgs"));});});
+  others.forEach(function(j){p=p.then(function(){return delThread(F,pairId(me,j));});});
   p=p.then(function(){var r=[];others.forEach(function(j){r.push(F.collection("shares").doc(me+"_"+j));r.push(F.collection("shares").doc(j+"_"+me));});return delRefs(r);});
   p=p.then(function(){return F.collection("calls").where("uids","array-contains",uid).get();}).then(function(qs){
     var q=Promise.resolve(),calls=[];qs.forEach(function(d){calls.push(d.ref);});
@@ -715,12 +719,68 @@ function wipeLocal(){
 }
 CL.clearThread=function(i){
   if(!fam)return;
-  delQuery(famRef().collection("threads").doc(pairId(fam.me,i)).collection("msgs")).then(function(){say("Chat deleted for both of you.");}).catch(function(){say("Could not delete the chat.");});
+  delThread(famRef(),pairId(fam.me,i)).then(function(){SEENTS[i]=0;sentSeen[i]=0;say("Chat deleted for both of you.");}).catch(function(){say("Could not delete the chat.");});
 };
 
 // ---------- messages (one encrypted thread per pair) ----------
 function aadMsg(pid,from,ts){return "m/"+fam.id+"/"+pid+"/"+from+"/"+ts;}
+function aadSeen(pid,slot){return "s/"+fam.id+"/"+pid+"/"+slot;}
+CL.markSeen=function(j){   // tell the other person (encrypted) up to which message I have read
+  if(!fam||!peers[j]||!rrOn())return;
+  var a=threads[j]||[],mx=0;a.forEach(function(x){if(!x.me&&x.ts>mx)mx=x.ts;});
+  if(!mx||mx<=sentSeen[j])return;
+  sentSeen[j]=mx;
+  var pid=pairId(fam.me,j);
+  pkey(j,"m").then(function(k){return SEC.seal(k,{ts:mx},aadSeen(pid,String(fam.me)));}).then(function(b){
+    return famRef().collection("threads").doc(pid).collection("seen").doc(String(fam.me)).set({iv:b.iv,ct:b.ct});
+  }).catch(function(){sentSeen[j]=0;});
+};
+CL.updMem=function(){updMem();};
+// Connection check: tells the user which step is slow or blocked (internet, login, family data). line(label, detail, state) draws a row.
+CL.netCheck=function(line,done){
+  function T(mk,ms){return new Promise(function(res){
+    var t0=Date.now(),fin=false;
+    var timer=setTimeout(function(){if(!fin){fin=true;res({ok:false,ms:Date.now()-t0,e:"timeout"});}},ms);
+    var p;try{p=mk();}catch(e){p=Promise.reject(e);}
+    Promise.resolve(p).then(function(){if(fin)return;fin=true;clearTimeout(timer);res({ok:true,ms:Date.now()-t0});},
+      function(e){if(fin)return;fin=true;clearTimeout(timer);res({ok:false,ms:Date.now()-t0,e:(e&&(e.code||e.name))||"error"});});
+  });}
+  function sec(r){return (r.ms/1000).toFixed(1)+" s"+(r.ok?"":" ("+r.e+")");}
+  var c=navigator.connection||{};
+  line("Network type:",(c.effectiveType||"?")+(navigator.onLine===false?" (offline)":""),"");
+  var r1,r2,r3=null;
+  T(function(){return fetch("https://firestore.googleapis.com/",{mode:"no-cors",cache:"no-store"});},20000).then(function(r){
+    r1=r;line(r.ok?"Internet: reaches Google":"Internet: cannot reach Google",sec(r),r.ok?"ok":"bad");
+    return T(function(){if(!auth.currentUser)return Promise.reject({code:"no-user"});return auth.currentUser.getIdToken(true);},25000);
+  }).then(function(r){
+    r2=r;line(r.ok?"Login: ok":(r.e==="no-user"?"Login: not signed in yet":"Login: slow or failed"),sec(r),r.ok?"ok":"bad");
+    if(!fam){line("Family data: skipped (no family yet)","","");return null;}
+    return T(function(){return famRef().collection("members").doc(String(fam.me)).get({source:"server"});},30000).then(function(r){
+      r3=r;line(r.ok?"Family data: loads":"Family data: slow or failed",sec(r),r.ok?"ok":"bad");});
+  }).then(function(){
+    var total=(r1?r1.ms:0)+(r2?r2.ms:0)+(r3?r3.ms:0),v;
+    if(!r1||!r1.ok)v="Your phone cannot reach Google. The network (signal or data) is the problem, not the app.";
+    else if(!r2||!r2.ok)v="Internet works but login is failing or very slow. Try again with better signal.";
+    else if(r3&&!r3.ok)v="Google is reachable but the family data is slow or blocked. Try again; if it keeps failing, tell the developer.";
+    else if(total>8000)v="Everything works, but it is slow. Messages may arrive late.";
+    else v=r3?"Everything works ✓":"Everything works. You have not created or joined a family yet.";
+    line(v,"",r1&&r1.ok&&r2&&r2.ok&&(!r3||r3.ok)&&total<=8000?"ok":"bad",true);
+    done();
+  }).catch(function(){line("The check could not finish.","","bad",true);done();});
+};
+function listenSeen(j){
+  var pid=pairId(fam.me,j),first=true;
+  unsubs.push(famRef().collection("threads").doc(pid).collection("seen").doc(String(j)).onSnapshot(function(d){
+    var f=first;first=false;
+    if(!d.exists)return;
+    var x=d.data();
+    pkey(j,"m").then(function(k){return SEC.open(k,x,aadSeen(pid,String(j)));}).then(function(o){
+      if(o&&typeof o.ts==="number"&&o.ts>SEENTS[j]){SEENTS[j]=o.ts;if(!f)SEENAT[j]=Date.now();if(CM.chat===j&&!el("pChat").hidden)renderMsgs();}
+    }).catch(function(){});
+  },function(){}));
+}
 function listenThread(j){
+  listenSeen(j);
   var pid=pairId(fam.me,j),first=true;
   unsubs.push(famRef().collection("threads").doc(pid).collection("msgs").onSnapshot(function(qs){
     var docs=[],added=[];qs.forEach(function(d){docs.push({id:d.id,x:d.data()});});
