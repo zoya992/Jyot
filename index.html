@@ -88,7 +88,7 @@
    <div class="card">
     <h2>Language</h2>
     <p>Choose the language of the whole app.</p>
-    <div class="row lrow"><button id="langEn">English</button><button id="langHi" class="alt">हिन्दी</button><button id="langAr" class="alt">العربية</button><button id="langUr" class="alt">اردو</button></div>
+    <div class="row lrow"><button id="langEn">English</button><button id="langHi" class="alt">हिन्दी</button></div>
    </div>
    </div>
    <div class="spage" id="sp_name" hidden>
@@ -100,9 +100,20 @@
    </div>
    <div class="spage" id="sp_family" hidden>
    <div class="card" id="cloudCard"><h2>Family (cloud)</h2><p id="cloudMsg">Connecting…</p><div id="cloudBody"></div></div>
+   <div class="card">
+    <h2>Connection check</h2>
+    <p class="hint">If messages or calls do not arrive, tap this. It shows which step is slow or blocked.</p>
+    <div class="row"><button id="ncBtn" class="alt">🛰 Check connection</button></div>
+    <div id="ncOut" class="ncout"></div>
+   </div>
    </div>
    <div class="spage" id="sp_sec" hidden>
    <div class="card" id="secCard"><h2>Security</h2><div id="secBody"><p>Create or join a family first.</p></div></div>
+   <div class="card">
+    <h2>Read receipts</h2>
+    <p>Let the other person see ✓✓ when you have read their message.</p>
+    <div class="row"><button id="rrBtn" class="alt">✓✓ Read receipts: on</button></div>
+   </div>
    <div class="card">
     <h2>App lock</h2>
     <p id="lkInfo"></p>
@@ -274,8 +285,6 @@ document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r12
 // optional: GLTFLoader, needed only for real human models (.glb)
 if(window.THREE){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');}
 </script>
-<script src="i18n-ar.js"></script>
-<script src="i18n-ur.js"></script>
 <script src="i18n.js"></script>
 <script src="secure.js"></script>
 <script src="script.js"></script>
