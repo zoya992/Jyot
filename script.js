@@ -331,7 +331,7 @@ function sprite(w,h,cw,ch){
   var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
   sp.scale.set(w,h,1);return {sp:sp,c:c,t:null};
 }
-function drawName(o,txt){txt=TX(txt);var g=o.c.getContext("2d");g.clearRect(0,0,256,64);g.font="bold 34px system-ui,sans-serif";g.textAlign="center";g.fillStyle="#fff";g.shadowColor="#000";g.shadowBlur=6;g.fillText(txt,128,44);o.sp.material.map.needsUpdate=true;}
+function drawName(o,txt,bd){o.bd=bd||"";txt=TX(txt)+(bd?" "+bd:"");var g=o.c.getContext("2d");g.clearRect(0,0,256,64);g.font="bold 34px system-ui,sans-serif";g.textAlign="center";g.fillStyle="#fff";g.shadowColor="#000";g.shadowBlur=6;g.fillText(txt,128,44);o.sp.material.map.needsUpdate=true;}
 function drawBub(o,txt){if(o.t===txt)return;o.t=txt;var g=o.c.getContext("2d");g.clearRect(0,0,64,64);g.font="40px sans-serif";g.textAlign="center";g.fillText(txt,32,46);o.sp.material.map.needsUpdate=true;o.sp.visible=!!txt;}
 
 function person(m){
@@ -596,7 +596,13 @@ function pickBar(){
   for(var j=0;j<4;j++){
     var e=el("pk"+j);if(!e)continue;
     var off=CL.on&&members[j].empty;
-    e.textContent=members[j].n+(off?" ·":"");
+    var bs=badgeStr(j),sg=members[j].n+"|"+off+"|"+bs;
+    if(e._s!==sg){
+      e._s=sg;e.textContent="";
+      var s1=document.createElement("span");s1.textContent=members[j].n+(off?" ·":"");e.appendChild(s1);
+      if(bs){var s2=document.createElement("span");s2.className="bdg";s2.textContent=" "+bs;e.appendChild(s2);}
+    }
+    e.classList.toggle("ring",ringing(j));
     e.disabled=!!off;e.classList.toggle("on",j===sel);e.setAttribute("aria-selected",j===sel?"true":"false");
   }
 }
@@ -627,7 +633,7 @@ function say(s){el("toast").textContent=s;var t=el("setToast");if(t)t.textConten
 function applyName(i,nm){   // also used by cloud.js for the other family members
   nm=String(nm||"").trim().slice(0,12);
   if(!nm||members[i].n===nm)return;
-  members[i].n=nm;drawName(chs[i].nm,nm);
+  members[i].n=nm;drawName(chs[i].nm,nm,badgeStr(i));
   if(i===sel)info();
   if(CM.chat===i)el("chName").textContent=nm;
 }
@@ -827,11 +833,68 @@ function renderMsgs(){
   if(!a.length){var e=document.createElement("div");e.className="bub th";e.textContent="Say hello to "+members[CM.chat].n+" 👋";box.appendChild(e);}
   a.forEach(function(x){
     var d=document.createElement("div");d.className="bub "+(x.me?"me":"th");d.textContent=x.t;
-    var t=document.createElement("small");t.textContent=hhmm(x.ts);d.appendChild(t);box.appendChild(d);
+    var t=document.createElement("small");t.textContent=hhmm(x.ts)+(x.me?" "+(seenMsg(CM.chat,x)?"✓✓":"✓"):"");d.appendChild(t);box.appendChild(d);
   });
   box.scrollTop=box.scrollHeight;
+  if(!el("pChat").hidden&&el("ov").classList.contains("on"))markRead(CM.chat);   // reading it now
 }
-function openChat(i){CM.chat=i;el("chName").textContent=members[i].n;chStatus();renderMsgs();ovShow("chat");}
+function openChat(i){CM.chat=i;el("chName").textContent=members[i].n;chStatus();renderMsgs();ovShow("chat");markRead(i);}
+
+// ---------- marks on a name: unread messages, a call, a missed call, sent and seen ----------
+var BSX=null,SEENTS=[0,0,0,0],SEENAT=[0,0,0,0],badgeSig="";
+function BS(){   // the state is kept on this phone; the demo and the cloud family each have their own
+  if(!BSX){
+    try{BSX=JSON.parse(localStorage.getItem("jyot_badges")||"null");}catch(e){BSX=null;}
+    if(!BSX||typeof BSX!=="object")BSX={};
+    ["c","d"].forEach(function(k){
+      if(!BSX[k]||typeof BSX[k]!=="object")BSX[k]={};
+      if(!Array.isArray(BSX[k].lr))BSX[k].lr=[0,0,0,0];
+      if(!Array.isArray(BSX[k].ms))BSX[k].ms=[0,0,0,0];
+      if(!BSX[k].t0)BSX[k].t0=Date.now();   // messages from before this do not count as unread
+    });
+  }
+  return BSX[CL.on?"c":"d"];
+}
+function bsSave(){try{localStorage.setItem("jyot_badges",JSON.stringify(BSX));}catch(e){}}
+function thr(i){return CL.on?CL.thread(i):(CM.msgs[i]||[]);}
+function unreadN(i){var b=BS(),lr=Math.max(b.lr[i]||0,b.t0),n=0;thr(i).forEach(function(x){if(!x.me&&x.ts>lr)n++;});return n;}
+function seenMsg(i,x){return CL.on?x.ts<=SEENTS[i]:!!x.seen;}
+function ringing(i){var c=CM.call;return !!(c&&c.i===i&&c.state==="ringing"&&c.incoming);}
+function badgeStr(i){
+  var p=[],c=CM.call,b=BS();
+  if(c&&c.i===i)p.push(c.state==="ringing"&&!c.incoming?"📞…":"📞");
+  else{
+    var n=unreadN(i),m=b.ms[i]||0;
+    if(n)p.push("💬"+(n>9?"9+":n));
+    if(m)p.push("📵"+(m>9?"9+":m));
+    if(!n&&!m){
+      var a=thr(i),l=a.length?a[a.length-1]:null;
+      if(l&&l.me){if(!seenMsg(i,l))p.push("✓");else if(Date.now()-SEENAT[i]<30000)p.push("✓✓");}
+    }
+  }
+  return p.join(" ");
+}
+function markRead(i){
+  if(i<0||i>3)return;
+  var b=BS(),mx=b.lr[i]||0;
+  thr(i).forEach(function(x){if(!x.me&&x.ts>mx)mx=x.ts;});
+  if(mx!==(b.lr[i]||0)||b.ms[i]){b.lr[i]=mx;b.ms[i]=0;bsSave();}
+  if(CL.on&&CL.markSeen)CL.markSeen(i);
+  badges();
+}
+function badges(){
+  for(var i=0;i<4;i++){
+    var b=badgeStr(i);
+    try{if(chs[i]&&chs[i].nm&&chs[i].nm.bd!==b)drawName(chs[i].nm,members[i].n,b);}catch(e){}
+  }
+  pickBar();
+  if(window.CL&&CL.updMem)try{CL.updMem();}catch(e){}
+}
+function badgeTick(){var s=[0,1,2,3].map(badgeStr).join("|");if(s!==badgeSig){badgeSig=s;badges();}}
+function rrOn(){try{return localStorage.getItem("jyot_rr")!=="0";}catch(e){return true;}}
+function rrUi(){var b=el("rrBtn");if(b)b.textContent=rrOn()?"✓✓ Read receipts: on":"✓✓ Read receipts: off";}
+el("rrBtn").onclick=function(){try{localStorage.setItem("jyot_rr",rrOn()?"0":"1");}catch(e){}rrUi();};
+rrUi();
 function sendMsg(txt){
   txt=(txt||"").trim();var i=CM.chat;
   if(!txt||i<0)return;
@@ -839,6 +902,7 @@ function sendMsg(txt){
   (CM.msgs[i]=CM.msgs[i]||[]).push({me:1,t:txt,ts:Date.now()});cmSave();renderMsgs();SND.select();
   if(ub[i]!==0&&members[i].h<3){   // demo: the other person answers after a moment
     setTimeout(function(){
+      (CM.msgs[i]||[]).forEach(function(x){if(x.me)x.seen=true;});SEENAT[i]=Date.now();
       (CM.msgs[i]=CM.msgs[i]||[]).push({me:0,t:TX(REPLIES[Math.floor(Math.random()*REPLIES.length)]),ts:Date.now()});cmSave();
       if(CM.chat===i)renderMsgs();SND.love();
     },rnd(1200,2600));
@@ -957,6 +1021,8 @@ function endCall(res){
   var dur=c.t0?Math.floor((Date.now()-c.t0)/1000):0;
   CM.calls.unshift({i:c.i,video:c.video,inc:c.incoming,res:c.t0?"ok":(res||"missed"),dur:dur,ts:Date.now()});
   CM.calls=CM.calls.slice(0,20);cmSave();CM.call=null;ovHide();renderLog();
+  if(c.incoming&&!c.t0&&(res||"missed")==="missed"){var bm=BS();bm.ms[c.i]=(bm.ms[c.i]||0)+1;bsSave();}   // a missed call: a mark on their name
+  badges();
   say(c.t0?"Call with "+members[c.i].n+" ended ("+fmtDur(dur)+").":"Call with "+members[c.i].n+": "+(res==="declined"?"declined.":"no answer."));
 }
 function tryCall(i,video){
@@ -967,7 +1033,7 @@ function tryCall(i,video){
   }
   callNow(i,video);
 }
-function callNow(i,video){if(CL.on)CL.call(i,video);else startCall(i,video,false);}
+function callNow(i,video){var bc=BS();if(bc.ms[i]){bc.ms[i]=0;bsSave();}if(CL.on)CL.call(i,video);else startCall(i,video,false);}
 function renderLog(){
   var ul=el("clog");ul.innerHTML="";
   if(!CM.calls.length){var e=document.createElement("li");e.textContent="No calls yet.";ul.appendChild(e);return;}
@@ -1189,8 +1255,8 @@ var VO={on:true,quiet:true,
     if(!VO.ok())return;
     if(!force&&(!VO.on||(VO.quiet&&VO.quietNow())))return;
     try{
-      var hiV=(LANG==="hi"),xl=(LANG==="ar"||LANG==="ur");var u=new SpeechSynthesisUtterance(hiV?hi:(xl?TR(en):en));
-      u.lang=hiV?"hi-IN":(xl?LANGS[LANG].speech:"en-IN");u.volume=1;u.rate=0.95;
+      var hiV=(LANG==="hi");var u=new SpeechSynthesisUtterance(hiV?hi:en);
+      u.lang=hiV?"hi-IN":"en-IN";u.volume=1;u.rate=0.95;
       if(speechSynthesis.pending)speechSynthesis.cancel();   // never build up a long queue
       speechSynthesis.speak(u);
     }catch(e){}
@@ -1242,6 +1308,19 @@ function turnTest(cb){   // asks the TURN server for a relay address: proves the
 el("ttBtn").onclick=function(){
   var st=el("ttState");st.textContent="Testing… (up to 15 seconds)";
   turnTest(function(r){st.textContent={ok:"Call connection works ✓ (the TURN server answered).",auth:"The TURN server did not accept the username or password. Check turn-config.js.",fail:"No answer from the TURN server. Check the internet and try again.",none:"No TURN server is set up."}[r];});
+};
+el("ncBtn").onclick=function(){
+  var out=el("ncOut"),b=el("ncBtn");out.textContent="";
+  function line(label,extra,st,last){
+    var d=document.createElement("div");d.className="ncl"+(st?" "+st:"")+(last?" last":"");
+    d.appendChild(document.createTextNode(label));
+    if(extra){var s=document.createElement("span");s.textContent=" "+extra;d.appendChild(s);}
+    out.appendChild(d);
+  }
+  if(!CL.netCheck){line("Cloud is not available right now. Reload the app.","","bad",true);return;}
+  line("Checking… this can take up to a minute on a slow network.","","");
+  b.disabled=true;
+  CL.netCheck(line,function(){b.disabled=false;});
 };
 function ldUi(){var b=el("ldBtn");if(b)b.textContent=lowPref()?"📉 Low data mode: on":"📉 Low data mode: off";}
 el("ldBtn").onclick=function(){try{localStorage.setItem("jyot_lowdata",lowPref()?"0":"1");}catch(e){}ldUi();};
@@ -1318,7 +1397,7 @@ function renderBar(){
   bar.hidden=!rows.length;
   try{document.documentElement.style.setProperty("--wbh",(rows.length?bar.offsetHeight:0)+"px");}catch(e){}   // keep the alert bar from covering the top of a full screen
 }
-setInterval(alertLoop,1000);
+setInterval(function(){alertLoop();badgeTick();},1000);
 
 // ---------- permissions: setup screen, help steps, mic test ----------
 var PERM={
@@ -1386,7 +1465,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)csUi
 // ---------- language change, splash, first-run introduction ----------
 function afterLang(){
   if(window.menuUi)menuUi();
-  try{for(var i=0;i<4;i++){if(chs[i]&&chs[i].nm)drawName(chs[i].nm,members[i].n);}}catch(e){}
+  try{for(var i=0;i<4;i++){if(chs[i]&&chs[i].nm)drawName(chs[i].nm,members[i].n,badgeStr(i));}}catch(e){}
   try{info();renderLog();pickBar();vcUi();updNt();ldUi();}catch(e){}
   barSig="";try{renderBar();}catch(e){}
   if(window.CL&&CL.relang)try{CL.relang();}catch(e){}
