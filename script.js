@@ -73,31 +73,41 @@ moon.position.set(22,26,-45);scene.add(moon);
 var halo=new THREE.Sprite(new THREE.SpriteMaterial({map:radial("rgba(255,255,255,1)"),color:0x9db4ff,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0.5}));
 halo.scale.set(16,16,1);halo.position.copy(moon.position);scene.add(halo);   // soft glow around the moon
 
-// house structure
-B(9.6,0.3,4.2,0xe6e0d2,0,-0.15,0.4);                       // foundation
-[-4.625,4.625].forEach(function(x){B(0.25,6.25,3.45,0xeee4cc,x,3.0,0);});   // outer walls
-[[-2.35,0xe3cfc4,3],[2.35,0x6f8fa0,3],[-2.35,0xd9c8a3,0],[2.35,0x8fae9b,0]].forEach(function(r){B(4.7,3,0.2,r[1],r[0],r[2]+1.5,-1.7);});
-[0,3].forEach(function(f){                                   // middle wall (with doorway)
-  B(0.3,3,1.9,0xdcd3c3,0,f+1.5,-0.65);B(0.3,3,0.1,0xdcd3c3,0,f+1.5,1.55);B(0.3,0.9,1.2,0xdcd3c3,0,f+2.55,0.9);
-});
-B(9,0.25,2.35,0x8a6f4c,0,2.875,0.425);                       // upper floor (front)
-B(4.85,0.25,0.85,0x8a6f4c,-2.075,2.875,-1.175);B(0.55,0.25,0.85,0x8a6f4c,4.225,2.875,-1.175); // opening for the stairs
-B(9.6,0.25,3.6,0xcfc4ae,0,6.125,0);                          // roof slab
-[-1,1].forEach(function(s){var r=new THREE.Mesh(new THREE.BoxGeometry(5.6,0.22,4.2),M(0x3b4252));r.rotation.z=-s*0.42;r.position.set(s*2.45,7.1,0);scene.add(r);});
-for(var k=0;k<14;k++)B(0.257,(k+1)*0.214,0.8,0x9b8566,0.35+(k+0.5)*0.257,(k+1)*0.107,-1.15); // stairs
-[0,3].forEach(function(f){B(8.8,0.07,0.07,0xc9a24a,0,f+0.03,1.6);});
+// house structure: two rooms on each side and a hall with the stairs in the middle, so nobody has to walk through another person's room
+var HW=1.75,HX=1.8,OX=6.375;   // HW: how far the rooms moved out; inner walls at x=+-HX, outer walls at x=+-OX
+function SX(x){return x<0?x-HW:x+HW;}
+B(13.2,0.3,4.2,0xe6e0d2,0,-0.15,0.4);                       // foundation
+[-OX,OX].forEach(function(x){B(0.25,6.25,3.45,0xeee4cc,x,3.0,0);});   // outer walls
+[[-4.1,0xe3cfc4,3],[4.1,0x6f8fa0,3],[-4.1,0xd9c8a3,0],[4.1,0x8fae9b,0]].forEach(function(r){B(4.8,3,0.2,r[1],r[0],r[2]+1.5,-1.7);});   // back walls of the rooms
+[0,3].forEach(function(f){B(3.4,3,0.2,0xe8dfcc,0,f+1.5,-1.7);});   // back wall of the hall
+var DR=[];   // the doors: [-1,1] = left or right of the hall, f = floor height
+[-1,1].forEach(function(sd){[0,3].forEach(function(f){
+  var x=sd*HX;   // wall between a room and the hall, with a doorway at z 0.3 to 1.5
+  B(0.2,3,1.9,0xdcd3c3,x,f+1.5,-0.65);B(0.2,3,0.1,0xdcd3c3,x,f+1.5,1.55);B(0.2,0.9,1.2,0xdcd3c3,x,f+2.55,0.9);
+  GB(0.26,0.05,1.3,x,f+2.12,0.9);                              // gold trim over the door
+  var g=new THREE.Group();g.position.set(x,f,1.5);scene.add(g);   // the door leaf swings round a hinge at its front edge
+  B(0.06,2.1,1.2,0x6b4a2b,0,1.05,-0.6,g);GB(0.14,0.1,0.1,0,1.05,-1.0,g);
+  DR.push({g:g,s:sd,f:f,o:0});
+});});
+B(12.5,0.25,2.35,0x8a6f4c,0,2.875,0.425);                       // upper floor (front part, also the landing in the hall)
+B(4.55,0.25,0.85,0x8a6f4c,-3.975,2.875,-1.175);B(4.55,0.25,0.85,0x8a6f4c,3.975,2.875,-1.175); // upper floor behind the rooms; the hall stays open for the stairs
+B(13.2,0.25,3.6,0xcfc4ae,0,6.125,0);                          // roof slab
+[-1,1].forEach(function(s){var r=new THREE.Mesh(new THREE.BoxGeometry(7.3,0.22,4.2),M(0x3b4252));r.rotation.z=-s*0.3;r.position.set(s*3.45,7.05,0);scene.add(r);});
+for(var k=0;k<14;k++)B(0.243,(k+1)*0.214,0.8,0x9b8566,-1.7+(k+0.5)*0.243,(k+1)*0.107,-1.15); // stairs, in the hall
+var rail=GB(2.8,0.06,0.06,-0.15,2.263,-0.7);rail.rotation.z=0.723;   // gold hand rail along the middle of the stairs (it stops before the bottom and the top, where people step on and off)
+[0,3].forEach(function(f){B(12.4,0.07,0.07,0xc9a24a,0,f+0.03,1.6);});
 
 // room furniture
-var CX=[-2.35,2.35];
+var CX=[-2.35-HW,2.35+HW];
 function bed(col,f){
-  var s=col?1:-1,bx=s*3.4,y=fy(f);
+  var s=col?1:-1,bx=s*(3.4+HW),y=fy(f);
   B(1.9,0.3,1.0,0x6a4a2a,bx,y+0.2,0.7);B(1.8,0.16,0.92,0xf1ece0,bx,y+0.43,0.7);
   B(0.4,0.12,0.7,0xffffff,bx+s*0.7,y+0.57,0.7);B(1.0,0.2,0.96,col?0x1f3b5c:0x7b1e3a,bx-s*0.3,y+0.55,0.7);
   B(0.12,0.95,1.0,0x3b2a4a,bx+s*1.0,y+0.7,0.7);GB(0.14,0.06,1.04,bx+s*1.0,y+1.2,0.7);   // velvet headboard with a gold top
 }
 function plant(x,y,z){B(0.3,0.3,0.3,0x8a5a3a,x,y+0.15,z);var l=new THREE.Mesh(new THREE.SphereGeometry(0.32,12,10),M(0x2e8b57));l.position.set(x,y+0.6,z);scene.add(l);}
 for(var r=0;r<4;r++){bed(r&1,r>>1);}
-plant(-0.5,3,-1.3);plant(1.1,3,1.3);
+plant(0,3,1.45);   // a plant on the upper hall landing
 
 // every room: a window (moonlight comes in), an AC, a chair and a telephone
 var winGlass=[],beams=[],phoneM=[],acLed=[];
@@ -109,7 +119,7 @@ function chair(x,y,z,col){
   [[-0.17,-0.17],[0.17,-0.17],[-0.17,0.17],[0.17,0.17]].forEach(function(l){B(0.04,0.43,0.04,0x4a3820,l[0],0.215,l[1],g);});
 }
 for(var wr=0;wr<4;wr++){
-  var wc=wr&1,wf=fy(wr>>1),ws=wc?1:-1,wx=ws*3.3,tx=ws*4.0;
+  var wc=wr&1,wf=fy(wr>>1),ws=wc?1:-1,wx=ws*(3.3+HW),tx=ws*(4.0+HW);
   // window on the back wall
   B(1.12,1.12,0.05,0xe9e2d0,wx,wf+1.75,-1.59);
   var gm=new THREE.MeshBasicMaterial({color:0x22305e});winGlass.push(gm);
@@ -129,8 +139,8 @@ for(var wr=0;wr<4;wr++){
   var hm=new THREE.MeshBasicMaterial({color:0x1a1a1a});phoneM.push(hm);
   var hsm=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.045,0.06),hm);hsm.position.set(tx,wf+0.5,-1.2);scene.add(hsm);
 }
-B(1.3,0.06,0.65,0x7a5a3a,-1.6,0.75,-1.2);B(0.06,0.75,0.06,0x5a4228,-2.2,0.37,-1.45);B(0.06,0.75,0.06,0x5a4228,-1.0,0.37,-1.45);
-var lap=B(0.45,0.3,0.03,0x9ad1ff,-1.6,1.0,-1.35);lap.material=new THREE.MeshBasicMaterial({color:0x9ad1ff});
+B(1.3,0.06,0.65,0x7a5a3a,-1.6-HW,0.75,-1.2);B(0.06,0.75,0.06,0x5a4228,-2.2-HW,0.37,-1.45);B(0.06,0.75,0.06,0x5a4228,-1.0-HW,0.37,-1.45);
+var lap=B(0.45,0.3,0.03,0x9ad1ff,-1.6-HW,1.0,-1.35);lap.material=new THREE.MeshBasicMaterial({color:0x9ad1ff});
 var rug=[0x7b1e3a,0x1f3b5c,0x5b3a6b,0x1f5b4b];
 for(var q=0;q<4;q++){var rg=new THREE.Mesh(new THREE.CylinderGeometry(0.9,0.9,0.02,28),M(rug[q]));rg.position.set(CX[q&1]+(q&1?-0.9:0.9)*(q&1?1:1)*0.2,fy(q>>1)+0.011,0.2);rg.scale.set(1,1,0.8);scene.add(rg);}
 
@@ -150,14 +160,14 @@ function floorTile(w,d,x,y,z,rx,rz){
   var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:t,roughness:0.3,metalness:0.1}));
   m.rotation.x=-Math.PI/2;m.position.set(x,y,z);scene.add(m);return m;
 }
-floorTile(9,3.2,0,0.004,0,6,2.13);
-floorTile(9.4,0.9,0,0.004,2.05,6.27,0.6);
-floorTile(9,2.35,0,3.004,0.425,6,1.57);
-floorTile(4.85,0.85,-2.075,3.004,-1.175,3.23,0.57);
-floorTile(0.55,0.85,4.225,3.004,-1.175,0.37,0.57);
+floorTile(12.5,3.2,0,0.004,0,8.33,2.13);
+floorTile(13.1,0.9,0,0.004,2.05,8.73,0.6);
+floorTile(12.5,2.35,0,3.004,0.425,8.33,1.57);
+floorTile(4.55,0.85,-3.975,3.004,-1.175,3.03,0.57);
+floorTile(4.55,0.85,3.975,3.004,-1.175,3.03,0.57);
 // gold edge on the upper floor and a gold roof ridge
-GB(9,0.1,0.04,0,2.875,1.62);
-GB(0.3,0.14,4.3,0,8.3,0);
+GB(12.5,0.1,0.04,0,2.875,1.62);
+GB(0.3,0.14,4.3,0,8.2,0);
 // gold ring around every rug
 for(var q2=0;q2<4;q2++){var gr2=new THREE.Mesh(new THREE.CylinderGeometry(0.98,0.98,0.012,28),goldM);gr2.position.set(CX[q2&1]+(q2&1?-0.18:0.18),fy(q2>>1)+0.008,0.2);gr2.scale.set(1,1,0.8);scene.add(gr2);}
 // every room: wall panelling, gold rail and skirting, curtains, a painting, a chandelier ring
@@ -170,21 +180,21 @@ function artTex(a,b,c){
   return new THREE.CanvasTexture(cv2);
 }
 for(var lx=0;lx<4;lx++){
-  var lc=lx&1,lf=fy(lx>>1),ls=lc?1:-1,lwx=ls*3.3,cxx=CX[lc];
+  var lc=lx&1,lf=fy(lx>>1),ls=lc?1:-1,lwx=ls*(3.3+HW),cxx=CX[lc];
   B(4.3,0.85,0.03,0xf3eee2,cxx,lf+0.55,-1.585);
   GB(4.3,0.05,0.05,cxx,lf+1.0,-1.575);
   GB(4.3,0.12,0.06,cxx,lf+0.06,-1.57);
   [-1,1].forEach(function(k){B(0.22,1.35,0.1,curtC[lx],lwx+k*0.68,lf+1.62,-1.5);});
   GB(1.8,0.04,0.04,lwx,lf+2.33,-1.5);
-  GB(0.98,0.74,0.04,ls*1.6,lf+1.75,-1.58);
+  GB(0.98,0.74,0.04,ls*(1.6+HW),lf+1.75,-1.58);
   var pm=new THREE.Mesh(new THREE.PlaneGeometry(0.86,0.62),new THREE.MeshBasicMaterial({map:artTex(artC[lx][0],artC[lx][1],artC[lx][2])}));
-  pm.position.set(ls*1.6,lf+1.75,-1.555);scene.add(pm);
+  pm.position.set(ls*(1.6+HW),lf+1.75,-1.555);scene.add(pm);
   var chr=new THREE.Mesh(new THREE.TorusGeometry(0.3,0.022,8,24),goldM);chr.rotation.x=Math.PI/2;chr.position.set(cxx,lf+2.62,0);scene.add(chr);
   for(var cd=0;cd<6;cd++){var ca=cd/6*6.283,cs=new THREE.Mesh(new THREE.SphereGeometry(0.035,6,6),new THREE.MeshBasicMaterial({color:0xffe9b0}));cs.position.set(cxx+Math.cos(ca)*0.3,lf+2.66,Math.sin(ca)*0.3);scene.add(cs);}
 }
 // garden: stone path, trimmed trees, lamp posts
 B(2.4,0.04,5.5,0xd3cab6,0,-0.29,5.2);
-[[-6.8,1.0],[6.8,1.0],[-6.0,4.4],[6.0,4.4]].forEach(function(t){
+[[-8.6,1.0],[8.6,1.0],[-7.8,4.4],[7.8,4.4]].forEach(function(t){
   B(0.2,0.8,0.2,0x5a3a22,t[0],0.1,t[1]);
   var f1=new THREE.Mesh(new THREE.SphereGeometry(0.95,14,12),M(0x2e7d4f));f1.position.set(t[0],1.35,t[1]);scene.add(f1);
   var f2=new THREE.Mesh(new THREE.SphereGeometry(0.6,12,10),M(0x3a9560));f2.position.set(t[0],2.2,t[1]);scene.add(f2);
@@ -198,18 +208,18 @@ var lampG=[];
 });
 
 // ---------- activity props ----------
-B(1.5,0.9,0.6,0x8a7a66,-1.6,3.45,-1.3);                       // kitchen counter (Mom)
-B(0.5,0.03,0.4,0x222222,-1.6,3.91,-1.3);
-var pot=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.2,14),M(0x9aa0a8,.4));pot.position.set(-1.6,4.02,-1.3);scene.add(pot);
-B(0.06,0.75,1.15,0x111111,0.2,4.35,-0.4);                      // TV on the wall (Dad)
+B(1.5,0.9,0.6,0x8a7a66,-1.6-HW,3.45,-1.3);                       // kitchen counter (Mom)
+B(0.5,0.03,0.4,0x222222,-1.6-HW,3.91,-1.3);
+var pot=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.2,14),M(0x9aa0a8,.4));pot.position.set(-1.6-HW,4.02,-1.3);scene.add(pot);
+B(0.06,0.75,1.15,0x111111,0.2+HW,4.35,-0.4);                      // TV on the wall (Dad)
 var tvM=new THREE.MeshBasicMaterial({color:0x151a2a});
-var tv=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.62,1.0),tvM);tv.position.set(0.24,4.35,-0.4);scene.add(tv);
+var tv=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.62,1.0),tvM);tv.position.set(0.24+HW,4.35,-0.4);scene.add(tv);
 // what each room is used for: where to stand, which way to face
 var ACT=[
- {x:-1.6,z:-0.7,yaw:Math.PI,em:"🍳",txt:"cooking dinner 🍳"},
- {x:1.4,z:-0.4,yaw:-Math.PI/2,em:"📺",txt:"watching TV 📺"},
- {x:-1.6,z:-0.55,yaw:Math.PI,em:"💻",txt:"studying on the laptop 💻"},
- {x:1.6,z:0.4,yaw:0,em:"🎵",txt:"dancing to music 🎵"}
+ {x:-1.6-HW,z:-0.7,yaw:Math.PI,em:"🍳",txt:"cooking dinner 🍳"},
+ {x:1.4+HW,z:-0.4,yaw:-Math.PI/2,em:"📺",txt:"watching TV 📺"},
+ {x:-1.6-HW,z:-0.55,yaw:Math.PI,em:"💻",txt:"studying on the laptop 💻"},
+ {x:1.6+HW,z:0.4,yaw:0,em:"🎵",txt:"dancing to music 🎵"}
 ];
 
 // ---------- particles (steam, notes, hearts, sparks, zzz) ----------
@@ -271,7 +281,8 @@ var SND={
   ok:function(){[523,659,784,1047].forEach(function(f,i){tone(f,i*0.1,0.35,"sine",0.12);});},
   love:function(){tone(660,0,0.15,"sine",0.12);tone(880,0.12,0.3,"sine",0.12);},
   alert:function(){tone(880,0,0.15,"triangle",0.14);tone(660,0.2,0.2,"triangle",0.14);tone(880,0.4,0.15,"triangle",0.14);},
-  select:function(){tone(520,0,0.07,"sine",0.07);}
+  select:function(){tone(520,0,0.07,"sine",0.07);},
+  bell:function(){tone(1568,0,0.55,"sine",0.15);tone(1175,0.3,0.7,"sine",0.15);}
 };
 el("snd").onclick=function(){soundOn=!soundOn;el("snd").textContent=soundOn?"🔊 Sound: on":"🔇 Sound: off";userActed=true;ac();if(soundOn)SND.select();};
 
@@ -313,7 +324,7 @@ for(var i=0;i<4;i++){
 // wall light switches: tap one to turn that room's light on or off
 var sws=[],swHit=[];
 for(var swi=0;swi<4;swi++){
-  var sx0=(swi&1)?0.75:-0.75,sy0=fy(swi>>1)+1.4;
+  var sx0=(swi&1)?0.75+HW:-0.75-HW,sy0=fy(swi>>1)+1.4;
   B(0.4,0.62,0.04,0xf2eee4,sx0,sy0,-1.58);
   var rk=new THREE.Mesh(new THREE.BoxGeometry(0.17,0.36,0.06),M(0xd9d4c6,.5));rk.position.set(sx0,sy0,-1.55);scene.add(rk);
   var ledM=new THREE.MeshBasicMaterial({color:0xffc866});
@@ -397,7 +408,7 @@ for(var n=0;n<4;n++){
   pp.g.userData.c=n;scene.add(pp.g);
   var col=n&1,asl=members[n].h>=3;
   chs.push({i:n,g:pp.g,bd:pp.bd,P:pp.P,nm:nm,bb:bb,sl:sl,out:false,leaving:false,returning:false,kind:"desk",wt:0,
-    x:asl?(col?1.8:-1.8):rnd(col?1:-3,col?3:-1),y:fy(n>>1),z:asl?0.7:rnd(-0.3,1.1),
+    x:asl?(col?1.8+HW:-1.8-HW):rnd(col?1+HW:-3-HW,col?3+HW:-1-HW),y:fy(n>>1),z:asl?0.7:rnd(-0.3,1.1),
     path:[],next:rnd(1,4),act:-1,goal:-1,actT:0,pt:0,sa:-2,lie:asl,f:asl?1:0,yaw:0,ph:0,bt:0,btxt:"",mv:false});
 }
 
@@ -492,22 +503,78 @@ function dbDel(i){idb(function(db){if(!db)return;try{db.transaction("m","readwri
 function dbGet(i,cb){idb(function(db){if(!db){cb(null);return;}try{var r=db.transaction("m").objectStore("m").get(i);r.onsuccess=function(){cb(r.result||null);};r.onerror=function(){cb(null);};}catch(e){cb(null);}});}
 function startModels(){for(var i=0;i<4;i++)(function(k){dbGet(k,function(v){if(v&&v.files)installFor(k,v.files,false);else loadModel(k);});})(i);}
 
+// where somebody is: in a room (0..3), in the hall, or outside. Every trip goes room -> door -> hall (-> stairs) -> door -> room.
+// r = the target room 0..3, or -1 for "the hall, ground floor".
 function planTo(c,r,tx,tz){
-  var tf=r>>1,tc=r&1,cf=c.y>1.5?0:1,cc=c.x<0?0:1,p=[];
-  function door(f){p.push({x:0,y:fy(f),z:0.9});}
-  if(cf===tf){if(cc!==tc)door(cf);}
-  else if(cf===1){if(cc===0)door(1);p.push({x:0.35,y:0.12,z:-1.15});p.push({x:3.95,y:3.02,z:-1.15});if(tc===0)door(0);}
-  else{if(cc===0)door(0);p.push({x:3.95,y:3.02,z:-1.15});p.push({x:0.35,y:0.12,z:-1.15});if(tc===0)door(1);}
+  c.gateWait=undefined;   // a new plan cancels any wait at a door
+  var gate=c.vis&&r>=0&&chs.indexOf(c)!==r;c.vis=false;   // only a visit the person asked for rings the bell
+  var p=[],tf=r<0?1:r>>1,tc=r<0?-1:(r&1);   // floors are as everywhere: 0 = upper (y 3), 1 = ground (y 0)
+  var outside=c.z>1.75||c.y<-0.1,inHall=!outside&&Math.abs(c.x)<HX-0.05;
+  var cf=outside?1:(c.y>1.5?0:1),cc=(outside||inHall)?-1:(c.x<0?0:1),side=0;
+  if(cc>=0&&cf===tf&&cc===tc){p.push({x:tx,y:fy(tf),z:tz});c.path=p;return;}   // same room
+  if(cc>=0){   // out of my room through its door
+    var s0=cc?1:-1;side=s0;
+    p.push({x:s0*(HX+0.9),y:fy(cf),z:0.9},{x:s0*HX,y:fy(cf),z:0.9},{x:s0*(HX-0.6),y:fy(cf),z:0.9});
+  }
+  if(cf!==tf){   // the stairs: bottom on the left, top on the right
+    if(cf===1){p.push({x:-1.5,y:0,z:0.9},{x:-1.55,y:0,z:-0.72},{x:-1.55,y:0.15,z:-1.15},{x:1.55,y:2.98,z:-1.15},{x:1.4,y:3,z:-0.3},{x:1.2,y:3,z:0.9});side=1;}
+    else{p.push({x:1.2,y:3,z:0.5},{x:1.4,y:3,z:-0.3},{x:1.55,y:2.98,z:-1.15},{x:-1.55,y:0.15,z:-1.15},{x:-1.55,y:0,z:-0.72},{x:-1.2,y:0,z:0.9});side=-1;}
+  }
+  if(tc>=0){   // across the hall and in through the target room's door
+    var ts=tc?1:-1;
+    if(side!==ts)p.push({x:ts*(HX-0.6),y:fy(tf),z:0.9});
+    if(gate)p.push({x:ts*(HX-0.6),y:fy(tf),z:0.9,gate:r});
+    p.push({x:ts*HX,y:fy(tf),z:0.9},{x:ts*(HX+0.9),y:fy(tf),z:0.9});
+  }
   p.push({x:tx,y:fy(tf),z:tz});c.path=p;
 }
 function spot(r){
   var z,x;
-  if(r&1){z=rnd(-0.4,1.1);x=z<0.15?rnd(0.8,4.0):rnd(0.8,2.3);}
-  else{z=rnd(-1.0,1.1);x=z<0.15?rnd(-4.0,-0.8):rnd(-2.3,-0.8);}
+  if(r&1){z=rnd(-0.4,1.1);x=z<0.15?rnd(0.8+HW,4.0+HW):rnd(0.8+HW,2.3+HW);}
+  else{z=rnd(-1.0,1.1);x=z<0.15?rnd(-4.0-HW,-0.8-HW):rnd(-2.3-HW,-0.8-HW);}
   return {x:x,z:z};
 }
 function pickRoom(){var ok=[];for(var r=0;r<4;r++)if(lvl(members[r].h)>0.3&&ub[r]>0&&!members[r].empty&&!isAway(r))ok.push(r);return ok.length?ok[Math.floor(Math.random()*ok.length)]:0;}
 function bubble(c,t,s){c.btxt=t;c.bt=s;}
+// ---------- door bell ----------
+function bellPolicy(){try{var v=localStorage.getItem("jyot_bell");return v==="family"||v==="none"?v:"ask";}catch(e){return "ask";}}
+window.bellPolicy=bellPolicy;
+function canWander(i,rr){return rr===i||(bellPolicy()==="family"&&(!CL.on||rr===CL.me));}   // wandering cartoons never ring a bell
+var bellQ=[],bellCur=null,bellTm=null;
+window.bellPrompt=function(who,cb,key){bellQ.push({w:who,cb:cb,k:key});bellNext();};
+window.bellCancel=function(key){
+  bellQ=bellQ.filter(function(j){return j.k!==key;});
+  if(bellCur&&bellCur.k===key){var j=bellCur;bellCur=null;clearTimeout(bellTm);el("bellBox").hidden=true;bellNext();}
+};
+function bellNext(){
+  if(bellCur||!bellQ.length)return;
+  var j=bellCur=bellQ.shift();
+  el("bellWho").textContent=j.w;el("bellBox").hidden=false;SND.bell();
+  if(window.navigator&&navigator.vibrate)try{navigator.vibrate([200,100,200]);}catch(e){}
+  var end=function(ok){if(bellCur!==j)return;bellCur=null;clearTimeout(bellTm);el("bellBox").hidden=true;try{j.cb(ok);}catch(e){}bellNext();};
+  el("bellYes").onclick=function(){end(true);};
+  el("bellNo").onclick=function(){end(false);};
+  bellTm=setTimeout(function(){end(false);},25000);
+}
+function gateAsk(c,r){   // the cartoon stands at a room door and rings
+  var v=chs.indexOf(c),tok=c.gateTok=(c.gateTok||0)+1;
+  c.gateWait=r;SND.bell();bubble(c,"🔔",4);
+  var fin=function(ok){
+    if(c.gateTok!==tok||c.gateWait!==r)return;
+    c.gateWait=undefined;
+    if(ok){bubble(c,"👋",1.5);return;}
+    bubble(c,"🚫",2);var sp=spot(v);planTo(c,v,sp.x,sp.z);c.next=6;   // turn away, go back to my own room
+  };
+  var pol=bellPolicy();
+  if(CL.on){
+    if(members[r].empty||!CL.uidOf[r]){fin(true);return;}   // nobody lives there
+    if(v===CL.me&&CL.bell){CL.bell(r,fin);return;}
+    fin(pol==="family"&&r===CL.me);return;
+  }
+  if(pol==="family"){fin(true);return;}
+  if(pol==="none"){fin(false);return;}
+  window.bellPrompt(members[v].n,fin);   // demo: the owner is on this same phone
+}
 function onStairs(c){return c.y>0.2&&c.y<2.9&&Math.abs(c.z+1.15)<0.3;}
 function angLerp(a,b,t){var d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*t;}
 
@@ -515,7 +582,7 @@ function angLerp(a,b,t){var d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*t
 var az=0.3,elv=0.13,zoom=1,target=new THREE.Vector3(0,3.2,0);
 function place(){
   var asp=cv.clientWidth/Math.max(1,cv.clientHeight);
-  var r0=Math.max(12.5,14.5/asp)*zoom;
+  var r0=Math.max(12.5,19.5/asp)*zoom;
   camera.position.set(target.x+r0*Math.cos(elv)*Math.sin(az),target.y+r0*Math.sin(elv),target.z+r0*Math.cos(elv)*Math.cos(az));
   camera.lookAt(target);
 }
@@ -568,7 +635,7 @@ function onTap(x,y){
     var c=chs[sel];
     if(members[sel].h>=3||ub[sel]===0){say(members[sel].n+" is asleep. Wake them up or press “I am OK” first.");return;}
     if(onStairs(c))return;
-    var sp=spot(room);c.act=-1;c.goal=-1;SND.select();planTo(c,room,sp.x,sp.z);c.next=12;bubble(c,"👟",1.5);
+    var sp=spot(room);c.act=-1;c.goal=-1;SND.select();c.vis=true;planTo(c,room,sp.x,sp.z);c.next=12;bubble(c,"👟",1.5);
   }
 }
 function toggleBulb(r){
@@ -687,8 +754,8 @@ function awayStep(c,i,aw,dt){
     c.returning=false;c.kind=awKind(away[i].t);
     if(!c.out&&!c.leaving&&c.f<0.05&&!c.path.length){   // walk down to the ground floor, out through the front, to my spot
       c.leaving=true;
-      planTo(c,c.x<0?2:3,c.x<0?-1.2:1.2,1.0);
-      c.path.push({x:0,y:0,z:2.3},{x:0,y:-0.27,z:2.6},{x:s.x,y:-0.27,z:s.z});
+      planTo(c,-1,0,1.3);
+      c.path.push({x:0,y:0,z:2.45},{x:0,y:-0.27,z:2.6},{x:s.x,y:-0.27,z:s.z});
     }
     if(c.leaving&&!c.path.length){c.leaving=false;c.out=true;c.wt=0;}
     if(c.out&&c.kind==="walk"&&!c.path.length&&c.f<0.05){   // taking a walk around the spot
@@ -698,7 +765,7 @@ function awayStep(c,i,aw,dt){
     if(!c.returning&&(c.out||c.leaving)){
       c.returning=true;c.out=false;c.leaving=false;
       var sp=spot(i);planTo(c,i,sp.x,sp.z);
-      c.path.unshift({x:0,y:-0.27,z:2.6},{x:0,y:0,z:1.4});
+      c.path.unshift({x:0,y:-0.27,z:2.6},{x:0,y:0,z:2.4},{x:0,y:0,z:1.4});   // up the front step and in
     }
     if(c.returning&&!c.path.length&&c.f<0.05){c.returning=false;c.next=rnd(1,3);}
   }
@@ -709,7 +776,7 @@ function frame(){
     var c=chs[i],m=members[i],col=i&1;
     if(isAway(i)&&m.h>0.3)m.h=0.3;
     var h=m.h,slp=(h>=3||ub[i]===0),aw=isAway(i),busy=aw||c.out||c.leaving||c.returning;
-    var ax=col?1.8:-1.8,az0=0.7;
+    var ax=col?1.8+HW:-1.8-HW,az0=0.7;
     if(i===awMine()&&aw!==awPrev){awPrev=aw;awUi();info();}   // my time ran out, or I just went out
     if(busy)awayStep(c,i,aw,dt);
     else if(slp){
@@ -724,6 +791,7 @@ function frame(){
         c.next-=dt;
         if(c.next<=0){
           var rr=Math.random()<0.65?pickRoom():(c.x<0?0:1)+(c.y>1.5?0:2);
+          if(!canWander(i,rr))rr=i;
           if(Math.random()<0.7&&lvl(members[rr].h)>0.3&&ub[rr]>0){planTo(c,rr,ACT[rr].x,ACT[rr].z);c.goal=rr;}
           else{var sp=spot(rr);planTo(c,rr,sp.x,sp.z);c.goal=-1;}
           c.next=rnd(3,8);
@@ -732,16 +800,16 @@ function frame(){
     }
     c.f+=((c.lie?1:0)-c.f)*Math.min(1,dt*2.2);if(Math.abs((c.lie?1:0)-c.f)<0.01)c.f=c.lie?1:0;
     c.mv=false;
-    if(c.path.length&&c.f<0.05){
+    if(c.path.length&&c.f<0.05&&c.gateWait===undefined){
       var w=c.path[0],dx=w.x-c.x,dy=w.y-c.y,dz=w.z-c.z,d=Math.hypot(dx,dy,dz),stp=(h<1?2.3:h<2?1.7:1.2)*dt;
-      if(d<=stp){c.x=w.x;c.y=w.y;c.z=w.z;c.path.shift();}
+      if(d<=stp){c.x=w.x;c.y=w.y;c.z=w.z;c.path.shift();if(w.gate!==undefined)gateAsk(c,w.gate);}
       else{c.x+=dx/d*stp;c.y+=dy/d*stp;c.z+=dz/d*stp;}
       if(Math.abs(dx)+Math.abs(dz)>0.01)c.yaw=angLerp(c.yaw,Math.atan2(dx,dz),Math.min(1,dt*8));
       c.mv=true;
     }
     if(c.goal>=0&&!c.path.length&&c.act<0&&!slp){c.act=c.goal;c.goal=-1;c.actT=rnd(8,13);}
     if(c.act>=0){c.actT-=dt;if(c.actT<=0){c.act=-1;c.next=rnd(1,3);}else if(!c.mv)c.yaw=angLerp(c.yaw,ACT[c.act].yaw,Math.min(1,dt*6));}
-    var sx=col?2.6:-2.6,sy=fy(i>>1)+0.64,f=c.f;
+    var sx=col?2.6+HW:-2.6-HW,sy=fy(i>>1)+0.64,f=c.f;
     c.g.position.set(c.x+(sx-c.x)*f,c.y+(sy-c.y)*f,c.z+(0.7-c.z)*f);
     c.g.rotation.y=angLerp(c.yaw,col?-Math.PI/2:Math.PI/2,f);
     c.bd.rotation.x=-Math.PI/2*f;
@@ -779,7 +847,7 @@ function frame(){
     drawBub(c.bb,bt);
     var al=(h>=3&&ub[i]>0)||(ub[i]===0&&expired(i));if(al&&!pal[i])SND.alert();pal[i]=al;
     if(i===sel&&c.sa!==c.act){c.sa=c.act;info();}
-    if(c.lie&&ub[i]===0&&!expired(i)){c.pt+=dt;if(c.pt>1.3){c.pt=0;emit("z",(col?1:-1)*(2.6+1.4*m.sc),fy(i>>1)+1.0,0.7,0.1,0.4,0,2.0,0.3,0.6);}}
+    if(c.lie&&ub[i]===0&&!expired(i)){c.pt+=dt;if(c.pt>1.3){c.pt=0;emit("z",(col?1:-1)*(2.6+HW+1.4*m.sc),fy(i>>1)+1.0,0.7,0.1,0.4,0,2.0,0.3,0.6);}}
     c.nm.sp.material.opacity=(i===sel)?1:0.75;
     // roshni
     rl[i]+=(lvl(h)*ub[i]*(aw?0.2:1)-rl[i])*Math.min(1,dt*2.5);
@@ -796,6 +864,11 @@ function frame(){
     sws[qs].r.rotation.x+=((ub[qs]>0?-0.32:0.32)-sws[qs].r.rotation.x)*Math.min(1,dt*18);
     sws[qs].led.color.setHex(ub[qs]>0?0xffc866:0x5a7aff);
   }
+  DR.forEach(function(d){
+    var near=chs.some(function(c){return !c.out&&!c.lie&&c.g.visible&&c.gateWait===undefined&&Math.abs(c.y-d.f)<1.3&&Math.abs(c.x-d.s*HX)<1.4&&Math.abs(c.z-0.9)<1.1;});
+    d.o+=((near?1:0)-d.o)*Math.min(1,dt*6);
+    d.g.rotation.y=d.s*d.o*1.45;
+  });
   var ringI=(CM.call&&CM.call.state==="ringing")?CM.call.i:-1;   // the telephone blinks while it rings
   for(var pq=0;pq<4;pq++){phoneM[pq].color.setHex(pq===ringI&&Math.sin(T*16)>0?0xff3344:0x1a1a1a);acLed[pq].color.setHex(ub[pq]>0?0x44ff88:0x1d3a2a);}
   avTick(T);
@@ -1201,6 +1274,11 @@ function applyTheme(){
   lampG.forEach(function(s){s.visible=!d;});
 }
 function setTheme(m){themeMode=m;try{localStorage.setItem("jyot_theme",m);}catch(e){}markTheme();applyTheme();}
+function bellUi(){
+  var p=bellPolicy();[["bpAsk","ask"],["bpFam","family"],["bpNo","none"]].forEach(function(q){el(q[0]).className=(p===q[1])?"":"alt";});
+}
+[["bpAsk","ask"],["bpFam","family"],["bpNo","none"]].forEach(function(q){el(q[0]).onclick=function(){try{localStorage.setItem("jyot_bell",q[1]);}catch(e){}bellUi();};});
+bellUi();
 el("thAuto").onclick=function(){setTheme("auto");};
 el("thDay").onclick=function(){setTheme("day");};
 el("thNight").onclick=function(){setTheme("night");};
