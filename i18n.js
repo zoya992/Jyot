@@ -6,6 +6,16 @@ var LANG="en";
 (function(){
   var KEY="jyot_lang";
   var T=[
+    ["House name","घर का नाम"],
+    ["Shown above the house.","घर के ऊपर दिखता है।"],
+    ["Only the admin can change the house name.","घर का नाम सिर्फ एडमिन बदल सकता है।"],
+    ["Example: Sharma Niwas","जैसे: शर्मा निवास"],
+    ["House name saved.","घर का नाम सेव हो गया।"],
+    ["House name removed.","घर का नाम हटा दिया गया।"],
+    ["Could not save the house name.","घर का नाम सेव नहीं हो सका।"],
+    ["🔄 Flip camera","🔄 कैमरा बदलें"],
+    ["This phone has no other camera.","इस फोन में दूसरा कैमरा नहीं है।"],
+    ["Could not switch the camera.","कैमरा बदला नहीं जा सका।"],
     ["Connection check","कनेक्शन जाँच"],
     ["If messages or calls do not arrive, tap this. It shows which step is slow or blocked.","अगर मैसेज या कॉल नहीं आ रहे, तो इसे दबाइए। ये बताएगा कि कौन सा कदम धीमा या बंद है।"],
     ["🛰 Check connection","🛰 कनेक्शन जाँचें"],
