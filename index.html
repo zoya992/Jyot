@@ -64,6 +64,7 @@
       </div>
     </div>
   </div>
+  <div class="bellbox" id="bellBox" hidden><div>🔔 <b id="bellWho"></b> <span>is at your door</span></div><div class="row"><button id="bellYes">Let in</button><button id="bellNo" class="alt">Not now</button></div></div>
   <div class="toast" id="toast"></div>
 </div>
 <div class="card"><div class="hrow"><h2>Recent calls</h2><button id="clrCalls" class="alt small">Clear all</button></div><ul id="clog" class="clog"></ul></div>
@@ -100,6 +101,12 @@
    </div>
    <div class="spage" id="sp_family" hidden>
    <div class="card" id="cloudCard"><h2>Family (cloud)</h2><p id="cloudMsg">Connecting…</p><div id="cloudBody"></div></div>
+   <div class="card">
+    <h2>My room door</h2>
+    <p>When someone from the family rings your door bell, what should happen?</p>
+    <div class="row"><button id="bpAsk">Ask me</button><button id="bpFam" class="alt">Let family in</button><button id="bpNo" class="alt">Nobody</button></div>
+    <p class="hint">Ask me works while your Jyot is open. If it is closed, the visitor stays outside.</p>
+   </div>
    <div class="card">
     <h2>House name</h2>
     <p class="hint" id="hnHint"></p>
