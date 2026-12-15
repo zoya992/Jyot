@@ -1,6 +1,6 @@
 // sw.js: notifications (messages and calls), and a saved copy of the app so it opens fast on a slow network (2G) and offline.
-var CACHE="jyot-shell-3";
-var FILES=["./","index.html","style.css","script.js","cloud.js","secure.js","i18n.js","i18n-ar.js","i18n-ur.js","firebase-config.js","turn-config.js","manifest.webmanifest","icon-192.png"];
+var CACHE="jyot-shell-5";
+var FILES=["./","index.html","style.css","script.js","cloud.js","secure.js","i18n.js","firebase-config.js","turn-config.js","manifest.webmanifest","icon-192.png"];
 var LIBS=[
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js",
   "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js",
@@ -17,7 +17,7 @@ function fetchLib(u,ms){   // a real (not opaque) copy; these hosts allow it. A 
 }
 self.addEventListener("install",function(e){   // save everything once, while the network is good
   e.waitUntil(caches.open(CACHE).then(function(c){
-    var jobs=FILES.map(function(u){return c.add(u).catch(noop);});
+    var jobs=FILES.map(function(u){return fetch(u,{cache:"reload"}).then(function(r){if(r&&r.ok)return c.put(u,r);}).catch(noop);});   // "reload": never a stale copy from the browser's own cache
     LIBS.forEach(function(u){jobs.push(fetchLib(u,20000).then(function(r){if(r&&r.ok)return c.put(u,r);}).catch(noop));});
     return Promise.all(jobs);
   }).then(function(){return self.skipWaiting();}));
@@ -42,7 +42,7 @@ self.addEventListener("fetch",function(e){
     return;
   }
   // the app's own files: the network if it answers within 2.5 seconds (so updates arrive), else the saved copy
-  var net=fetch(r).then(function(res){
+  var net=fetch(r.mode==="navigate"?r.url:r,{cache:"no-cache"}).then(function(res){   // no-cache: ask the server every time, so an update is never held back by the browser cache
     if(res&&res.ok){var cp=res.clone();caches.open(CACHE).then(function(c){c.put(r,cp);}).catch(noop);}
     return res;
   });
