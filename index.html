@@ -239,6 +239,13 @@
  <div class="row intBtns" id="intBtns2" hidden><button id="intLater" class="alt">Later</button><button id="intAllow">Allow</button></div>
 </div>
 <div id="splash" aria-hidden="true"><div class="spIc">🪔</div><h1>Jyot</h1><p>The light of home, close to the heart</p></div>
+<script>
+// still on the splash after 12 seconds: the network is slow or something did not load; offer a reload
+setTimeout(function(){try{var sp=document.getElementById("splash");if(!sp||sp.style.display==="none"||sp.classList.contains("out")||document.getElementById("spWait"))return;
+ var d=document.createElement("div");d.id="spWait";d.style.cssText="margin-top:16px;color:#c8cfe0;font-size:14px";
+ d.innerHTML='Still starting. The network may be slow.<br><button style="margin-top:10px;padding:10px 18px;border-radius:10px;border:0;background:#f5b324;color:#1b1500;font-size:15px" onclick="location.reload()">Reload</button>';
+ sp.appendChild(d);}catch(e){}},12000);
+</script>
 <div class="ov" id="lockOv"><div class="askc"><h2>🔒 Jyot is locked</h2><p id="lkMsg">Enter your PIN.</p><input id="lkIn" class="cl-in" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN"><div class="row"><button id="lkGo">Unlock</button></div></div></div>
 
 <div class="ov" id="ov">
