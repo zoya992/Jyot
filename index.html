@@ -101,6 +101,11 @@
    <div class="spage" id="sp_family" hidden>
    <div class="card" id="cloudCard"><h2>Family (cloud)</h2><p id="cloudMsg">Connecting…</p><div id="cloudBody"></div></div>
    <div class="card">
+    <h2>House name</h2>
+    <p class="hint" id="hnHint"></p>
+    <div class="row"><input id="hnIn" dir="auto" class="cl-in" style="margin-top:0;flex:1;min-width:0" maxlength="24" placeholder="Example: Sharma Niwas" autocomplete="off" aria-label="House name"><button id="hnBtn" style="flex:none;padding:12px 18px">Save</button></div>
+   </div>
+   <div class="card">
     <h2>Connection check</h2>
     <p class="hint">If messages or calls do not arrive, tap this. It shows which step is slow or blocked.</p>
     <div class="row"><button id="ncBtn" class="alt">🛰 Check connection</button></div>
@@ -266,7 +271,7 @@
    <div class="row"><button id="mwFix" class="alt">How to fix</button><button id="mwTry">Try again</button></div>
   </div>
   <div class="cbtns" id="cIn"><button id="cDecl" style="background:#b3283a;color:#fff">Decline</button><button id="cAcc" style="background:#1f7a4f;color:#fff">Accept</button></div>
-  <div class="cbtns" id="cOut"><button class="alt" id="cMute">🎤 Mute</button><button class="alt" id="cCam">📷 Camera</button><button class="alt" id="cSpk">🔊 Speaker</button><button id="cEnd" style="background:#b3283a;color:#fff">End</button></div>
+  <div class="cbtns" id="cOut"><button class="alt" id="cMute">🎤 Mute</button><button class="alt" id="cCam">📷 Camera</button><button class="alt" id="cFlip">🔄 Flip camera</button><button class="alt" id="cSpk">🔊 Speaker</button><button id="cEnd" style="background:#b3283a;color:#fff">End</button></div>
  </section>
  <div id="ask" hidden><div class="askc"><h2 id="askT"></h2><p id="askP"></p><div class="row"><button id="askMsg" class="alt">Send a message</button><button id="askGo">Call anyway</button></div><button id="askNo" class="alt" style="margin-top:8px;width:100%">Cancel</button></div></div>
 </div>
