@@ -974,7 +974,7 @@ CL.call=function(i,video){
   if(CM.call)return;
   var to=CL.uidOf[i];
   if(!to||!peers[i]){say(members[i].n+" has not joined yet.");return;}
-  var c=CM.call=newCall(i,video,false,null);
+  var c=CM.call=newCall(i,video,false,null);if(typeof tvOffAll==="function")tvOffAll();   // no TV during a call
   ovShow("call");el("cmTime").textContent="";el("micb").style.width="0";resetRemote();callUI(c);
   getMedia(video,function(s){
     if(CM.call!==c){if(s)s.getTracks().forEach(function(t){t.stop();});return;}
@@ -996,7 +996,7 @@ CL.call=function(i,video){
 };
 function ringIn(id,x){
   if(CM.call){famRef().collection("calls").doc(id).update({state:"busy"}).catch(function(){});return;}
-  var c=CM.call=newCall(parseInt(x.from,10),x.video,true,id);
+  var c=CM.call=newCall(parseInt(x.from,10),x.video,true,id);if(typeof tvOffAll==="function")tvOffAll();
   c.offer=x.offer;
   ovShow("call");el("cmTime").textContent="";el("micb").style.width="0";resetRemote();callUI(c);ringStart();
   NT.show(members[c.i].n,x.video?"📞 Incoming video call":"📞 Incoming voice call","call",true);
