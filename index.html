@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Jyot">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261216c">
 </head>
 <body>
 <div id="warnBar" hidden role="alert"></div>
@@ -291,8 +291,8 @@ setTimeout(function(){try{var sp=document.getElementById("splash");if(!sp||sp.st
  <div id="ask" hidden><div class="askc"><h2 id="askT"></h2><p id="askP"></p><div class="row"><button id="askMsg" class="alt">Send a message</button><button id="askGo">Call anyway</button></div><button id="askNo" class="alt" style="margin-top:8px;width:100%">Cancel</button></div></div>
 </div>
 
-<script src="firebase-config.js"></script>
-<script src="turn-config.js"></script>
+<script src="firebase-config.js?v=20261216c"></script>
+<script src="turn-config.js?v=20261216c"></script>
 <script>
 // Firebase scripts (only for the cloud features). They need internet and a web address (http/https).
 if(location.protocol!=="file:"){["app","auth","firestore"].forEach(function(n){document.write('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-'+n+'-compat.js"><\/script>');});}
@@ -305,9 +305,9 @@ document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r12
 // optional: GLTFLoader, needed only for real human models (.glb)
 if(window.THREE){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');}
 </script>
-<script src="i18n.js"></script>
-<script src="secure.js"></script>
-<script src="script.js"></script>
-<script src="cloud.js"></script>
+<script src="i18n.js?v=20261216c"></script>
+<script src="secure.js?v=20261216c"></script>
+<script src="script.js?v=20261216c"></script>
+<script src="cloud.js?v=20261216c"></script>
 </body>
 </html>
