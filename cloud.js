@@ -472,6 +472,7 @@ function enter(){
       else if(!hn&&CL.house){CL.house="";if(window.setHouseName)setHouseName("");}
     },function(){}));
     unsubs.push(famRef().collection("calls").where("uids","array-contains",uid).onSnapshot(onCalls,function(){}));
+    unsubs.push(famRef().collection("bells").where("uids","array-contains",uid).onSnapshot(onBells,function(){}));
     unsubs.push(famRef().collection("joins").onSnapshot(onJoins,function(){}));
     unsubs.push(famRef().collection("recover").onSnapshot(onRecovers,function(){}));
   });
@@ -706,6 +707,7 @@ function doDelete(){
     calls.forEach(function(c){q=q.then(function(){return delQuery(c.collection("cands"));});});
     return q.then(function(){return delRefs(calls);});
   });
+  p=p.then(function(){return F.collection("bells").where("uids","array-contains",uid).get();}).then(function(qs){var b=[];qs.forEach(function(d){b.push(d.ref);});return delRefs(b);});
   p=p.then(function(){return delQuery(F.collection("recover").doc(uid).collection("rel"));});
   p=p.then(function(){return delRefs([F.collection("recover").doc(uid),F.collection("joins").doc(uid)]);});
   p=p.then(function(){return delRefs([F.collection("members").doc(String(me)),F.collection("uidx").doc(uid)]);});
@@ -1037,6 +1039,34 @@ CL.endCall=function(c,res){
     if(!c.incoming)setTimeout(function(){delQuery(ref.collection("cands")).then(function(){return ref.delete();}).catch(function(){});},8000);
   }
 };
+// ---- door bell: a visitor rings, the owner lets them in or not (the owner's phone answers by their setting)
+var bellSeen={};
+CL.bell=function(r,cb){
+  var to=CL.uidOf[r],done=false,unsub=null,tm=null,ref=null;
+  function fin(ok){if(done)return;done=true;if(unsub)unsub();clearTimeout(tm);if(ref)ref.delete().catch(function(){});cb(ok);}
+  if(!to){cb(true);return;}
+  ref=famRef().collection("bells").doc();
+  ref.set({from:String(fam.me),to:String(r),uids:[uid,to],fromUid:uid,state:"ringing",ts:Date.now()}).then(function(){
+    if(done){ref.delete().catch(function(){});return;}
+    unsub=ref.onSnapshot(function(d){var x=d.data();if(!x)return;if(x.state==="allow")fin(true);else if(x.state==="deny")fin(false);},function(){fin(false);});
+    tm=setTimeout(function(){fin(false);},25000);
+  }).catch(function(){fin(false);});
+};
+function onBells(qs){
+  qs.docChanges().forEach(function(ch){
+    var x=ch.doc.data(),id=ch.doc.id;
+    if(ch.type==="removed"){if(window.bellCancel)bellCancel(id);return;}
+    if(!x)return;
+    if(ch.type!=="added")return;
+    if(x.fromUid===uid){if(Date.now()-x.ts>60000)ch.doc.ref.delete().catch(function(){});return;}
+    if(x.to!==String(fam.me)||x.state!=="ringing"||Date.now()-x.ts>30000||bellSeen[id])return;
+    bellSeen[id]=1;
+    var ref=ch.doc.ref,pol=window.bellPolicy?bellPolicy():"ask",who=members[+x.from]?members[+x.from].n:"Someone";
+    var ans=function(ok){ref.update({state:ok?"allow":"deny"}).catch(function(){});};
+    if(pol==="family")ans(true);else if(pol==="none")ans(false);
+    else if(window.bellPrompt)bellPrompt(who,ans,id);else ans(false);
+  });
+}
 function onCalls(qs){
   qs.docChanges().forEach(function(ch){
     var x=ch.doc.data(),id=ch.doc.id;
