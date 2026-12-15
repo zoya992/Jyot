@@ -211,9 +211,16 @@ var lampG=[];
 B(1.5,0.9,0.6,0x8a7a66,-1.6-HW,3.45,-1.3);                       // kitchen counter (Mom)
 B(0.5,0.03,0.4,0x222222,-1.6-HW,3.91,-1.3);
 var pot=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.2,14),M(0x9aa0a8,.4));pot.position.set(-1.6-HW,4.02,-1.3);scene.add(pot);
-B(0.06,0.75,1.15,0x111111,0.2+HW,4.35,-0.4);                      // TV on the wall (Dad)
-var tvM=new THREE.MeshBasicMaterial({color:0x151a2a});
-var tv=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.62,1.0),tvM);tv.position.set(0.24+HW,4.35,-0.4);scene.add(tv);
+// a TV on the inner wall of every room; the person can play a video of their own on it
+var TVS=[],tvHit=[];
+[0,1,2,3].forEach(function(r){
+  var s=(r&1)?1:-1,f=fy(r>>1);
+  B(0.06,0.75,1.15,0x111111,s*(0.2+HW),f+1.35,-0.4);
+  var m=new THREE.MeshBasicMaterial({color:0x151a2a});
+  var mesh=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.62,1.0),m);mesh.position.set(s*(0.24+HW),f+1.35,-0.4);mesh.userData.tv=r;scene.add(mesh);tvHit.push(mesh);
+  TVS[r]={m:m,mesh:mesh,vid:null,tex:null,url:null,on:false};
+});
+var tvM=TVS[1].m;   // Dad's TV also glows while he is "watching TV"
 // what each room is used for: where to stand, which way to face
 var ACT=[
  {x:-1.6-HW,z:-0.7,yaw:Math.PI,em:"🍳",txt:"cooking dinner 🍳"},
@@ -536,6 +543,50 @@ function spot(r){
 }
 function pickRoom(){var ok=[];for(var r=0;r<4;r++)if(lvl(members[r].h)>0.3&&ub[r]>0&&!members[r].empty&&!isAway(r))ok.push(r);return ok.length?ok[Math.floor(Math.random()*ok.length)]:0;}
 function bubble(c,t,s){c.btxt=t;c.bt=s;}
+// ---------- TV: the person plays a video of their own (stays on this phone) ----------
+var tvCur=-1;
+function tvStop(r){
+  var t=TVS[r];
+  if(t.vid){try{t.vid.pause();t.vid.removeAttribute("src");t.vid.load();}catch(e){}}
+  if(t.url){try{URL.revokeObjectURL(t.url);}catch(e){}}
+  if(t.tex){try{t.tex.dispose();}catch(e){}}
+  t.m.map=null;t.m.needsUpdate=true;t.m.color.setHex(0x151a2a);t.vid=null;t.tex=null;t.url=null;t.on=false;
+}
+function tvOffAll(){TVS.forEach(function(t,r){if(t.vid)tvStop(r);});el("tvBox").hidden=true;}
+function tvPlay(r,file){
+  var t=TVS[r];tvStop(r);
+  var v=document.createElement("video");v.setAttribute("playsinline","");v.playsInline=true;v.loop=true;v.preload="auto";
+  t.url=URL.createObjectURL(file);v.src=t.url;t.vid=v;
+  t.tex=new THREE.VideoTexture(v);t.tex.minFilter=THREE.LinearFilter;t.tex.magFilter=THREE.LinearFilter;
+  t.m.map=t.tex;t.m.color.setHex(0xffffff);t.m.needsUpdate=true;t.on=true;
+  var bad=function(){if(TVS[r].vid!==v)return;say("The video could not be played. Try another file.");tvStop(r);tvUi();};
+  v.onerror=bad;
+  var p=v.play();if(p&&p.catch)p.catch(bad);
+}
+function tvUi(){
+  if(tvCur<0)return;
+  var t=TVS[tvCur],call=!!CM.call;
+  el("tvWho").textContent=members[tvCur].n;
+  el("tvPlay").hidden=!t.vid;el("tvOff").hidden=!t.vid;
+  el("tvPlay").textContent=(t.vid&&t.vid.paused)?"▶ Play":"⏸ Pause";
+  el("tvHint").textContent=call?"TV is off while you are on a call.":t.vid?"Playing on your TV. It plays only on your phone.":"Choose a video from your phone to watch it here. It plays only on your phone.";
+}
+function tvOpen(r){
+  if(CL.on&&r!==CL.me){say("You can only use your own TV.");return;}
+  tvCur=r;tvUi();el("tvBox").hidden=false;
+}
+el("tvPick").onclick=function(){if(CM.call){tvUi();return;}el("tvFile").click();};
+el("tvFile").onchange=function(){
+  var f=this.files&&this.files[0];this.value="";
+  if(!f||tvCur<0)return;
+  if(CM.call){tvUi();return;}
+  if(!/^video\//.test(f.type)&&!/\.(mp4|webm|mkv|mov|3gp|m4v)$/i.test(f.name)){say("Please choose a video file.");return;}
+  tvPlay(tvCur,f);tvUi();
+};
+el("tvPlay").onclick=function(){var t=TVS[tvCur];if(!t||!t.vid)return;if(t.vid.paused){var p=t.vid.play();if(p&&p.catch)p.catch(function(){});}else t.vid.pause();setTimeout(tvUi,50);};
+el("tvOff").onclick=function(){if(tvCur>=0)tvStop(tvCur);tvUi();};
+el("tvClose").onclick=function(){el("tvBox").hidden=true;};
+
 // ---------- door bell ----------
 function bellPolicy(){try{var v=localStorage.getItem("jyot_bell");return v==="family"||v==="none"?v:"ask";}catch(e){return "ask";}}
 window.bellPolicy=bellPolicy;
@@ -622,10 +673,11 @@ function onTap(x,y){
   var rc=cv.getBoundingClientRect();
   mv.set((x-rc.left)/rc.width*2-1,-((y-rc.top)/rc.height)*2+1);
   ray.camera=camera;ray.setFromCamera(mv,camera);
-  var targets=chs.map(function(c){return c.g;}).concat(bulbs,boxes,swHit);
+  var targets=chs.map(function(c){return c.g;}).concat(bulbs,boxes,swHit,tvHit);
   var hits=ray.intersectObjects(targets,true),room=-1,i;
   for(i=0;i<hits.length;i++){
     var o=hits[i].object,ci=owner(o);
+    if(o.userData.tv!==undefined){tvOpen(o.userData.tv);return;}
     if(o.userData.bulb!==undefined){toggleBulb(o.userData.bulb);return;}
     if(o.userData.sw!==undefined){toggleBulb(o.userData.sw);return;}
     if(ci>=0){sel=ci;picked=true;SND.select();el("hrs").value=Math.min(4,members[sel].h);info();return;}
@@ -772,6 +824,7 @@ function awayStep(c,i,aw,dt){
 }
 function frame(){
   var dt=Math.min(0.05,clock.getDelta()),T=clock.elapsedTime;
+  if(CM.call&&TVS.some(function(t){return t.vid;}))tvOffAll();   // a call switches every TV off
   for(var i=0;i<4;i++){
     var c=chs[i],m=members[i],col=i&1;
     if(isAway(i)&&m.h>0.3)m.h=0.3;
@@ -873,7 +926,7 @@ function frame(){
   for(var pq=0;pq<4;pq++){phoneM[pq].color.setHex(pq===ringI&&Math.sin(T*16)>0?0xff3344:0x1a1a1a);acLed[pq].color.setHex(ub[pq]>0?0x44ff88:0x1d3a2a);}
   avTick(T);
   var any=function(r){return chs.some(function(c){return c.act===r&&!c.mv;});};
-  if(any(1))tvM.color.setHSL((T*0.3)%1,0.6,0.35);else tvM.color.setHex(0x151a2a);
+  if(!TVS[1].on){if(any(1))tvM.color.setHSL((T*0.3)%1,0.6,0.35);else tvM.color.setHex(0x151a2a);}
   if(any(2))lap.material.color.setHex(Math.sin(T*9)>0?0x9ad1ff:0x7fbfee);else lap.material.color.setHex(0x2a3550);
   if(any(3)){beatT-=dt;if(beatT<=0){beatT=0.5;tone(110,0,0.14,"sine",0.06,60);}}
   updP(dt);
@@ -1113,6 +1166,7 @@ function connect(c){
 }
 function startCall(i,video,incoming){
   if(CM.call)return;
+  tvOffAll();   // no TV during a call
   var c=CM.call={i:i,video:video,incoming:!!incoming,state:"ringing",stream:null,t0:0,tm:null,to:null,an:null};
   ovShow("call");el("cmTime").textContent="";el("micb").style.width="0";callUI(c);
   if(incoming){ringStart();return;}
@@ -1635,44 +1689,4 @@ function introSet(k){
 function introShow(k){introSet(k||0);el("intro").classList.add("on");}
 function introEnd(){
   el("intro").classList.remove("on");
-  try{localStorage.setItem(INTRO_KEY,"1");localStorage.setItem(SETUP_KEY,"1");}catch(e){}
-  csUi();
-}
-el("intNext").onclick=function(){introSet(Math.min(4,introAt+1));};
-el("intSkip").onclick=function(){introSet(4);};
-el("intLater").onclick=introEnd;
-el("intAllow").onclick=function(){
-  userActed=true;var b=this;b.disabled=true;
-  var once=false;
-  function afterNt(){
-    if(once)return;once=true;
-    PERM.askMic(function(r){
-      var box=el("sRes");box.textContent="";
-      var l1=document.createElement("p"),l2=document.createElement("p");
-      l1.textContent=r==="granted"?"🎤 Microphone: allowed ✓":r==="nomic"?"🎤 Microphone: not found on this phone":"🎤 Microphone: not allowed ✗";
-      l2.textContent=(NT.perm()==="granted")?"🔔 Notifications: on ✓":"🔔 Notifications: not allowed";
-      box.appendChild(l1);box.appendChild(l2);
-      if(r!=="granted"){fillHelp(el("sHelp"));el("sHelp").hidden=false;}
-      b.disabled=false;b.textContent="Done";b.onclick=introEnd;el("intLater").hidden=true;
-    });
-  }
-  NT.ask(afterNt);   // the notification question first (it needs a tap), then the microphone
-};
-el("aboutIntro").onclick=function(){introShow(0);};
-(function(){
-  var seen=false;try{seen=localStorage.getItem(INTRO_KEY)==="1";}catch(e){}
-  var sp=el("splash");
-  setTimeout(function(){
-    if(sp&&sp.classList){sp.classList.add("out");}
-    setTimeout(function(){if(sp&&sp.style)sp.style.display="none";},600);
-    if(!seen){introShow(0);return;}
-    var done=false;try{done=localStorage.getItem(SETUP_KEY)==="1";}catch(e){}
-    if(!done)PERM.mic(function(st){
-      if(st==="granted"){try{localStorage.setItem(SETUP_KEY,"1");}catch(e){}return;}
-      introShow(4);
-      if(st==="denied"){fillHelp(el("sHelp"));el("sHelp").hidden=false;}
-    });
-  },2000);
-})();
-
-loadAway();resize();info();csUi();frame();
+  try{localStorage.setItem(IN
