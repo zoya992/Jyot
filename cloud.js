@@ -467,6 +467,9 @@ function enter(){
     unsubs.push(famRef().onSnapshot(function(d){
       if(!d.exists)return;var a=parseInt(d.data().admin,10);
       if(a!==admin){admin=a;CL.adm=a;if(fam){renderFam();updMem();}}
+      var hn=d.data().hn;
+      if(hn&&hn.iv&&hn.ct&&FKkey){SEC.open(FKkey,hn,"hn/"+fam.id).then(function(o){CL.house=String((o&&o.n)||"").slice(0,24);if(window.setHouseName)setHouseName(CL.house);}).catch(function(){});}
+      else if(!hn&&CL.house){CL.house="";if(window.setHouseName)setHouseName("");}
     },function(){}));
     unsubs.push(famRef().collection("calls").where("uids","array-contains",uid).onSnapshot(onCalls,function(){}));
     unsubs.push(famRef().collection("joins").onSnapshot(onJoins,function(){}));
@@ -530,7 +533,9 @@ function rotateFK(skip){
     if(members[j].empty||j===skip)return;
     ps.push(wrapFor(j,nf).then(function(box){return famRef().collection("members").doc(String(j)).update({fk:box,upd:Date.now()});}));
   })(j);
-  return Promise.all(ps).then(function(){V.fk=nf;return SEC.fkKey(nf);}).then(function(k){FKkey=k;return SEC.vaultPut(fam.id,V);}).then(function(){push();});
+  return Promise.all(ps).then(function(){V.fk=nf;return SEC.fkKey(nf);}).then(function(k){FKkey=k;return SEC.vaultPut(fam.id,V);}).then(function(){push();
+    if(CL.house&&admin===fam.me)return sealHouse(CL.house).then(function(b){return famRef().update({hn:{iv:b.iv,ct:b.ct}});}).catch(function(){});   // the new key must also lock the house name
+  });
 }
 function applyMembers(rs){
   var seen=[0,0,0,0],me=fam.me,i,wasFirst=firstMem;
@@ -736,6 +741,14 @@ CL.markSeen=function(j){   // tell the other person (encrypted) up to which mess
   }).catch(function(){sentSeen[j]=0;});
 };
 CL.updMem=function(){updMem();};
+CL.house="";
+function sealHouse(name){return SEC.seal(FKkey,{n:name},"hn/"+fam.id);}
+CL.setHouse=function(name,cb){   // only the admin may do this (the rules say so too); the name is encrypted with the family key
+  name=String(name||"").slice(0,24);
+  if(!fam||admin!==fam.me||!FKkey){cb(false);return;}
+  sealHouse(name).then(function(b){return famRef().update({hn:{iv:b.iv,ct:b.ct}});})
+    .then(function(){CL.house=name;if(window.setHouseName)setHouseName(name);cb(true);}).catch(function(){cb(false);});
+};
 // Connection check: tells the user which step is slow or blocked (internet, login, family data). line(label, detail, state) draws a row.
 CL.netCheck=function(line,done){
   function T(mk,ms){return new Promise(function(res){
