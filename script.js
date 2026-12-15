@@ -1,13 +1,18 @@
 // if something stops the app from starting, say what on the splash screen instead of leaving the lamp there forever
+window.__errs=[];
 window.addEventListener("error",function(e){try{
-  var sp=document.getElementById("splash");if(!sp||sp.style.display==="none"||(sp.classList&&sp.classList.contains("out")))return;
   var t=e.target,what;
-  if(t&&t!==window&&t.tagName==="SCRIPT")what="Could not load: "+String(t.src||"").split("/").pop();
-  else if(t&&t!==window)return;
-  else what=(e.message||"error")+"\n"+String(e.filename||"").split("/").pop()+":"+(e.lineno||"");
+  if(t&&t!==window){   // a file that did not load: only our own files and our libraries matter (Google's api.js and the like are optional)
+    if(t.tagName!=="SCRIPT")return;
+    var u=String(t.src||"");
+    if(!(u.indexOf(location.host)>=0||/cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|gstatic\.com\/firebasejs/.test(u)))return;
+    what="Could not load: "+u.split("/").pop();
+  }else what=(e.message||"error")+" ("+String(e.filename||"").split("/").pop()+":"+(e.lineno||"")+")";
+  window.__errs.push(what);
+  var sp=document.getElementById("splash");if(!sp||sp.style.display==="none"||(sp.classList&&sp.classList.contains("out")))return;
   var m=document.getElementById("spErr");
   if(!m){m=document.createElement("pre");m.id="spErr";m.style.cssText="max-width:92vw;white-space:pre-wrap;word-break:break-word;color:#ffb4a8;font-size:12px;margin-top:14px;text-align:left";sp.appendChild(m);}
-  m.textContent="Jyot could not start.\n"+what+"\nUpload ALL the files again, then reload.";
+  m.textContent="Jyot could not start.\n"+window.__errs.slice(0,4).join("\n")+"\nUpload ALL the files again, then reload.";
 }catch(x){}},true);
 if(!window.TX){window.TX=function(x){return x;};window.TR=function(x){return x;};}
 if(typeof LANG==='undefined'){window.LANG='en';}
@@ -1668,11 +1673,4 @@ el("mwTry").onclick=function(){
   PERM.askMic(function(r){
     if(CM.call!==c)return;
     if(r==="granted"){
-      if(c.cloud){var i=c.i,v=c.video;say("The microphone is on now. Calling again.");endCall("ok");setTimeout(function(){callNow(i,v);},900);}
-      else getMedia(c.video,function(s){if(CM.call===c)attachStream(c,s);});
-    }else{fillHelp(el("cHelp"));el("cHelp").hidden=false;}
-  });
-};
-document.addEventListener("visibilitychange",function(){if(!document.hidden)csUi();});
-
-// ---------- language change, splash, first-run 
+      if(c.cloud){var i=c.i,v=c.video;say("The microphone is on now. Calling again.");endCall("ok");
