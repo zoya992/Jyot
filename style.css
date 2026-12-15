@@ -181,3 +181,9 @@ body.day{--bg:#f4ead6;--card:#fffaf0;--text:#2b2113;--sub:#6e6455;--btn:#f0a30a;
 .ncl.bad::before{content:"✗ ";color:#ff8a80}
 .ncl.last{margin-top:6px;font-weight:700;opacity:1}
 .ncl.last::before{content:""}
+
+.bellbox{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:120;background:#2a2118;color:#f3e9d2;border:1px solid #c9a24a;border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.55);display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:92vw}
+.bellbox[hidden]{display:none}
+.bellbox .row{margin:0}
+@media (prefers-reduced-motion:no-preference){.bellbox:not([hidden]){animation:bellin .25s ease-out}}
+@keyframes bellin{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
