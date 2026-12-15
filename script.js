@@ -204,9 +204,6 @@ var pot=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.2,14),M(0x9aa0a8,.
 B(0.06,0.75,1.15,0x111111,0.2,4.35,-0.4);                      // TV on the wall (Dad)
 var tvM=new THREE.MeshBasicMaterial({color:0x151a2a});
 var tv=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.62,1.0),tvM);tv.position.set(0.24,4.35,-0.4);scene.add(tv);
-B(0.4,0.9,0.4,0x222733,0.55,0.45,-0.3);                        // speaker (Brother)
-var spkM=new THREE.MeshBasicMaterial({color:0x444c66});
-var spk=new THREE.Mesh(new THREE.CylinderGeometry(0.14,0.14,0.04,16),spkM);spk.rotation.z=Math.PI/2;spk.position.set(0.77,0.3,-0.3);scene.add(spk);
 // what each room is used for: where to stand, which way to face
 var ACT=[
  {x:-1.6,z:-0.7,yaw:Math.PI,em:"🍳",txt:"cooking dinner 🍳"},
@@ -805,7 +802,7 @@ function frame(){
   var any=function(r){return chs.some(function(c){return c.act===r&&!c.mv;});};
   if(any(1))tvM.color.setHSL((T*0.3)%1,0.6,0.35);else tvM.color.setHex(0x151a2a);
   if(any(2))lap.material.color.setHex(Math.sin(T*9)>0?0x9ad1ff:0x7fbfee);else lap.material.color.setHex(0x2a3550);
-  if(any(3)){spkM.color.setHex(Math.sin(T*6)>0?0x8a96c4:0x444c66);beatT-=dt;if(beatT<=0){beatT=0.5;tone(110,0,0.14,"sine",0.06,60);}}else spkM.color.setHex(0x444c66);
+  if(any(3)){beatT-=dt;if(beatT<=0){beatT=0.5;tone(110,0,0.14,"sine",0.06,60);}}
   updP(dt);
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
@@ -890,7 +887,49 @@ function badges(){
   pickBar();
   if(window.CL&&CL.updMem)try{CL.updMem();}catch(e){}
 }
-function badgeTick(){var s=[0,1,2,3].map(badgeStr).join("|");if(s!==badgeSig){badgeSig=s;badges();}}
+function badgeTick(){hnShow();var s=[0,1,2,3].map(badgeStr).join("|");if(s!==badgeSig){badgeSig=s;badges();}}
+// ---------- house name, shown above the house ----------
+var HN={demo:"",cloud:"",shown:null,sp:null,c:null};
+try{HN.demo=(localStorage.getItem("jyot_house")||"").slice(0,24);}catch(e){}
+(function(){
+  var c=document.createElement("canvas");c.width=512;c.height=96;
+  var tex=new THREE.CanvasTexture(c);
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+  sp.scale.set(7.2,1.35,1);sp.position.set(0,9.1,0);sp.visible=false;scene.add(sp);
+  HN.sp=sp;HN.c=c;
+})();
+function hnText(){return (CL.on?HN.cloud:HN.demo)||"";}
+function hnShow(){
+  var t=hnText();if(t===HN.shown)return;HN.shown=t;
+  if(!HN.sp)return;
+  HN.sp.visible=!!t;
+  if(!t)return;
+  var g=HN.c.getContext("2d"),s=54;
+  g.clearRect(0,0,512,96);
+  g.font="bold "+s+"px system-ui,sans-serif";
+  while(g.measureText(t).width>480&&s>22){s-=4;g.font="bold "+s+"px system-ui,sans-serif";}
+  g.textAlign="center";g.textBaseline="middle";
+  g.shadowColor="rgba(0,0,0,0.75)";g.shadowBlur=10;g.lineWidth=6;g.strokeStyle="rgba(20,14,0,0.85)";
+  g.strokeText(t,256,50);g.shadowBlur=0;g.fillStyle="#f3d27a";g.fillText(t,256,50);
+  HN.sp.material.map.needsUpdate=true;
+}
+window.setHouseName=function(t){HN.cloud=String(t||"").slice(0,24);hnShow();hnUi();};   // cloud.js calls this when the family's house name arrives
+function hnCan(){return !CL.on||CL.adm===CL.me;}
+function hnUi(){
+  var inp=el("hnIn"),b=el("hnBtn"),h=el("hnHint");if(!inp)return;
+  var can=hnCan();
+  inp.disabled=!can;b.disabled=!can;
+  h.textContent=can?"Shown above the house.":"Only the admin can change the house name.";
+  if(document.activeElement!==inp)inp.value=hnText();
+}
+el("hnBtn").onclick=function(){
+  var t=el("hnIn").value.replace(/\s+/g," ").trim().slice(0,24);
+  if(!hnCan()){say("Only the admin can change the house name.");return;}
+  if(!CL.on){HN.demo=t;try{localStorage.setItem("jyot_house",t);}catch(e){}hnShow();hnUi();say(t?"House name saved.":"House name removed.");return;}
+  if(!CL.setHouse){say("Could not save the house name.");return;}
+  CL.setHouse(t,function(ok){say(ok?(t?"House name saved.":"House name removed."):"Could not save the house name.");});
+};
+hnShow();hnUi();
 function rrOn(){try{return localStorage.getItem("jyot_rr")!=="0";}catch(e){return true;}}
 function rrUi(){var b=el("rrBtn");if(b)b.textContent=rrOn()?"✓✓ Read receipts: on":"✓✓ Read receipts: off";}
 el("rrBtn").onclick=function(){try{localStorage.setItem("jyot_rr",rrOn()?"0":"1");}catch(e){}rrUi();};
@@ -942,18 +981,21 @@ function callUI(c){
   el("cmState").textContent=c.state==="ringing"?(c.incoming?"Incoming "+(c.video?"video":"voice")+" call":"Calling…"):(c.video?"Video call":"Voice call");
   el("cIn").hidden=!(c.state==="ringing"&&c.incoming);
   el("cOut").hidden=(c.state==="ringing"&&c.incoming);
-  el("lv").style.display=(c.video&&c.stream&&c.stream.getVideoTracks().length)?"block":"none";
+  var hv=!!(c.video&&c.stream&&c.stream.getVideoTracks().length);
+  el("lv").style.display=hv?"block":"none";
+  el("cFlip").style.display=hv?"":"none";
 }
 function lowPref(){try{return localStorage.getItem("jyot_lowdata")==="1";}catch(e){return false;}}
 function lowData(){   // the person turned it on, or the phone says the network is 2G
   var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
   return lowPref()||!!(c&&/(^|-)2g$/.test(c.effectiveType||""));
 }
+var camFace="user";   // "user" = front camera, "environment" = back camera
 function mediaConstraints(video){
   var a={echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1};
   if(!video)return {audio:a,video:false};
   var low=lowData();   // small video, so a weak network can carry it
-  return {audio:a,video:{facingMode:"user",width:{ideal:low?160:480},height:{ideal:low?120:360},frameRate:{ideal:low?8:20,max:low?10:24}}};
+  return {audio:a,video:{facingMode:camFace,width:{ideal:low?160:480},height:{ideal:low?120:360},frameRate:{ideal:low?8:20,max:low?10:24}}};
 }
 function getMedia(video,cb){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){cb(null);return;}
@@ -1013,6 +1055,7 @@ function startCall(i,video,incoming){
   });
 }
 function endCall(res){
+  camFace="user";
   var c=CM.call;if(!c)return;
   if(c.cloud&&CL.endCall)CL.endCall(c,res);
   ringStop();clearTimeout(c.to);clearInterval(c.tm);
@@ -1063,6 +1106,31 @@ el("cDecl").onclick=function(){var c=CM.call;if(c&&c.cloud){CL.decline(c);return
 el("cEnd").onclick=function(){endCall("ok");};
 el("cMute").onclick=function(){var c=CM.call,t=c&&c.stream&&c.stream.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;this.textContent=t.enabled?"🎤 Mute":"🔇 Unmute";};
 el("cCam").onclick=function(){var c=CM.call,t=c&&c.stream&&c.stream.getVideoTracks()[0];if(!t){say("This is a voice call, so the camera is off.");return;}t.enabled=!t.enabled;el("lv").style.opacity=t.enabled?1:0.15;this.textContent=t.enabled?"📷 Camera":"🚫 Camera off";};
+el("cFlip").onclick=function(){   // switch between the front and the back camera, without ending the call
+  var c=CM.call,old=c&&c.stream&&c.stream.getVideoTracks()[0],b=this;
+  if(!old||!navigator.mediaDevices)return;
+  var was=camFace,want=(was==="user")?"environment":"user",wasOn=old.enabled;
+  b.disabled=true;
+  function vc(face,exact){var v=mediaConstraints(true).video;v.facingMode=exact?{exact:face}:face;return {audio:false,video:v};}
+  function swap(nt){
+    nt.enabled=wasOn;
+    try{c.stream.removeTrack(old);}catch(e){}
+    c.stream.addTrack(nt);
+    el("lv").srcObject=c.stream;
+    var snd=c.pc&&c.pc.getSenders?c.pc.getSenders().filter(function(x){return x.track&&x.track.kind==="video";})[0]:null;
+    if(snd&&snd.replaceTrack)snd.replaceTrack(nt).catch(function(){});
+    old=nt;
+  }
+  old.stop();   // some phones cannot open two cameras at once
+  navigator.mediaDevices.getUserMedia(vc(want,true)).then(function(s){
+    camFace=want;swap(s.getVideoTracks()[0]);b.disabled=false;
+  }).catch(function(){
+    // no other camera (or it is busy): go back to the one that worked
+    navigator.mediaDevices.getUserMedia(vc(was,false)).then(function(s){
+      swap(s.getVideoTracks()[0]);say("This phone has no other camera.");
+    }).catch(function(){say("Could not switch the camera.");}).then(function(){b.disabled=false;});
+  });
+};
 el("cSpk").onclick=function(){spkOn=!spkOn;this.textContent=spkOn?"🔊 Speaker":"🔈 Earpiece";};
 el("askGo").onclick=function(){var p=CM.pend;CM.pend=null;el("ask").hidden=true;if(p)callNow(p.i,p.video);else ovHide();};
 el("askMsg").onclick=function(){var p=CM.pend;CM.pend=null;if(p)openChat(p.i);else ovHide();};
@@ -1084,6 +1152,7 @@ function setShow(p){
 }
 SETK.forEach(function(k){el("mr_"+k).onclick=function(){setShow(k);};});
 function menuUi(){   // the short status text and red dots on the settings menu
+  try{hnUi();}catch(e){}
   try{
     function v(id,t){var e=el("mv_"+id);if(e)e.textContent=t;}
     function dot(id,on){var e=el("md_"+id);if(e)e.hidden=!on;}
