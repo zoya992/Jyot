@@ -1,3 +1,14 @@
+// if something stops the app from starting, say what on the splash screen instead of leaving the lamp there forever
+window.addEventListener("error",function(e){try{
+  var sp=document.getElementById("splash");if(!sp||sp.style.display==="none"||(sp.classList&&sp.classList.contains("out")))return;
+  var t=e.target,what;
+  if(t&&t!==window&&t.tagName==="SCRIPT")what="Could not load: "+String(t.src||"").split("/").pop();
+  else if(t&&t!==window)return;
+  else what=(e.message||"error")+"\n"+String(e.filename||"").split("/").pop()+":"+(e.lineno||"");
+  var m=document.getElementById("spErr");
+  if(!m){m=document.createElement("pre");m.id="spErr";m.style.cssText="max-width:92vw;white-space:pre-wrap;word-break:break-word;color:#ffb4a8;font-size:12px;margin-top:14px;text-align:left";sp.appendChild(m);}
+  m.textContent="Jyot could not start.\n"+what+"\nUpload ALL the files again, then reload.";
+}catch(x){}},true);
 if(!window.TX){window.TX=function(x){return x;};window.TR=function(x){return x;};}
 if(typeof LANG==='undefined'){window.LANG='en';}
 if(!window.THREE){document.getElementById("wrap").innerHTML='<p style="padding:20px;color:#f3e9d2">The 3D library did not load. Check your internet, or put three.min.js in this folder.</p>';throw new Error("no three");}
@@ -31,7 +42,8 @@ function awUi(){
   if(on){var d=new Date(away[i].u);el("awNow").textContent="You are out: “"+away[i].t+"”. Back by "+p2(d.getHours())+":"+p2(d.getMinutes())+". Alerts are paused until then.";}
 }
 function lvl(h){return Math.max(0.05,1-(h/3)*0.95)}
-function el(id){return document.getElementById(id)}
+var NOEL=new Proxy({},{get:function(t,k){if(k in t)return t[k];if(k==="style")return {};if(k==="classList")return {add:function(){},remove:function(){},toggle:function(){},contains:function(){return false;}};return function(){return NOEL;};},set:function(t,k,v){t[k]=v;return true;}});
+function el(id){return document.getElementById(id)||NOEL}   // a missing element (old index.html with a new script.js) must not stop the whole app
 function rnd(a,b){return a+Math.random()*(b-a)}
 function fmt(h){var m=Math.round(h*60);return m<60?m+" min":Math.floor(m/60)+" h "+(m%60)+" min"}
 function fy(f){return f?0:3}
@@ -1663,30 +1675,4 @@ el("mwTry").onclick=function(){
 };
 document.addEventListener("visibilitychange",function(){if(!document.hidden)csUi();});
 
-// ---------- language change, splash, first-run introduction ----------
-function afterLang(){
-  if(window.menuUi)menuUi();
-  try{for(var i=0;i<4;i++){if(chs[i]&&chs[i].nm)drawName(chs[i].nm,members[i].n,badgeStr(i));}}catch(e){}
-  try{info();renderLog();pickBar();vcUi();updNt();ldUi();}catch(e){}
-  barSig="";try{renderBar();}catch(e){}
-  if(window.CL&&CL.relang)try{CL.relang();}catch(e){}
-}
-window.afterLang=afterLang;
-var INTRO_KEY="jyot_intro",introAt=0;
-var SETUP_KEY="jyot_setup";
-function introSet(k){
-  introAt=k;
-  for(var i=0;i<5;i++){var pg=el("intP"+i);if(pg)pg.hidden=(i!==k);}
-  var d=el("intDots");if(d&&d.children)for(var j=0;j<4;j++){if(d.children[j])d.children[j].className=(j===k?"on":"");}
-  var setup=(k===4);
-  el("intBtns1").hidden=setup;el("intBtns2").hidden=!setup;el("intDots").style.visibility=setup?"hidden":"";
-  if(setup){
-    el("sRes").textContent="";el("sHelp").hidden=true;
-    el("intAllow").textContent="Allow";el("intAllow").disabled=false;el("intLater").hidden=false;
-    if(PERM.inApp()){var p=document.createElement("p");p.textContent="This link is open inside another app. Open it in Chrome for calls to work.";el("sRes").appendChild(p);}
-  }
-}
-function introShow(k){introSet(k||0);el("intro").classList.add("on");}
-function introEnd(){
-  el("intro").classList.remove("on");
-  try{localStorage.setItem(IN
+// ---------- language change, splash, first-run 
