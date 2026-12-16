@@ -32,6 +32,7 @@ loadNames();
 var picked=false,sel=0,ub=[.8,.8,.8,.8],ubs=[.8,.8,.8,.8],sleepAt=[0,0,0,0],force=[0,0,0,0],wk=["07:00","07:00","07:00","07:00"];
 // ---------- status ("I am at work"): the cartoon goes outside, alerts are paused ----------
 var away=[null,null,null,null],awPrev=false;
+var VK=["walk","bike","cycle","car"],VEM={walk:"🚶",bike:"🏍",cycle:"🚲",car:"🚗"},VNM={walk:"On foot",bike:"Motorbike",cycle:"Cycle",car:"Car"};
 function isAway(i){var a=away[i];return !!(a&&a.u>Date.now());}
 function awayClamp(){for(var i=0;i<4;i++)if(isAway(i)&&members[i].h>0.3)members[i].h=0.3;}   // while out, no "no phone use" alerts
 function awMine(){return CL.on?CL.me:0;}
@@ -39,7 +40,7 @@ function awKind(t){return /bazaar|market|safar|travel|walk|tahal|gym|run|ghum|pa
 function awSave(){try{var a=away[awMine()];localStorage.setItem("jyot_away",JSON.stringify(a&&a.u>Date.now()?a:null));}catch(e){}}
 function loadAway(){
   for(var i=0;i<4;i++)away[i]=null;
-  try{var a=JSON.parse(localStorage.getItem("jyot_away")||"null");if(a&&a.u>Date.now()&&typeof a.t==="string")away[awMine()]={t:a.t.slice(0,40),u:+a.u};}catch(e){}
+  try{var a=JSON.parse(localStorage.getItem("jyot_away")||"null");if(a&&a.u>Date.now()&&typeof a.t==="string")away[awMine()]={t:a.t.slice(0,40),u:+a.u,v:vOK(a.v)?a.v:""};}catch(e){}
 }
 function p2(n){return ("0"+n).slice(-2);}
 function awUi(){
@@ -47,6 +48,18 @@ function awUi(){
   var i=awMine(),on=isAway(i);
   el("awForm").hidden=on;el("awOn").hidden=!on;
   if(on){var d=new Date(away[i].u);el("awNow").textContent="You are out: “"+away[i].t+"”. Back by "+p2(d.getHours())+":"+p2(d.getMinutes())+". Alerts are paused until then.";}
+  try{vehUi();}catch(e){}
+}
+var VSEL="walk";try{var vs0=localStorage.getItem("jyot_veh");if(VK.indexOf(vs0)>=0)VSEL=vs0;}catch(e){}
+function vehUi(){   // the four "how will you go" buttons; a vehicle somebody else has out is greyed
+  var b=el("awVeh");if(!b||!b.children)return;
+  var me=awMine(),note="";
+  [].forEach.call(b.children,function(x){
+    var v=x.getAttribute("data-v"),by=vOK(v)?vBy(v,me):-1;
+    x.className=(v===VSEL&&by<0)?"":"alt";x.disabled=by>=0;
+    if(by>=0)note+=(note?"  ":"")+VEM[v]+" "+TX(VNM[v])+" "+TX("is out with")+" "+members[by].n+".";
+  });
+  var h=el("awVh");if(h){h.textContent=note;h.hidden=!note;}
 }
 function lvl(h){return Math.max(0.05,1-(h/3)*0.95)}
 var NOEL=new Proxy({},{get:function(t,k){if(k in t)return t[k];if(k==="style")return {};if(k==="classList")return {add:function(){},remove:function(){},toggle:function(){},contains:function(){return false;}};return function(){return NOEL;};},set:function(t,k,v){t[k]=v;return true;}});
@@ -425,6 +438,62 @@ for(var di=0;di<4;di++)(function(i){
   B(0.02,0.28,0.38,0x9ad1ff,sg*0.12,0.82,0,g);
   g.position.set(s.x+sg*0.62,-0.27,s.z);g.visible=false;scene.add(g);deskG.push(g);
 })(di);
+// ---------- vehicles in the garden: a car, a motorbike and a cycle, shared by the family ----------
+function vOK(v){return v==="bike"||v==="cycle"||v==="car";}
+function vBy(v,except){for(var j=0;j<4;j++)if(j!==except&&isAway(j)&&away[j].v===v)return j;return -1;}   // who has it out right now
+var VH={};
+(function(){
+  function bx(g,w,h,d,c,x,y,z,basic){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),basic?new THREE.MeshBasicMaterial({color:c}):M(c));m.position.set(x,y,z);g.add(m);return m;}
+  function wheel(g,r,wd,x,y,z){var w=new THREE.Group();w.position.set(x,y,z);
+    var t=new THREE.Mesh(new THREE.CylinderGeometry(r,r,wd,14),M(0x15161a));t.rotation.x=Math.PI/2;w.add(t);
+    bx(w,r*1.5,0.05,wd+0.02,0x9aa0a8,0,0,0);g.add(w);return w;}
+  function make(k,home,col,sp){
+    var g=new THREE.Group(),wh=[],lt=[];
+    if(k==="car"){
+      bx(g,2.0,0.4,0.9,col,0,0.42,0);bx(g,1.0,0.36,0.74,0xe8eef5,-0.1,0.8,0);bx(g,0.9,0.2,0.76,0x7fb8e6,-0.1,0.82,0);
+      [[0.62,0.46],[0.62,-0.46],[-0.62,0.46],[-0.62,-0.46]].forEach(function(q){wh.push(wheel(g,0.25,0.18,q[0],0.25,q[1]));});
+      [0.28,-0.28].forEach(function(z){lt.push(bx(g,0.05,0.12,0.2,0xfff3b0,1.0,0.5,z,true));bx(g,0.05,0.1,0.2,0xd02020,-1.0,0.5,z,true);});
+    }else if(k==="bike"){
+      bx(g,1.0,0.12,0.14,0x222630,0,0.5,0);bx(g,0.4,0.22,0.24,col,0.15,0.68,0);bx(g,0.5,0.08,0.22,0x111111,-0.3,0.66,0);bx(g,0.3,0.25,0.2,0x6b7078,0,0.38,0);
+      bx(g,0.06,0.6,0.06,0x9aa0a8,0.6,0.45,0);bx(g,0.08,0.08,0.5,0x9aa0a8,0.55,0.8,0);
+      lt.push(bx(g,0.08,0.14,0.14,0xfff3b0,0.68,0.72,0,true));bx(g,0.06,0.08,0.14,0xd02020,-0.58,0.62,0,true);
+      wh.push(wheel(g,0.3,0.1,0.6,0.3,0),wheel(g,0.3,0.1,-0.6,0.3,0));
+    }else{
+      bx(g,0.9,0.05,0.05,col,0,0.55,0);bx(g,0.05,0.3,0.05,0x9aa0a8,-0.3,0.6,0);bx(g,0.2,0.05,0.12,0x111111,-0.3,0.76,0);
+      bx(g,0.05,0.5,0.05,0x9aa0a8,0.5,0.55,0);bx(g,0.05,0.05,0.4,0x9aa0a8,0.5,0.8,0);
+      lt.push(bx(g,0.06,0.08,0.08,0xfff3b0,0.55,0.78,0,true));
+      wh.push(wheel(g,0.32,0.05,0.55,0.32,0),wheel(g,0.32,0.05,-0.55,0.32,0));
+    }
+    var glow=[];
+    lt.forEach(function(l){var s=new THREE.Sprite(new THREE.SpriteMaterial({map:radial("rgba(255,235,170,1)"),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));
+      s.scale.set(1.1,1.1,1);s.position.set(l.position.x+0.25,l.position.y,l.position.z);g.add(s);glow.push(s);});
+    scene.add(g);
+    var v={k:k,g:g,wh:wh,glow:glow,home:home,x:home.x,z:home.z,yaw:home.yaw,mode:"parked",t:0,tx:0,tz:0,sp:sp};
+    VH[k]=v;
+  }
+  // bx, bz: where the person stands to get on or off (between the vehicle and the house)
+  make("car",{x:-5.6,z:6.2,yaw:-Math.PI/2,bx:-5.6,bz:5.1},0xc23a3a,4.5);
+  make("bike",{x:4.9,z:6.4,yaw:Math.PI/2,bx:4.9,bz:5.2},0x2f6fd0,4.0);
+  make("cycle",{x:6.5,z:6.4,yaw:Math.PI/2,bx:6.5,bz:5.3},0x2fa36b,2.2);
+})();
+function vehStep(dt){
+  var nightGlow=(typeof dayNow!=="undefined"&&dayNow)?0:0.75;
+  for(var k in VH){var v=VH[k];
+    var used=chs.some(function(c){return c.ride===k;});
+    if(!used&&v.mode!=="parked"){v.mode="parked";v.x=v.home.x;v.z=v.home.z;v.yaw=v.home.yaw;}   // nobody rides it (they left the family, say): back in its place
+    var mv=0;
+    if(v.mode==="go"||v.mode==="come"){
+      var dx=v.tx-v.x,dz=v.tz-v.z,d=Math.hypot(dx,dz);v.t+=dt;
+      var sp=v.sp*(v.mode==="go"?Math.min(1,0.25+v.t*0.6):Math.max(0.3,Math.min(1,d/2.5)))*dt;
+      if(d<=sp){v.x=v.tx;v.z=v.tz;mv=d;if(v.mode==="come"){v.mode="parked";v.yaw=v.home.yaw;}else v.mode="gone";}
+      else{v.x+=dx/d*sp;v.z+=dz/d*sp;v.yaw=Math.atan2(dx,dz);mv=sp;}
+    }
+    v.wh.forEach(function(w){w.rotation.z-=mv/0.28;});
+    v.g.position.set(v.x,-0.27,v.z);v.g.rotation.y=v.yaw-Math.PI/2;
+    v.g.visible=v.mode!=="gone";
+    v.glow.forEach(function(s){s.material.opacity=nightGlow*(v.mode==="parked"?0:1);});   // lights glow only while it moves at night
+  }
+}
 var chs=[];
 for(var n=0;n<4;n++){
   var pp=person(members[n]),nm=sprite(1.5,0.375,256,64),bb=sprite(0.55,0.55,64,64),sl=sprite(2.6,0.325,512,64);
@@ -781,11 +850,15 @@ function iAmOk(i){
 }
 el("ok").onclick=function(){iAmOk(sel);};
 el("miss").onclick=function(){if(CL.on&&sel!==CL.me&&CL.send)CL.send(sel,"Thinking of you ❤️");bubble(chs[sel],"❤️",2.2);SND.love();burst("heart",sel);say("❤️ Sent to "+members[sel].n+": Thinking of you.");};
+if(el("awVeh"))[].forEach.call(el("awVeh").children,function(x){x.onclick=function(){
+  VSEL=x.getAttribute("data-v");try{localStorage.setItem("jyot_veh",VSEL);}catch(e){}vehUi();};});
 el("awSet").onclick=function(){
   var i=awMine(),t=el("awTxt").value.trim().slice(0,40);
   if(!t){say("Write what you are doing, for example: I am at work.");return;}
   var hrs=parseFloat(el("awHrs").value)||1;
-  away[i]={t:t,u:Date.now()+hrs*3600000};awSave();el("awTxt").value="";
+  var vv=vOK(VSEL)?VSEL:"";
+  if(vv&&vBy(vv,i)>=0){say(VEM[vv]+" "+TX(VNM[vv])+" "+TX("is out with")+" "+members[vBy(vv,i)].n+". "+TX("Choose another."));vehUi();return;}
+  away[i]={t:t,u:Date.now()+hrs*3600000,v:vv};awSave();el("awTxt").value="";
   if(CL.pushStatus)setTimeout(CL.pushStatus,50);
   SND.ok();info();say("You are out: “"+t+"”. Alerts are paused for "+hrs+" h.");
 };
@@ -821,24 +894,47 @@ var rl=[0,0,0,0],clock=new THREE.Clock(),amber=new THREE.Color(0xffd27a),night=n
 function awayStep(c,i,aw,dt){
   c.act=-1;c.goal=-1;c.lie=false;
   var s=awaySpot(i);
+  if(c.ride){var vr=VH[c.ride];   // riding: the person goes where the vehicle goes
+    c.x=vr.x;c.z=vr.z;c.y=-0.27+(c.ride==="car"?0:(c.ride==="bike"?0.2:0.25));c.yaw=vr.yaw;
+    c.hid=(c.ride==="car")||vr.mode==="gone";
+  }
   if(aw){
-    c.returning=false;c.kind=awKind(away[i].t);
-    if(!c.out&&!c.leaving&&c.f<0.05&&!c.path.length){   // walk down to the ground floor, out through the front, to my spot
+    c.returning=false;c.kind=(c.ride||c.vk)?"ride":awKind(away[i].t);
+    if(!c.out&&!c.leaving&&c.f<0.05&&!c.path.length){   // walk down to the ground floor, out through the front, to my spot (or to my vehicle)
       c.leaving=true;
+      c.vk=(vOK(away[i].v)&&VH[away[i].v].mode==="parked")?away[i].v:"";
       planTo(c,-1,0,1.3);
-      c.path.push({x:0,y:0,z:2.45},{x:0,y:-0.27,z:2.6},{x:s.x,y:-0.27,z:s.z});
+      if(c.vk){var h0=VH[c.vk].home;c.kind="ride";c.path.push({x:0,y:0,z:2.45},{x:0,y:-0.27,z:2.6},{x:0,y:-0.27,z:4.3},{x:h0.bx,y:-0.27,z:h0.bz});}
+      else c.path.push({x:0,y:0,z:2.45},{x:0,y:-0.27,z:2.6},{x:s.x,y:-0.27,z:s.z});
     }
-    if(c.leaving&&!c.path.length){c.leaving=false;c.out=true;c.wt=0;}
+    if(c.leaving&&!c.path.length){
+      if(c.vk&&!c.ride){   // get on and ride away
+        var vv=VH[c.vk];
+        if(vv.mode==="parked"){c.ride=c.vk;vv.mode="go";vv.t=0;vv.tx=vv.home.x<0?-19:19;vv.tz=vv.home.z;}
+        else{c.vk="";c.kind=awKind(away[i].t);c.path.push({x:s.x,y:-0.27,z:s.z});}   // someone took it first: go on foot
+      }else if(c.ride){if(VH[c.ride].mode==="gone"){c.leaving=false;c.out=true;c.wt=0;}}
+      else{c.leaving=false;c.out=true;c.wt=0;}
+    }
     if(c.out&&c.kind==="walk"&&!c.path.length&&c.f<0.05){   // taking a walk around the spot
       c.wt-=dt;if(c.wt<=0){c.wt=rnd(2,5);c.path.push({x:s.x+rnd(-1.2,1.2),y:-0.27,z:s.z+rnd(-0.9,0.9)});}
     }
   }else{   // time is up, or "I am back": walk home
     if(!c.returning&&(c.out||c.leaving)){
       c.returning=true;c.out=false;c.leaving=false;
-      var sp=spot(i);planTo(c,i,sp.x,sp.z);
-      c.path.unshift({x:0,y:-0.27,z:2.6},{x:0,y:0,z:2.4},{x:0,y:0,z:1.4});   // up the front step and in
+      if(c.ride){   // the vehicle comes back from the edge of the screen
+        var v2=VH[c.ride];if(v2.mode==="gone"){v2.x=v2.home.x<0?-19:19;v2.z=v2.home.z;}
+        v2.mode="come";v2.tx=v2.home.x;v2.tz=v2.home.z;v2.t=0;
+      }else{
+        var sp=spot(i);planTo(c,i,sp.x,sp.z);
+        c.path.unshift({x:0,y:-0.27,z:2.6},{x:0,y:0,z:2.4},{x:0,y:0,z:1.4});   // up the front step and in
+      }
     }
-    if(c.returning&&!c.path.length&&c.f<0.05){c.returning=false;c.next=rnd(1,3);}
+    if(c.returning&&c.ride&&VH[c.ride].mode==="parked"){   // parked: get off, walk up the path and in
+      var h1=VH[c.ride].home;c.ride=null;c.vk="";c.hid=false;c.x=h1.bx;c.z=h1.bz;c.y=-0.27;
+      var sp2=spot(i);planTo(c,i,sp2.x,sp2.z);
+      c.path.unshift({x:0,y:-0.27,z:4.3},{x:0,y:-0.27,z:2.6},{x:0,y:0,z:2.4},{x:0,y:0,z:1.4});
+    }
+    if(c.returning&&!c.ride&&!c.path.length&&c.f<0.05){c.returning=false;c.next=rnd(1,3);}
   }
 }
 function frame(){
@@ -912,7 +1008,7 @@ function frame(){
     c.bb.sp.position.y=aw?2.95:2.5;
     var bt="";
     if(c.bt>0){bt=c.btxt;c.bt-=dt;}
-    else if(aw)bt=(c.kind==="walk")?"🚶":"💼";
+    else if(aw)bt=(c.kind==="ride")?(VEM[c.ride||c.vk||away[i].v]||"🚗"):(c.kind==="walk")?"🚶":"💼";
     else if(c.lie)bt=(ub[i]===0&&!expired(i))?"😴":"⚠️";
     else if(c.act>=0)bt=ACT[c.act].em;
     else if(h>=2&&ub[i]>0)bt="😪";
@@ -925,7 +1021,7 @@ function frame(){
     rl[i]+=(lvl(h)*ub[i]*(aw?0.2:1)-rl[i])*Math.min(1,dt*2.5);
     var L=rl[i],sleepMode=ub[i]===0;
     if(fl[i]>0){fl[i]-=dt;L*=(Math.floor(fl[i]*28)%2)?0.25:1;}
-    c.g.visible=!members[i].empty;
+    c.g.visible=!members[i].empty&&!c.hid;
     lights[i].color.copy(sleepMode?night:amber);
     lights[i].intensity=(sleepMode?0.5:L*2.6)*(dayNow?0.5:1);
     glows[i].material.opacity=Math.min(1,L*0.9)*(dayNow?0.2:1);
@@ -936,6 +1032,7 @@ function frame(){
     sws[qs].r.rotation.x+=((ub[qs]>0?-0.32:0.32)-sws[qs].r.rotation.x)*Math.min(1,dt*18);
     sws[qs].led.color.setHex(ub[qs]>0?0xffc866:0x5a7aff);
   }
+  vehStep(dt);
   DR.forEach(function(d){
     // a door opens only for someone really going through it (a waypoint of their route is the doorway), or standing in it; passing by in the hall does not open it
     var near=chs.some(function(c){
@@ -961,857 +1058,3 @@ function frame(){
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
-// script2.js: the second half of the app (messages, calls, settings, alerts, first start). script.js must load before it.
-// ---------- messages and calls (demo mode: no server yet) ----------
-var CL={on:false,me:-1,uidOf:[],roomOf:{}};   // filled in by cloud.js when Firebase is connected
-var CM={msgs:{},calls:[],call:null,chat:-1,pend:null},spkOn=true;
-try{CM.msgs=JSON.parse(localStorage.getItem("jyot_msgs3d")||"{}")||{};CM.calls=JSON.parse(localStorage.getItem("jyot_calls3d")||"[]")||[];}catch(e){}
-function cmSave(){try{localStorage.setItem("jyot_msgs3d",JSON.stringify(CM.msgs));localStorage.setItem("jyot_calls3d",JSON.stringify(CM.calls));}catch(e){}}
-var QUICK=["Thinking of you ❤️","Call me when you are free","Are you OK?","Have you eaten?","Good night 🌙"];
-var REPLIES=["Love you too ❤️","Yes, all good! 😊","I will call you soon","Okay 👍","Just finished eating"];
-function hhmm(ts){var d=new Date(ts);return d.getHours()+":"+("0"+d.getMinutes()).slice(-2);}
-function fmtDur(s){return ("0"+Math.floor(s/60)).slice(-2)+":"+("0"+(s%60)).slice(-2);}
-function ovShow(p){el("ov").classList.add("on");el("pChat").hidden=(p!=="chat");el("pCall").hidden=(p!=="call");el("ask").hidden=true;}
-function ovHide(){el("ov").classList.remove("on");el("pChat").hidden=true;el("pCall").hidden=true;el("ask").hidden=true;}
-
-// messages
-function chStatus(){
-  var i=CM.chat,m=members[i];
-  el("chSub").textContent=ub[i]===0?"Sleeping 😴 They will see this later":m.h>=3?"⚠️ No phone use for 3 hours":m.h<1?"Active now":"Last active "+fmt(m.h)+" ago";
-}
-function renderMsgs(){
-  var box=el("msgs"),a=CL.on?CL.thread(CM.chat):(CM.msgs[CM.chat]||[]);
-  box.innerHTML="";
-  if(!a.length){var e=document.createElement("div");e.className="bub th";e.textContent="Say hello to "+members[CM.chat].n+" 👋";box.appendChild(e);}
-  a.forEach(function(x){
-    var d=document.createElement("div");d.className="bub "+(x.me?"me":"th");d.textContent=x.t;
-    var t=document.createElement("small");t.textContent=hhmm(x.ts)+(x.me?" "+(seenMsg(CM.chat,x)?"✓✓":"✓"):"");d.appendChild(t);box.appendChild(d);
-  });
-  box.scrollTop=box.scrollHeight;
-  if(!el("pChat").hidden&&el("ov").classList.contains("on"))markRead(CM.chat);   // reading it now
-}
-function openChat(i){CM.chat=i;el("chName").textContent=members[i].n;chStatus();renderMsgs();ovShow("chat");markRead(i);}
-
-// ---------- marks on a name: unread messages, a call, a missed call, sent and seen ----------
-var BSX=null,SEENTS=[0,0,0,0],SEENAT=[0,0,0,0],badgeSig="";
-function BS(){   // the state is kept on this phone; the demo and the cloud family each have their own
-  if(!BSX){
-    try{BSX=JSON.parse(localStorage.getItem("jyot_badges")||"null");}catch(e){BSX=null;}
-    if(!BSX||typeof BSX!=="object")BSX={};
-    ["c","d"].forEach(function(k){
-      if(!BSX[k]||typeof BSX[k]!=="object")BSX[k]={};
-      if(!Array.isArray(BSX[k].lr))BSX[k].lr=[0,0,0,0];
-      if(!Array.isArray(BSX[k].ms))BSX[k].ms=[0,0,0,0];
-      if(!BSX[k].t0)BSX[k].t0=Date.now();   // messages from before this do not count as unread
-    });
-  }
-  return BSX[CL.on?"c":"d"];
-}
-function bsSave(){try{localStorage.setItem("jyot_badges",JSON.stringify(BSX));}catch(e){}}
-function thr(i){return CL.on?CL.thread(i):(CM.msgs[i]||[]);}
-function unreadN(i){var b=BS(),lr=Math.max(b.lr[i]||0,b.t0),n=0;thr(i).forEach(function(x){if(!x.me&&x.ts>lr)n++;});return n;}
-function seenMsg(i,x){return CL.on?x.ts<=SEENTS[i]:!!x.seen;}
-function ringing(i){var c=CM.call;return !!(c&&c.i===i&&c.state==="ringing"&&c.incoming);}
-function badgeStr(i){
-  var p=[],c=CM.call,b=BS();
-  if(c&&c.i===i)p.push(c.state==="ringing"&&!c.incoming?"📞…":"📞");
-  else{
-    var n=unreadN(i),m=b.ms[i]||0;
-    if(n)p.push("💬"+(n>9?"9+":n));
-    if(m)p.push("📵"+(m>9?"9+":m));
-    if(!n&&!m){
-      var a=thr(i),l=a.length?a[a.length-1]:null;
-      if(l&&l.me){if(!seenMsg(i,l))p.push("✓");else if(Date.now()-SEENAT[i]<30000)p.push("✓✓");}
-    }
-  }
-  return p.join(" ");
-}
-function markRead(i){
-  if(i<0||i>3)return;
-  var b=BS(),mx=b.lr[i]||0;
-  thr(i).forEach(function(x){if(!x.me&&x.ts>mx)mx=x.ts;});
-  if(mx!==(b.lr[i]||0)||b.ms[i]){b.lr[i]=mx;b.ms[i]=0;bsSave();}
-  if(CL.on&&CL.markSeen)CL.markSeen(i);
-  badges();
-}
-function badges(){
-  for(var i=0;i<4;i++){
-    var b=badgeStr(i);
-    try{if(chs[i]&&chs[i].nm&&chs[i].nm.bd!==b)drawName(chs[i].nm,members[i].n,b);}catch(e){}
-  }
-  pickBar();
-  if(window.CL&&CL.updMem)try{CL.updMem();}catch(e){}
-}
-function badgeTick(){hnShow();var s=[0,1,2,3].map(badgeStr).join("|");if(s!==badgeSig){badgeSig=s;badges();}}
-// ---------- house name, shown above the house ----------
-var HN={demo:"",cloud:"",shown:null,sp:null,c:null,tex:null};
-try{HN.demo=(localStorage.getItem("jyot_house")||"").slice(0,24);}catch(e){}
-(function(){
-  // a nameplate board fixed in the front gable of the roof: it belongs to the house and does not float
-  var c=document.createElement("canvas");c.width=512;c.height=128;
-  var tex=new THREE.CanvasTexture(c);
-  var gp=new THREE.Group();gp.position.set(0,6.95,2.12);gp.visible=false;scene.add(gp);
-  var wood=new THREE.Mesh(new THREE.BoxGeometry(3.3,0.9,0.1),new THREE.MeshLambertMaterial({color:0x2e1d0e}));gp.add(wood);
-  var gold=new THREE.MeshLambertMaterial({color:0xd8a93a,emissive:0x3a2a08});
-  [[3.4,0.07,0,0.47],[3.4,0.07,0,-0.47],[0.07,0.9,1.665,0],[0.07,0.9,-1.665,0]].forEach(function(q){var m=new THREE.Mesh(new THREE.BoxGeometry(q[0],q[1],0.14),gold);m.position.set(q[2],q[3],0.02);gp.add(m);});
-  var face=new THREE.Mesh(new THREE.PlaneGeometry(3.1,0.775),new THREE.MeshBasicMaterial({map:tex,transparent:true}));face.position.z=0.056;gp.add(face);
-  HN.sp=gp;HN.c=c;HN.tex=tex;
-})();
-function hnText(){return (CL.on?HN.cloud:HN.demo)||"";}
-function hnShow(){
-  var t=hnText();if(t===HN.shown)return;HN.shown=t;
-  if(!HN.sp)return;
-  HN.sp.visible=!!t;
-  if(!t)return;
-  var g=HN.c.getContext("2d"),s=64;
-  g.clearRect(0,0,512,128);
-  g.font="bold "+s+"px system-ui,sans-serif";
-  while(g.measureText(t).width>480&&s>22){s-=4;g.font="bold "+s+"px system-ui,sans-serif";}
-  g.textAlign="center";g.textBaseline="middle";
-  g.shadowColor="rgba(0,0,0,0.75)";g.shadowBlur=10;g.lineWidth=6;g.strokeStyle="rgba(20,14,0,0.85)";
-  g.strokeText(t,256,66);g.shadowBlur=0;g.fillStyle="#f3d27a";g.fillText(t,256,66);
-  HN.tex.needsUpdate=true;
-}
-window.setHouseName=function(t){HN.cloud=String(t||"").slice(0,24);hnShow();hnUi();};   // cloud.js calls this when the family's house name arrives
-function hnCan(){return !CL.on||CL.adm===CL.me;}
-function hnUi(){
-  var inp=el("hnIn"),b=el("hnBtn"),h=el("hnHint");if(!inp)return;
-  var can=hnCan();
-  inp.disabled=!can;b.disabled=!can;
-  h.textContent=can?"Shown above the house.":"Only the admin can change the house name.";
-  if(document.activeElement!==inp)inp.value=hnText();
-}
-el("hnBtn").onclick=function(){
-  var t=el("hnIn").value.replace(/\s+/g," ").trim().slice(0,24);
-  if(!hnCan()){say("Only the admin can change the house name.");return;}
-  if(!CL.on){HN.demo=t;try{localStorage.setItem("jyot_house",t);}catch(e){}hnShow();hnUi();say(t?"House name saved.":"House name removed.");return;}
-  if(!CL.setHouse){say("Could not save the house name.");return;}
-  CL.setHouse(t,function(ok){say(ok?(t?"House name saved.":"House name removed."):"Could not save the house name.");});
-};
-hnShow();hnUi();
-function rrOn(){try{return localStorage.getItem("jyot_rr")!=="0";}catch(e){return true;}}
-function rrUi(){var b=el("rrBtn");if(b)b.textContent=rrOn()?"✓✓ Read receipts: on":"✓✓ Read receipts: off";}
-el("rrBtn").onclick=function(){try{localStorage.setItem("jyot_rr",rrOn()?"0":"1");}catch(e){}rrUi();};
-rrUi();
-function sendMsg(txt){
-  txt=(txt||"").trim();var i=CM.chat;
-  if(!txt||i<0)return;
-  if(CL.on){CL.send(i,txt);return;}
-  (CM.msgs[i]=CM.msgs[i]||[]).push({me:1,t:txt,ts:Date.now()});cmSave();renderMsgs();SND.select();
-  if(ub[i]!==0&&members[i].h<3){   // demo: the other person answers after a moment
-    setTimeout(function(){
-      (CM.msgs[i]||[]).forEach(function(x){if(x.me)x.seen=true;});SEENAT[i]=Date.now();
-      (CM.msgs[i]=CM.msgs[i]||[]).push({me:0,t:TX(REPLIES[Math.floor(Math.random()*REPLIES.length)]),ts:Date.now()});cmSave();
-      if(CM.chat===i)renderMsgs();SND.love();
-    },rnd(1200,2600));
-  }
-}
-QUICK.forEach(function(q){var b=document.createElement("button");b.className="chip";b.textContent=q;b.onclick=function(){sendMsg(TX(q));};el("chips").appendChild(b);});
-
-// calls
-var ringIv=null;
-function bell(f,t,d,v){tone(f,t,d,"sine",v);tone(f*2,t,d*0.6,"sine",v*0.35);tone(f*3,t,d*0.3,"triangle",v*0.12);}
-// Incoming voice call: a warm, rising tune. Incoming video call: a brighter, faster tune.
-// Both are loud and repeat until the call is answered. The caller hears a softer "ringing" sound.
-var TUNE={
-  voice:{gap:2500,v:0.7,notes:[[659,0,.2],[784,.18,.2],[880,.36,.2],[784,.54,.2],[659,.72,.2],[784,.9,.2],[1047,1.08,.7],[880,1.5,.25],[1047,1.68,.8]],bass:[[262,0,.6],[196,.9,.6],[262,1.5,.9]]},
-  video:{gap:2300,v:0.7,notes:[[784,0,.14],[988,.14,.14],[1175,.28,.14],[988,.42,.14],[1175,.56,.14],[1319,.7,.14],[1568,.84,.5],[1319,1.2,.14],[1568,1.34,.14],[1976,1.48,.7]],bass:[[196,0,.5],[247,.7,.5],[196,1.34,.8]]}
-};
-function ringStart(){
-  ringStop();
-  var c=CM.call,inc=!!(c&&c.incoming),vid=!!(c&&c.video),tn=vid?TUNE.video:TUNE.voice;
-  function r(){
-    if(inc){
-      tn.notes.forEach(function(n){bell(n[0],n[1],n[2],tn.v);});
-      tn.bass.forEach(function(n){tone(n[0],n[1],n[2],"sine",tn.v*0.6);});
-      if(navigator.vibrate){try{navigator.vibrate([400,150,400,150,700]);}catch(e){}}
-    }else{
-      bell(523,0,0.55,0.28);bell(659,0.3,0.7,0.28);
-    }
-  }
-  r();ringIv=setInterval(r,inc?tn.gap:2800);
-}
-function ringStop(){if(ringIv){clearInterval(ringIv);ringIv=null;}}
-function callUI(c){
-  var rw=el("rwin");
-  rw.className="rwin"+((c.state==="on"&&ub[c.i]!==0)?" lit talk":"")+(c.state==="on"?" on":"")+((c.state==="ringing"&&c.incoming)?" ring":"");
-  avSet(c.i);
-  el("cmName").textContent=members[c.i].n;
-  el("cmState").textContent=c.state==="ringing"?(c.incoming?"Incoming "+(c.video?"video":"voice")+" call":"Calling…"):(c.video?"Video call":"Voice call");
-  el("cIn").hidden=!(c.state==="ringing"&&c.incoming);
-  el("cOut").hidden=(c.state==="ringing"&&c.incoming);
-  var hv=!!(c.video&&c.stream&&c.stream.getVideoTracks().length);
-  el("lv").style.display=hv?"block":"none";
-  el("cFlip").style.display=hv?"":"none";
-}
-function lowPref(){try{return localStorage.getItem("jyot_lowdata")==="1";}catch(e){return false;}}
-function lowData(){   // the person turned it on, or the phone says the network is 2G
-  var c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
-  return lowPref()||!!(c&&/(^|-)2g$/.test(c.effectiveType||""));
-}
-var camFace="user";   // "user" = front camera, "environment" = back camera
-function mediaConstraints(video){
-  var a={echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1};
-  if(!video)return {audio:a,video:false};
-  var low=lowData();   // small video, so a weak network can carry it
-  return {audio:a,video:{facingMode:camFace,width:{ideal:low?160:480},height:{ideal:low?120:360},frameRate:{ideal:low?8:20,max:low?10:24}}};
-}
-function getMedia(video,cb){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){cb(null);return;}
-  navigator.mediaDevices.getUserMedia(mediaConstraints(video)).then(cb).catch(function(){
-    // the camera may be refused, but the microphone can still work
-    navigator.mediaDevices.getUserMedia({audio:true,video:false}).then(cb).catch(function(){cb(null);});
-  });
-}
-function netNote(t){var n=el("cmNet");if(n)n.textContent=t||"";}
-function fillHelp(ol){
-  ol.textContent="";
-  var L=[];
-  if(PERM.inApp())L.push("This link is open inside another app. Tap ⋮ and choose Open in Chrome.");
-  L.push("Tap the 🔒 icon next to the web address.","Tap Permissions, then turn on Microphone.","Reload the page and try again.","Still blocked? Open the phone Settings > Apps > Chrome > Permissions > Microphone > Allow.");
-  L.forEach(function(t){var li=document.createElement("li");li.textContent=t;ol.appendChild(li);});
-}
-function micWarn(c,s){
-  var hasA=!!(s&&s.getAudioTracks().length),w=el("micWarn");
-  el("micRow").style.display=hasA?"":"none";el("mhint").style.display=hasA?"":"none";
-  w.hidden=hasA;
-  if(hasA){el("cHelp").hidden=true;return;}
-  el("mwWhy").textContent=PERM.inApp()?"This link is open inside another app. Open it in Chrome.":"The microphone is not allowed for this site.";
-}
-function attachStream(c,s){
-  c.stream=s;
-  if(s&&c.video)el("lv").srcObject=s;
-  if(s&&s.getAudioTracks().length){
-    try{var a=ac(),src=a.createMediaStreamSource(s),an=a.createAnalyser();an.fftSize=256;src.connect(an);c.an=an;c.buf=new Uint8Array(an.frequencyBinCount);}catch(e){}
-  }
-  micWarn(c,s);
-  if(s&&c.video&&!s.getVideoTracks().length)say("The camera was not allowed, so only voice works.");
-  callUI(c);
-}
-function connect(c){
-  ringStop();c.state="on";c.t0=Date.now();callUI(c);SND.ok();
-  if(c.cloud&&window.qosStart)qosStart(c);
-  c.tm=setInterval(function(){
-    el("cmTime").textContent=fmtDur(Math.floor((Date.now()-c.t0)/1000));
-    if(c.micOffShown&&remLevel(c)>0.12){c.micOffShown=false;netNote("");}
-    if(c.an){c.an.getByteTimeDomainData(c.buf);var mx=0;for(var k=0;k<c.buf.length;k++)mx=Math.max(mx,Math.abs(c.buf[k]-128));el("micb").style.width=Math.min(100,mx*1.6)+"%";}
-  },200);
-}
-function startCall(i,video,incoming){
-  if(CM.call)return;
-  tvOffAll();   // no TV during a call
-  var c=CM.call={i:i,video:video,incoming:!!incoming,state:"ringing",stream:null,t0:0,tm:null,to:null,an:null};
-  ovShow("call");el("cmTime").textContent="";el("micb").style.width="0";callUI(c);
-  if(incoming){ringStart();return;}
-  getMedia(video,function(s){
-    if(CM.call!==c){if(s)s.getTracks().forEach(function(t){t.stop();});return;}
-    attachStream(c,s);ringStart();
-    var noAns=(ub[i]===0||members[i].h>=3);   // demo: nobody answers if they are asleep or inactive
-    c.to=setTimeout(function(){
-      if(CM.call!==c)return;
-      if(noAns){el("cmState").textContent="No answer";ringStop();c.to=setTimeout(function(){endCall("missed");},2200);}
-      else connect(c);
-    },noAns?5000:2800);
-  });
-}
-function endCall(res){
-  camFace="user";
-  var c=CM.call;if(!c)return;
-  if(c.cloud&&CL.endCall)CL.endCall(c,res);
-  ringStop();clearTimeout(c.to);clearInterval(c.tm);
-  if(c.stream)c.stream.getTracks().forEach(function(t){t.stop();});
-  el("lv").srcObject=null;el("micWarn").hidden=true;netNote("");el("micRow").style.display="";el("mhint").style.display="";
-  var dur=c.t0?Math.floor((Date.now()-c.t0)/1000):0;
-  CM.calls.unshift({i:c.i,video:c.video,inc:c.incoming,res:c.t0?"ok":(res||"missed"),dur:dur,ts:Date.now()});
-  CM.calls=CM.calls.slice(0,20);cmSave();CM.call=null;ovHide();renderLog();
-  if(c.incoming&&!c.t0&&(res||"missed")==="missed"){var bm=BS();bm.ms[c.i]=(bm.ms[c.i]||0)+1;bsSave();}   // a missed call: a mark on their name
-  badges();
-  say(c.t0?"Call with "+members[c.i].n+" ended ("+fmtDur(dur)+").":"Call with "+members[c.i].n+": "+(res==="declined"?"declined.":"no answer."));
-}
-function tryCall(i,video){
-  if(CM.call)return;
-  if(ub[i]===0){
-    el("askT").textContent=members[i].n+" is sleeping 😴";el("askP").textContent="Their light is off. Do you still want to call?";
-    CM.pend={i:i,video:video};el("ov").classList.add("on");el("pChat").hidden=true;el("pCall").hidden=true;el("ask").hidden=false;return;
-  }
-  callNow(i,video);
-}
-function callNow(i,video){var bc=BS();if(bc.ms[i]){bc.ms[i]=0;bsSave();}if(CL.on)CL.call(i,video);else startCall(i,video,false);}
-function renderLog(){
-  var ul=el("clog");ul.innerHTML="";
-  if(!CM.calls.length){var e=document.createElement("li");e.textContent="No calls yet.";ul.appendChild(e);return;}
-  CM.calls.slice(0,6).forEach(function(x,idx){
-    var li=document.createElement("li"),a=document.createElement("span"),b=document.createElement("span");
-    a.textContent=(x.inc?"↙ ":"↗ ")+(x.video?"🎥 ":"📞 ")+members[x.i].n+(x.res==="ok"?" "+fmtDur(x.dur):x.res==="declined"?" declined":" no answer");
-    b.className="rt";var wh=document.createElement("span");wh.className="when";wh.textContent=hhmm(x.ts);
-    var dl=document.createElement("button");dl.className="alt xdel";dl.textContent="✕";dl.setAttribute("aria-label","Delete this call");
-    dl.onclick=function(){CM.calls.splice(idx,1);cmSave();renderLog();};
-    b.appendChild(wh);b.appendChild(dl);li.appendChild(a);li.appendChild(b);ul.appendChild(li);
-  });
-}
-el("cCall").onclick=function(){tryCall(sel,false);};
-el("cVid").onclick=function(){tryCall(sel,true);};
-el("cMsg").onclick=function(){openChat(sel);};
-el("chBack").onclick=function(){CM.chat=-1;ovHide();};
-el("chCall").onclick=function(){var i=CM.chat;ovHide();tryCall(i,false);};
-el("chVid").onclick=function(){var i=CM.chat;ovHide();tryCall(i,true);};
-el("msgSend").onclick=function(){sendMsg(el("msgIn").value);el("msgIn").value="";};
-el("msgIn").onkeydown=function(e){if(e.key==="Enter"){sendMsg(this.value);this.value="";}};
-el("cSim").onclick=function(){
-  var c=[];for(var r=0;r<4;r++)if(r!==sel&&ub[r]>0&&members[r].h<3)c.push(r);
-  startCall(c.length?c[Math.floor(Math.random()*c.length)]:0,Math.random()<0.5,true);
-};
-el("cAcc").onclick=function(){var c=CM.call;if(!c)return;if(c.cloud){CL.accept(c);return;}ringStop();getMedia(c.video,function(s){if(CM.call!==c){if(s)s.getTracks().forEach(function(t){t.stop();});return;}attachStream(c,s);connect(c);});};
-el("cDecl").onclick=function(){var c=CM.call;if(c&&c.cloud){CL.decline(c);return;}endCall("declined");};
-el("cEnd").onclick=function(){endCall("ok");};
-el("cMute").onclick=function(){var c=CM.call,t=c&&c.stream&&c.stream.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;this.textContent=t.enabled?"🎤 Mute":"🔇 Unmute";};
-el("cCam").onclick=function(){var c=CM.call,t=c&&c.stream&&c.stream.getVideoTracks()[0];if(!t){say("This is a voice call, so the camera is off.");return;}t.enabled=!t.enabled;el("lv").style.opacity=t.enabled?1:0.15;this.textContent=t.enabled?"📷 Camera":"🚫 Camera off";};
-el("cFlip").onclick=function(){   // switch between the front and the back camera, without ending the call
-  var c=CM.call,old=c&&c.stream&&c.stream.getVideoTracks()[0],b=this;
-  if(!old||!navigator.mediaDevices)return;
-  var was=camFace,want=(was==="user")?"environment":"user",wasOn=old.enabled;
-  b.disabled=true;
-  function vc(face,exact){var v=mediaConstraints(true).video;v.facingMode=exact?{exact:face}:face;return {audio:false,video:v};}
-  function swap(nt){
-    nt.enabled=wasOn;
-    try{c.stream.removeTrack(old);}catch(e){}
-    c.stream.addTrack(nt);
-    el("lv").srcObject=c.stream;
-    var snd=c.pc&&c.pc.getSenders?c.pc.getSenders().filter(function(x){return x.track&&x.track.kind==="video";})[0]:null;
-    if(snd&&snd.replaceTrack)snd.replaceTrack(nt).catch(function(){});
-    old=nt;
-  }
-  old.stop();   // some phones cannot open two cameras at once
-  navigator.mediaDevices.getUserMedia(vc(want,true)).then(function(s){
-    camFace=want;swap(s.getVideoTracks()[0]);b.disabled=false;
-  }).catch(function(){
-    // no other camera (or it is busy): go back to the one that worked
-    navigator.mediaDevices.getUserMedia(vc(was,false)).then(function(s){
-      swap(s.getVideoTracks()[0]);say("This phone has no other camera.");
-    }).catch(function(){say("Could not switch the camera.");}).then(function(){b.disabled=false;});
-  });
-};
-// ---------- where the call sound goes: speaker, headset (Bluetooth or earphones) or earpiece ----------
-// The browser decides what it lets a web page choose. Where it offers the outputs, the buttons work and a headset is picked on its own.
-var OUT={dev:[],sel:"auto",sup:false,on:false};
-function outKind(d){
-  var l=String(d.label||"").toLowerCase();
-  if(/bluetooth|headset|headphone|earphone|earbud|buds|airpod|hands.?free|wired|usb|a2dp/.test(l))return "bt";
-  if(/earpiece|receiver|handset/.test(l))return "ear";
-  if(/speaker/.test(l))return "spk";
-  return d.deviceId==="default"?"def":"";
-}
-function outFind(k){for(var i=0;i<OUT.dev.length;i++)if(OUT.dev[i].k===k)return OUT.dev[i];return null;}
-function outUi(){[["cSpk","spk"],["cBt","bt"],["cEar","ear"]].forEach(function(p){el(p[0]).className=(OUT.sel===p[1])?"":"alt";});}
-function outSet(k,quiet){
-  if(!OUT.sup){if(!quiet)say("This phone’s browser cannot choose the sound output. Earphones and Bluetooth switch on by themselves. Use the volume keys.");return;}
-  var d=outFind(k);if(!d&&k==="spk")d=outFind("def");
-  if(!d){if(!quiet)say(k==="bt"?"No Bluetooth or earphones found.":k==="ear"?"This phone does not offer the earpiece to the browser.":"No speaker found.");return;}
-  el("rv").setSinkId(d.id).then(function(){OUT.sel=k;spkOn=(k==="spk");outUi();}).catch(function(){if(!quiet)say("Could not switch the sound.");});
-}
-function outAuto(){   // an earphone or Bluetooth device that joins takes over; when it leaves the speaker comes back
-  var bt=outFind("bt");
-  if(bt&&OUT.sel!=="bt")outSet("bt",true);
-  else if(!bt&&OUT.sel==="bt")outSet("spk",true);
-}
-function outScan(cb){
-  var rv=el("rv");OUT.sup=!!(rv&&typeof rv.setSinkId==="function");
-  if(!OUT.sup||!navigator.mediaDevices||!navigator.mediaDevices.enumerateDevices){OUT.dev=[];outUi();return;}
-  navigator.mediaDevices.enumerateDevices().then(function(ds){
-    OUT.dev=ds.filter(function(d){return d.kind==="audiooutput";}).map(function(d){return {id:d.deviceId,k:outKind(d)};});
-    outUi();if(cb)cb();
-  }).catch(function(){});
-}
-el("cSpk").onclick=function(){outSet("spk");};
-el("cBt").onclick=function(){outSet("bt");};
-el("cEar").onclick=function(){outSet("ear");};
-try{if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener("devicechange",function(){if(CM.call)outScan(outAuto);});}catch(e){}
-setInterval(function(){   // a call began or ended, by whatever way
-  var on=!!CM.call;
-  if(on&&!OUT.on){OUT.on=true;OUT.sel="auto";outUi();outScan(outAuto);}
-  else if(!on&&OUT.on){OUT.on=false;OUT.sel="auto";spkOn=true;outUi();try{var rv=el("rv");if(OUT.sup&&rv.setSinkId)rv.setSinkId("").catch(function(){});}catch(e){}}
-},700);
-el("askGo").onclick=function(){var p=CM.pend;CM.pend=null;el("ask").hidden=true;if(p)callNow(p.i,p.video);else ovHide();};
-el("askMsg").onclick=function(){var p=CM.pend;CM.pend=null;if(p)openChat(p.i);else ovHide();};
-el("askNo").onclick=function(){CM.pend=null;ovHide();};
-renderLog();
-startModels();
-
-
-// settings screen
-el("setBtn").onclick=function(){setShow("");menuUi();csUi();el("mWho").textContent=members[sel].n;el("nWho").textContent=members[sel].n;el("nmIn").value=members[sel].n;markTheme();updNt();el("setOv").classList.add("on");};
-var SETK=["lang","name","family","sec","notif","calls","look","about"],setPage="";
-function setShow(p){
-  setPage=p||"";
-  el("setMenu").hidden=!!setPage;
-  SETK.forEach(function(k){el("sp_"+k).hidden=(k!==setPage);});
-  el("setTitle").textContent=setPage?el("mr_"+setPage).getAttribute("data-t"):"Settings";
-  el("setBody").scrollTop=0;
-  el("setToast").textContent="";
-}
-SETK.forEach(function(k){el("mr_"+k).onclick=function(){setShow(k);};});
-function menuUi(){   // the short status text and red dots on the settings menu
-  try{hnUi();}catch(e){}
-  try{
-    function v(id,t){var e=el("mv_"+id);if(e)e.textContent=t;}
-    function dot(id,on){var e=el("md_"+id);if(e)e.hidden=!on;}
-    v("lang",(window.LANGS&&LANGS[LANG])?LANGS[LANG].name:"English");
-    v("name",members[awMine()].n);
-    var n=0;for(var i=0;i<4;i++)if(!members[i].empty)n++;
-    v("family",CL.on?n+" of 4 joined":"Not joined");dot("family",!CL.on);
-    v("sec",lkData()?"App lock: on":"App lock: off");
-    var np=NT.perm();v("notif",np==="granted"?"On":"Off");dot("notif",np==="default"||np==="denied");
-    v("look",themeMode==="day"?"Day":themeMode==="night"?"Night":"Auto");
-    v("about","Version 1.0");
-    if(typeof PERM!=="undefined"&&PERM.mic)PERM.mic(function(st){
-      v("calls",st==="granted"?"Mic ✓":st==="denied"?"Mic blocked":"Mic: not asked");dot("calls",st==="denied"||st==="prompt");
-    });
-  }catch(e){}
-}
-window.menuUi=menuUi;
-el("setBack").onclick=function(){if(setPage){setShow("");menuUi();}else el("setOv").classList.remove("on");};
-
-// change a name
-el("nmSave").onclick=function(){
-  if(CL.on&&sel!==CL.me){say("You can only change your own name.");return;}
-  var v=el("nmIn").value.trim();
-  if(!v){say("Type a name first.");return;}
-  applyName(sel,v);if(!CL.on)saveNames();
-  el("nWho").textContent=members[sel].n;el("mWho").textContent=members[sel].n;
-  say("Name saved: "+members[sel].n+".");
-};
-
-// day / night / auto
-var dayNow=false;
-var themeMode="auto";try{themeMode=localStorage.getItem("jyot_theme")||"auto";}catch(e){}
-function isDay(){if(themeMode==="day")return true;if(themeMode==="night")return false;var h=new Date().getHours();return h>=6&&h<18;}
-function markTheme(){[["thAuto","auto"],["thDay","day"],["thNight","night"]].forEach(function(p){el(p[0]).className=(themeMode===p[1])?"":"alt";});if(window.menuUi)menuUi();}
-function applyTheme(){
-  var d=isDay();
-  document.body.classList.toggle("day",d);
-  scene.background.setHex(d?0x8fcdf2:0x0a1022);
-  ground.material.color.setHex(d?0x3f7d4a:0x16261f);
-  hemi.color.setHex(d?0xcfe8ff:0x5a6aa8);hemi.groundColor.setHex(d?0x6a7a58:0x1a1f33);hemi.intensity=d?0.7:0.55;dayNow=d;
-  mn.color.setHex(d?0xfff1cc:0x9db4ff);mn.intensity=d?0.4:0.45;
-  starsP.visible=!d;
-  moon.material.color.setHex(d?0xffe07a:0xf4efd8);
-  halo.material.color.setHex(d?0xffd45a:0x9db4ff);halo.material.opacity=d?0.55:0.5;
-  for(var w=0;w<4;w++){winGlass[w].color.setHex(d?0xbfe6ff:0x22305e);beams[w].color.setHex(d?0xffe9a8:0x9db4ff);beams[w].opacity=d?0.1:0.32;}
-  lampG.forEach(function(s){s.visible=!d;});
-}
-function setTheme(m){themeMode=m;try{localStorage.setItem("jyot_theme",m);}catch(e){}markTheme();applyTheme();}
-function bellUi(){
-  var p=bellPolicy();[["bpAsk","ask"],["bpFam","family"],["bpNo","none"]].forEach(function(q){el(q[0]).className=(p===q[1])?"":"alt";});
-}
-[["bpAsk","ask"],["bpFam","family"],["bpNo","none"]].forEach(function(q){el(q[0]).onclick=function(){try{localStorage.setItem("jyot_bell",q[1]);}catch(e){}bellUi();};});
-bellUi();
-el("thAuto").onclick=function(){setTheme("auto");};
-el("thDay").onclick=function(){setTheme("day");};
-el("thNight").onclick=function(){setTheme("night");};
-setInterval(function(){if(themeMode==="auto")applyTheme();},60000);
-applyTheme();
-
-// cartoon face in the call screen: it talks while the other person talks
-function hx(n){return "#"+("000000"+n.toString(16)).slice(-6);}
-function avSet(i){
-  var m=members[i],h=hx(m.hair);
-  el("avHead").setAttribute("fill",hx(m.skin));el("avNeck").setAttribute("fill",hx(m.skin));
-  ["avHair","avHairB","avB1","avB2"].forEach(function(id){el(id).setAttribute("fill",h);});
-  el("avShirt").setAttribute("fill",hx(m.shirt));
-  el("avHairB").style.display=m.long?"":"none";
-}
-function remLevel(c){
-  if(!c.ran)return 0;
-  c.ran.getByteTimeDomainData(c.rbuf);var mx=0;
-  for(var k=0;k<c.rbuf.length;k++)mx=Math.max(mx,Math.abs(c.rbuf[k]-128));
-  return Math.min(1,mx/60);
-}
-var avLev=0;
-function avTick(T){
-  var c=CM.call;if(!c||el("pCall").hidden)return;
-  var slp=ub[c.i]===0,lev=0;
-  if(c.state==="on"&&!slp)lev=c.cloud?remLevel(c):Math.max(0,Math.sin(T*9)*Math.sin(T*2.3)*0.9+0.15);
-  avLev+=(lev-avLev)*0.45;
-  var mo=el("avMouth");mo.setAttribute("ry",(2.5+avLev*13).toFixed(1));mo.setAttribute("rx",(15-avLev*4).toFixed(1));
-  var ey=(slp||(T%3.6)<0.12)?1.2:8;
-  el("avE1").setAttribute("ry",ey);el("avE2").setAttribute("ry",ey);
-  el("avZ").style.display=slp?"":"none";
-  el("rwin").firstElementChild.style.transform="translateY("+(-avLev*4).toFixed(1)+"px)";
-}
-
-// notifications for new messages and calls (shown when the app is in the background)
-var NT={reg:null,
-  ok:function(){return ("Notification" in window)&&("serviceWorker" in navigator)&&location.protocol!=="file:";},
-  perm:function(){return NT.ok()?Notification.permission:"unsupported";},
-  init:function(){
-    if(!NT.ok())return;
-    navigator.serviceWorker.register("sw.js").then(function(){return navigator.serviceWorker.ready;}).then(function(r){NT.reg=r;}).catch(function(){});
-  },
-  ask:function(cb){
-    if(!NT.ok()){cb();return;}
-    try{var p=Notification.requestPermission(function(){cb();});if(p&&p.then)p.then(function(){cb();});}catch(e){cb();}
-  },
-  show:function(title,body,tag,urgent,force){
-    if(NT.perm()!=="granted"||!NT.reg)return;
-    if(!force&&!document.hidden)return;   // when the app is open, the alert inside the app is enough
-    title=TX(title);body=TR(body);
-    try{NT.reg.showNotification(title,{body:body,tag:tag,renotify:true,vibrate:urgent?[300,150,300,150,300]:[150],requireInteraction:!!urgent});}catch(e){}
-  },
-  close:function(tag){
-    if(!NT.reg)return;
-    try{NT.reg.getNotifications({tag:tag}).then(function(l){l.forEach(function(n){n.close();});});}catch(e){}
-  }
-};
-function updNt(){if(window.menuUi)setTimeout(menuUi,0);
-  var p=NT.perm(),m=el("ntMsg"),b=el("ntBtn");
-  if(p==="unsupported"){m.textContent="Notifications work only on an https site, in a browser that supports them.";b.disabled=true;b.textContent="Not available";}
-  else if(p==="granted"){m.textContent="On. You get a notification for new messages and calls when the app is in the background. Keep the app open in your browser.";b.disabled=false;b.textContent="🔔 Send a test";}
-  else if(p==="denied"){m.textContent="Blocked. Allow notifications for this site in your browser settings.";b.disabled=true;b.textContent="Blocked";}
-  else{m.textContent="Get a notification when a message or a call comes in.";b.disabled=false;b.textContent="🔔 Turn on notifications";}
-}
-el("ntBtn").onclick=function(){
-  if(NT.perm()==="granted"){say("A test notification will come in 3 seconds.");setTimeout(function(){NT.show("🪔 Jyot","Notifications are working.","test",false,true);},3000);return;}
-  NT.ask(updNt);
-};
-NT.init();
-
-// delete a whole chat
-el("chDel").onclick=function(){
-  var i=CM.chat;if(i<0)return;
-  if(!confirm("Delete this whole chat for both of you?"))return;
-  if(CL.on&&CL.clearThread)CL.clearThread(i);else{CM.msgs[i]=[];cmSave();renderMsgs();}
-};
-
-// app lock (PIN). It stops someone who picks up your unlocked phone. It does not replace the phone's own lock.
-var LK={tries:0,until:0,hiddenAt:0};
-function lkData(){try{return JSON.parse(localStorage.getItem("jyot_pin")||"null");}catch(e){return null;}}
-function lkInfo(){if(window.menuUi)menuUi();var d=lkData();el("lkInfo").textContent=d?"App lock is on. Jyot locks after 1 minute away.":"App lock is off.";el("lkOff").disabled=!d;el("lkLock").disabled=!d;}
-function lkShow(){el("lockOv").classList.add("on");el("lkIn").value="";el("lkMsg").textContent="Enter your PIN.";setTimeout(function(){try{el("lkIn").focus();}catch(e){}},50);}
-function lkTry(){
-  var d=lkData();if(!d){el("lockOv").classList.remove("on");return;}
-  var now=Date.now();
-  if(now<LK.until){el("lkMsg").textContent="Too many tries. Wait "+Math.ceil((LK.until-now)/1000)+" s.";return;}
-  SEC.pinHash(el("lkIn").value,d.salt).then(function(h){
-    if(h===d.h){LK.tries=0;el("lockOv").classList.remove("on");el("lkIn").value="";}
-    else{LK.tries++;if(LK.tries>=3)LK.until=Date.now()+Math.min(300,Math.pow(2,LK.tries))*1000;el("lkMsg").textContent="Wrong PIN.";el("lkIn").value="";}
-  });
-}
-if(window.SEC&&SEC.ok){
-  el("lkGo").onclick=lkTry;
-  el("lkIn").onkeydown=function(e){if(e.key==="Enter")lkTry();};
-  el("lkSet").onclick=function(){
-    var pin=el("lkNew").value.trim();
-    if(!/^\d{4,8}$/.test(pin)){say("The PIN must be 4 to 8 digits.");return;}
-    var salt=SEC.b64(SEC.rnd(16));
-    SEC.pinHash(pin,salt).then(function(h){try{localStorage.setItem("jyot_pin",JSON.stringify({salt:salt,h:h}));}catch(e){}el("lkNew").value="";lkInfo();say("App lock is on.");});
-  };
-  el("lkOff").onclick=function(){if(!confirm("Turn off the app lock?"))return;try{localStorage.removeItem("jyot_pin");}catch(e){}lkInfo();say("App lock is off.");};
-  el("lkLock").onclick=function(){el("setOv").classList.remove("on");lkShow();};
-  document.addEventListener("visibilitychange",function(){
-    if(document.hidden){LK.hiddenAt=Date.now();}
-    else if(lkData()&&LK.hiddenAt&&Date.now()-LK.hiddenAt>60000){lkShow();}
-  });
-  lkInfo();
-  if(lkData())lkShow();
-}else{el("lkInfo").textContent="App lock needs https and a recent browser.";el("lkSet").disabled=true;}
-
-// delete recent calls
-el("clrCalls").onclick=function(){if(!CM.calls.length)return;if(confirm("Delete all recent calls?")){CM.calls=[];cmSave();renderLog();}};
-
-// ---------- voice: alerts, missed calls and messages are spoken aloud ----------
-var VO={on:true,quiet:true,
-  load:function(){try{var v=JSON.parse(localStorage.getItem("jyot_voice")||"null");if(v){VO.on=v.on!==false;VO.quiet=v.quiet!==false;}}catch(e){}},
-  save:function(){try{localStorage.setItem("jyot_voice",JSON.stringify({on:VO.on,quiet:VO.quiet}));}catch(e){}},
-  quietNow:function(){var h=new Date().getHours();return h>=22||h<7;},
-  ok:function(){return ("speechSynthesis" in window)&&(typeof SpeechSynthesisUtterance!=="undefined");},
-  say:function(hi,en,force){
-    if(!VO.ok())return;
-    if(!force&&(!VO.on||(VO.quiet&&VO.quietNow())))return;
-    try{
-      var hiV=(LANG==="hi");var u=new SpeechSynthesisUtterance(hiV?hi:en);
-      u.lang=hiV?"hi-IN":"en-IN";u.volume=1;u.rate=0.95;
-      if(speechSynthesis.pending)speechSynthesis.cancel();   // never build up a long queue
-      speechSynthesis.speak(u);
-    }catch(e){}
-  },
-  stop:function(){if(VO.ok()){try{speechSynthesis.cancel();}catch(e){}}}
-};
-VO.load();
-function vcUi(){
-  el("vcBtn").textContent=VO.on?"🗣️ Voice: on":"🔇 Voice: off";
-  el("vcQ").textContent="🌙 Quiet 10 PM to 7 AM: "+(VO.quiet?"on":"off");
-}
-el("vcBtn").onclick=function(){VO.on=!VO.on;VO.save();vcUi();if(!VO.on)VO.stop();};
-el("vcQ").onclick=function(){VO.quiet=!VO.quiet;VO.save();vcUi();};
-el("vcTest").onclick=function(){
-  if(!VO.ok()){say("This browser cannot speak aloud.");return;}
-  userActed=true;VO.say("यह आवाज़ का टेस्ट है। पापा ने तीन घंटे से फोन इस्तेमाल नहीं किया।","This is a voice test. Dad has not used the phone for 3 hours.",true);
-};
-vcUi();
-// ---------- install on the home screen (PWA) ----------
-var instEv=null;
-function standalone(){return !!((window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true);}
-function instUi(){
-  var row=el("instRow"),h=el("instHint");if(!row||!h)return;
-  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent),sa=standalone();
-  row.hidden=!(instEv&&!sa);
-  h.hidden=sa||!!instEv;
-  if(!h.hidden)h.textContent=ios?"On iPhone: tap Share, then Add to Home Screen.":"To install: tap ⋮ in Chrome, then Install app or Add to Home screen.";
-}
-window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();instEv=e;instUi();});
-window.addEventListener("appinstalled",function(){instEv=null;instUi();});
-el("instBtn").onclick=function(){if(!instEv)return;try{instEv.prompt();instEv.userChoice.then(function(){instEv=null;instUi();}).catch(function(){});}catch(e){}};
-instUi();
-// share the app: only the address of the app, never an invite code (the family invite stays a separate thing)
-el("shareBtn").onclick=function(){
-  var url=location.origin+location.pathname;
-  var text=TX("Jyot: a small 3D home where the family keeps in touch and sees that everyone is fine. Open it in Chrome:");
-  var copy=function(){
-    var done=function(){say(TX("Link copied. Paste it in a message."));};
-    try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text+" "+url).then(done,function(){say(TX("Could not share. Copy the address from the browser."));});return;}}catch(e){}
-    say(TX("Could not share. Copy the address from the browser."));
-  };
-  if(navigator.share){try{navigator.share({title:"Jyot",text:text,url:url}).catch(function(e){if(!e||e.name!=="AbortError")copy();});}catch(e){copy();}}
-  else copy();
-};
-if("serviceWorker" in navigator&&location.protocol==="https:")try{navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}
-function turnTest(cb){   // asks the TURN server for a relay address: proves the username and password work
-  var T=window.JYOT_TURN||[];
-  if(!T.length||!window.RTCPeerConnection){cb("none");return;}
-  var pc,done=false,code=0,tm;
-  function fin(r){if(done)return;done=true;clearTimeout(tm);try{pc.close();}catch(e){}cb(r);}
-  try{pc=new RTCPeerConnection({iceServers:T,iceTransportPolicy:"relay"});}catch(e){cb("fail");return;}
-  pc.onicecandidate=function(e){
-    if(e.candidate&&/ typ relay/.test(e.candidate.candidate))fin("ok");
-    else if(!e.candidate)fin(code===401?"auth":"fail");
-  };
-  pc.onicecandidateerror=function(e){if(e&&e.errorCode)code=e.errorCode;};
-  tm=setTimeout(function(){fin(code===401?"auth":"fail");},15000);
-  try{pc.createDataChannel("t");}catch(e){}
-  pc.createOffer().then(function(o){return pc.setLocalDescription(o);}).catch(function(){fin("fail");});
-}
-el("ttBtn").onclick=function(){
-  var st=el("ttState");st.textContent="Testing… (up to 15 seconds)";
-  turnTest(function(r){st.textContent={ok:"Call connection works ✓ (the TURN server answered).",auth:"The TURN server did not accept the username or password. Check turn-config.js.",fail:"No answer from the TURN server. Check the internet and try again.",none:"No TURN server is set up."}[r];});
-};
-el("ncBtn").onclick=function(){
-  var out=el("ncOut"),b=el("ncBtn");out.textContent="";
-  function line(label,extra,st,last){
-    var d=document.createElement("div");d.className="ncl"+(st?" "+st:"")+(last?" last":"");
-    d.appendChild(document.createTextNode(label));
-    if(extra){var s=document.createElement("span");s.textContent=" "+extra;d.appendChild(s);}
-    out.appendChild(d);
-  }
-  if(!CL.netCheck){line("Cloud is not available right now. Reload the app.","","bad",true);return;}
-  line("Checking… this can take up to a minute on a slow network.","","");
-  b.disabled=true;
-  CL.netCheck(line,function(){b.disabled=false;});
-};
-function ldUi(){var b=el("ldBtn");if(b)b.textContent=lowPref()?"📉 Low data mode: on":"📉 Low data mode: off";}
-el("ldBtn").onclick=function(){try{localStorage.setItem("jyot_lowdata",lowPref()?"0":"1");}catch(e){}ldUi();};
-ldUi();
-function sayName(n){return TX(String(n||"").slice(0,12));}
-var VT={   // what is spoken (Hindi in Devanagari, so the voice reads it well) and what is written in notifications
-  warn:function(left){
-    var m=Math.max(1,Math.ceil(left));
-    return left>0
-      ?{hi:"आपका फोन तीन घंटे से इस्तेमाल नहीं हुआ। "+m+" मिनट में परिवार को अलर्ट जाएगा। ऐप खोलकर आई एम ओके दबाइए।",en:"Your phone has not been used for 3 hours. The family gets an alert in "+m+" minutes. Open the app and press I am OK.",tx:"⏰ "+m+" min left. The family gets an alert. Open the app and press I am OK."}
-      :{hi:"परिवार को अलर्ट चला गया है। ऐप खोलकर आई एम ओके दबाइए।",en:"The family has been alerted. Open the app and press I am OK.",tx:"⚠️ The family was alerted. Open the app and press I am OK."};
-  },
-  alert:function(i){
-    var n=sayName(members[i].n),sl=ub[i]===0;
-    return sl?{hi:n+" ने उठने के समय के बाद ऐप नहीं खोला। एक बार कॉल कर लो।",en:n+" has not opened the app since waking-up time. Please call once.",tx:"⚠️ No app use since wake-up time"}
-             :{hi:n+" ने तीन घंटे से फोन इस्तेमाल नहीं किया। एक बार कॉल कर लो।",en:n+" has not used the phone for 3 hours. Please call once.",tx:"⚠️ No phone use for 3 hours"};
-  }
-};
-// ---------- alerts for others, and the warning for me before my own alert goes out ----------
-var WN={on:false,next:0,left:null},AL=[0,1,2,3].map(function(){return {on:false,mute:false,next:0};}),barSig="";
-function warnLeft(i){   // minutes until my family alert starts (null: not relevant right now)
-  if(i<0||members[i].empty||isAway(i))return null;
-  if(ub[i]>0)return (3-members[i].h)*60;
-  if(force[i])return 0;
-  if(!sleepAt[i])return null;
-  return (deadline(i)-Date.now())/60000;
-}
-function warnOn(i){var l=warnLeft(i);return l!==null&&l<=5;}
-function alertNow(i){return !members[i].empty&&((members[i].h>=3&&ub[i]>0)||(ub[i]===0&&expired(i)));}
-function alertLoop(){
-  if(!CL.on){   // the demo (no family yet): no alert bar, voice or notification. The house still shows the ⚠️.
-    if(WN.on){WN.on=false;NT.close("warn");VO.stop();}
-    for(var d=0;d<4;d++)if(AL[d].on){AL[d].on=false;AL[d].mute=false;NT.close("alert"+d);}
-    renderBar();return;
-  }
-  var now=Date.now(),me=awMine(),left=warnLeft(me),on=left!==null&&left<=5;
-  WN.left=left;
-  if(on&&!WN.on){WN.on=true;WN.next=0;}
-  if(!on&&WN.on){WN.on=false;NT.close("warn");VO.stop();}
-  if(WN.on&&now>=WN.next){
-    WN.next=now+(left>0?60000:120000);
-    var w=VT.warn(left);
-    NT.show("🪔 Jyot",w.tx,"warn",true);
-    if(!document.hidden)SND.alert();
-    VO.say(w.hi,w.en);
-  }
-  for(var i=0;i<4;i++){
-    if(i===me)continue;
-    var a=AL[i],al=alertNow(i);
-    if(al&&!a.on){a.on=true;a.mute=false;a.next=0;}
-    if(!al&&a.on){a.on=false;a.mute=false;NT.close("alert"+i);}
-    if(a.on&&!a.mute&&now>=a.next){
-      a.next=now+300000;   // again every 5 minutes, until that person is OK or you press Mute
-      var t=VT.alert(i);
-      NT.show(members[i].n,t.tx,"alert"+i,true);
-      VO.say(t.hi,t.en);
-    }
-  }
-  renderBar();
-}
-function renderBar(){
-  var bar=el("warnBar");if(!bar)return;
-  var me=awMine(),rows=[],sig="";
-  if(WN.on){var m=Math.max(0,Math.ceil(WN.left));sig+="w"+(WN.left>0?m:"x");rows.push({t:WN.left>0?"⏰ "+m+" min left, then the family gets an alert.":"⚠️ The family was alerted. Press I am OK.",b:"🪔 I am OK",f:function(){iAmOk(me);}});}
-  for(var i=0;i<4;i++)if(i!==me&&AL[i].on&&!AL[i].mute){sig+="a"+i;(function(i){rows.push({t:"⚠️ "+members[i].n+": "+VT.alert(i).tx.replace("⚠️ ",""),b:"Mute",f:function(){AL[i].mute=true;VO.stop();renderBar();}});})(i);}
-  if(sig===barSig)return;barSig=sig;
-  bar.textContent="";
-  rows.forEach(function(r){
-    var d=document.createElement("div");d.className="wl";
-    var s=document.createElement("span");s.className="wt";s.textContent=r.t;d.appendChild(s);
-    var b=document.createElement("button");b.textContent=r.b;b.onclick=r.f;d.appendChild(b);
-    bar.appendChild(d);
-  });
-  bar.hidden=!rows.length;
-  try{document.documentElement.style.setProperty("--wbh",(rows.length?bar.offsetHeight:0)+"px");}catch(e){}   // keep the alert bar from covering the top of a full screen
-}
-setInterval(function(){alertLoop();badgeTick();},1000);
-
-// ---------- permissions: setup screen, help steps, mic test ----------
-var PERM={
-  inApp:function(){var u=navigator.userAgent||"";return /FBAN|FBAV|Instagram|WhatsApp|Snapchat|MicroMessenger|; wv\)/i.test(u);},
-  mic:function(cb){   // granted, denied, prompt or unknown
-    try{if(navigator.permissions&&navigator.permissions.query){navigator.permissions.query({name:"microphone"}).then(function(r){cb(r.state);}).catch(function(){cb("unknown");});return;}}catch(e){}
-    cb("unknown");
-  },
-  askMic:function(cb){
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){cb("unsupported");return;}
-    navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){s.getTracks().forEach(function(t){t.stop();});cb("granted");}).catch(function(e){cb(e&&e.name==="NotFoundError"?"nomic":"denied");});
-  }
-};
-function csUi(){
-  PERM.mic(function(st){
-    var t=st==="granted"?"Microphone: allowed ✓":st==="denied"?"Microphone: blocked ✗ (see the steps below)":st==="prompt"?"Microphone: not asked yet. Tap Allow microphone.":"Microphone: tap Test microphone to check.";
-    el("csState").textContent=t;
-    if(st==="denied"){fillHelp(el("csHelp"));el("csHelp").hidden=false;}else el("csHelp").hidden=true;
-  });
-}
-el("csAllow").onclick=function(){userActed=true;PERM.askMic(function(r){
-  csUi();
-  if(r==="granted")say("Microphone is on.");
-  else if(r==="nomic")say("No microphone was found on this phone.");
-  else{say("The microphone is blocked. Follow the steps below.");fillHelp(el("csHelp"));el("csHelp").hidden=false;}
-});};
-el("csTest").onclick=function(){
-  userActed=true;var b=this;
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==="undefined"){say("This browser cannot record a test.");return;}
-  b.disabled=true;
-  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){
-    csUi();
-    var chunks=[],mr=new MediaRecorder(s),iv=null;
-    try{var a=ac(),src=a.createMediaStreamSource(s),an=a.createAnalyser();an.fftSize=256;src.connect(an);var buf=new Uint8Array(an.frequencyBinCount);
-      iv=setInterval(function(){an.getByteTimeDomainData(buf);var mx=0;for(var k=0;k<buf.length;k++)mx=Math.max(mx,Math.abs(buf[k]-128));el("csBar").style.width=Math.min(100,mx*1.6)+"%";},100);}catch(e){}
-    say("Speak now… (3 seconds)");
-    mr.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
-    mr.onstop=function(){
-      clearInterval(iv);el("csBar").style.width="0";s.getTracks().forEach(function(t){t.stop();});b.disabled=false;
-      var au=new Audio(URL.createObjectURL(new Blob(chunks,{type:mr.mimeType||"audio/webm"})));au.volume=1;
-      say("Playing back…");au.onended=function(){say("If you heard yourself, the microphone and speaker work.");};
-      var p=au.play();if(p&&p.catch)p.catch(function(){say("Could not play the test.");});
-    };
-    mr.start();setTimeout(function(){try{mr.stop();}catch(e){}},3000);
-  }).catch(function(){b.disabled=false;csUi();say("The microphone is blocked. Follow the steps below.");fillHelp(el("csHelp"));el("csHelp").hidden=false;});
-};
-el("csSpk").onclick=function(){
-  userActed=true;
-  if(!soundOn){say("Sound is off. Turn it on in Settings first.");return;}
-  SND.alert();say("Did you hear the beep? If not, turn up the media volume.");
-};
-el("mwFix").onclick=function(){var h=el("cHelp");fillHelp(h);h.hidden=!h.hidden;};
-el("mwTry").onclick=function(){
-  var c=CM.call;if(!c)return;userActed=true;
-  PERM.askMic(function(r){
-    if(CM.call!==c)return;
-    if(r==="granted"){
-      if(c.cloud){var i=c.i,v=c.video;say("The microphone is on now. Calling again.");endCall("ok");setTimeout(function(){callNow(i,v);},900);}
-      else getMedia(c.video,function(s){if(CM.call===c)attachStream(c,s);});
-    }else{fillHelp(el("cHelp"));el("cHelp").hidden=false;}
-  });
-};
-document.addEventListener("visibilitychange",function(){if(!document.hidden)csUi();});
-
-// ---------- language change, splash, first-run introduction ----------
-function afterLang(){
-  if(window.menuUi)menuUi();
-  try{for(var i=0;i<4;i++){if(chs[i]&&chs[i].nm)drawName(chs[i].nm,members[i].n,badgeStr(i));}}catch(e){}
-  try{info();renderLog();pickBar();vcUi();updNt();ldUi();}catch(e){}
-  barSig="";try{renderBar();}catch(e){}
-  if(window.CL&&CL.relang)try{CL.relang();}catch(e){}
-}
-window.afterLang=afterLang;
-var INTRO_KEY="jyot_intro",introAt=0;
-var SETUP_KEY="jyot_setup";
-function introSet(k){
-  introAt=k;
-  for(var i=0;i<5;i++){var pg=el("intP"+i);if(pg)pg.hidden=(i!==k);}
-  var d=el("intDots");if(d&&d.children)for(var j=0;j<4;j++){if(d.children[j])d.children[j].className=(j===k?"on":"");}
-  var setup=(k===4);
-  el("intBtns1").hidden=setup;el("intBtns2").hidden=!setup;el("intDots").style.visibility=setup?"hidden":"";
-  if(setup){
-    el("sRes").textContent="";el("sHelp").hidden=true;
-    el("intAllow").textContent="Allow";el("intAllow").disabled=false;el("intLater").hidden=false;
-    if(PERM.inApp()){var p=document.createElement("p");p.textContent="This link is open inside another app. Open it in Chrome for calls to work.";el("sRes").appendChild(p);}
-  }
-}
-function introShow(k){introSet(k||0);el("intro").classList.add("on");}
-function introEnd(){
-  el("intro").classList.remove("on");
-  try{localStorage.setItem(INTRO_KEY,"1");localStorage.setItem(SETUP_KEY,"1");}catch(e){}
-  csUi();
-}
-el("intNext").onclick=function(){introSet(Math.min(4,introAt+1));};
-el("intSkip").onclick=function(){introSet(4);};
-el("intLater").onclick=introEnd;
-el("intAllow").onclick=function(){
-  userActed=true;var b=this;b.disabled=true;
-  var once=false;
-  function afterNt(){
-    if(once)return;once=true;
-    PERM.askMic(function(r){
-      var box=el("sRes");box.textContent="";
-      var l1=document.createElement("p"),l2=document.createElement("p");
-      l1.textContent=r==="granted"?"🎤 Microphone: allowed ✓":r==="nomic"?"🎤 Microphone: not found on this phone":"🎤 Microphone: not allowed ✗";
-      l2.textContent=(NT.perm()==="granted")?"🔔 Notifications: on ✓":"🔔 Notifications: not allowed";
-      box.appendChild(l1);box.appendChild(l2);
-      if(r!=="granted"){fillHelp(el("sHelp"));el("sHelp").hidden=false;}
-      b.disabled=false;b.textContent="Done";b.onclick=introEnd;el("intLater").hidden=true;
-    });
-  }
-  NT.ask(afterNt);   // the notification question first (it needs a tap), then the microphone
-};
-el("aboutIntro").onclick=function(){introShow(0);};
-(function(){
-  var seen=false;try{seen=localStorage.getItem(INTRO_KEY)==="1";}catch(e){}
-  var sp=el("splash");
-  setTimeout(function(){
-    if(sp&&sp.classList){sp.classList.add("out");}
-    setTimeout(function(){if(sp&&sp.style)sp.style.display="none";},600);
-    if(!seen){introShow(0);return;}
-    var done=false;try{done=localStorage.getItem(SETUP_KEY)==="1";}catch(e){}
-    if(!done)PERM.mic(function(st){
-      if(st==="granted"){try{localStorage.setItem(SETUP_KEY,"1");}catch(e){}return;}
-      introShow(4);
-      if(st==="denied"){fillHelp(el("sHelp"));el("sHelp").hidden=false;}
-    });
-  },2000);
-})();
-
-loadAway();resize();info();csUi();frame();
-window.__s2=1;
