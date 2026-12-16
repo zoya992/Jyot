@@ -192,3 +192,6 @@ body.day{--bg:#f4ead6;--card:#fffaf0;--text:#2b2113;--sub:#6e6455;--btn:#f0a30a;
 .tvbox[hidden]{display:none}
 .tvbox .row{margin:0;flex-wrap:wrap;justify-content:center}
 .tvbox .hint{margin:0;text-align:center;font-size:.85em;opacity:.8}
+
+#awVeh{flex-wrap:wrap;gap:6px}#awVeh button{flex:1 1 44%;min-width:0}
+#awVh{margin:4px 0 0}
