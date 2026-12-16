@@ -52,8 +52,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--btn);outline-of
 .demo{position:absolute;left:0;right:0;top:8px;text-align:center;font-size:12px;color:var(--sub)}
 .mic{height:6px;margin:0 14px;border-radius:3px;background:#243061;overflow:hidden}
 .mic i{display:block;height:100%;width:0;background:#7be0a4}
-.cbtns{display:flex;gap:8px;padding:12px 14px 16px}
-.cbtns button{padding:14px 6px;font-size:14px}
+.cbtns{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 14px 16px}
+.cbtns button{padding:14px 6px;font-size:14px;flex:1 1 28%;min-width:0}
 #ask{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,8,20,.85)}
 .askc{background:var(--card);border-radius:18px;padding:18px;width:100%}
 .askc h2{margin:0 0 6px;font-size:20px}.askc p{margin:0 0 12px;color:var(--sub);font-size:14px}
