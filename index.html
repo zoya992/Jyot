@@ -253,7 +253,18 @@ setTimeout(function(){try{var sp=document.getElementById("splash");if(!sp||sp.st
  var st=[["three",!!window.THREE],["loader",!!(window.THREE&&THREE.GLTFLoader)],["firebase",!!window.firebase],["i18n",!!window.LANGS],["secure",!!window.SEC],["script",!!window.__errs],["cloud",!!window.CL&&"on" in window.CL]].map(function(x){return x[0]+(x[1]?" \u2713":" \u2717");}).join("  ");
  var d=document.createElement("div");d.id="spWait";d.style.cssText="margin-top:16px;color:#c8cfe0;font-size:14px";
  d.innerHTML='Still starting. The network may be slow.<br><span style="font-size:12px;opacity:.8">'+st+'</span><br><button style="margin-top:10px;padding:10px 18px;border-radius:10px;border:0;background:#f5b324;color:#1b1500;font-size:15px" onclick="jyotReset()">Reload</button>';
- sp.appendChild(d);}catch(e){}},12000);
+ sp.appendChild(d);
+ // what the server really holds: the size of each file, whether it is the new version, and whether it can be read at all
+ var info=document.createElement("div");info.style.cssText="margin-top:10px;font-size:11px;opacity:.75;max-width:92vw;word-break:break-word";d.appendChild(info);
+ ["script.js","cloud.js"].forEach(function(f){
+  fetch(f+"?c="+Date.now(),{cache:"no-store"}).then(function(r){return r.text().then(function(t){
+   var line=f+" "+t.length+" bytes";
+   if(f==="script.js")line+=(t.indexOf("window.__errs")>=0?", has error reporter":", NO error reporter")+(t.indexOf("var NOEL")>=0?", safe":", NOT safe")+(t.indexOf("gateAsk")>=0?", bell":", NO bell")+(t.indexOf("tvOffAll")>=0?", tv":", NO tv");
+   if(f==="cloud.js")line+=t.indexOf("CL.bell")>=0?", bell":", NO bell";
+   info.appendChild(document.createTextNode(line));info.appendChild(document.createElement("br"));});
+  }).catch(function(){info.appendChild(document.createTextNode(f+": could not download"));info.appendChild(document.createElement("br"));});
+ });
+ }catch(e){}},12000);
 </script>
 <div class="ov" id="lockOv"><div class="askc"><h2>🔒 Jyot is locked</h2><p id="lkMsg">Enter your PIN.</p><input id="lkIn" class="cl-in" type="password" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="PIN"><div class="row"><button id="lkGo">Unlock</button></div></div></div>
 
