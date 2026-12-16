@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="google" content="notranslate">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebaseapp.com blob: data:; frame-src https://*.firebaseapp.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Jyot 3D Home</title>
@@ -13,7 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Jyot">
-<link rel="stylesheet" href="style.css?v=20261216d">
+<link rel="stylesheet" href="style.css?v=20261216e">
 </head>
 <body>
 <div id="warnBar" hidden role="alert"></div>
@@ -187,6 +188,7 @@
     <p>Jyot is a small private app for families. It shows who is fine, lets you call and message, and tells the family if someone has not used their phone for 3 hours.</p>
     <p class="lbl">Version 1.0</p>
     <div class="row"><button id="aboutIntro" class="alt">Read the introduction again</button></div>
+    <div class="row"><button id="shareBtn">📤 Share Jyot</button></div>
     <div class="row" id="instRow" hidden><button id="instBtn">📲 Install app</button></div>
     <p class="hint" id="instHint" hidden></p>
    </div>
@@ -241,6 +243,11 @@
 <div id="splash" aria-hidden="true"><div class="spIc">🪔</div><h1>Jyot</h1><p>The light of home, close to the heart</p></div>
 <script>
 // still on the splash after 12 seconds: show what has loaded, and let the person reload with a clean start
+function jyotInk(kind){   // text colour that can be read on the splash, dark or cream
+  try{var sp=document.getElementById("splash"),m=(getComputedStyle(sp).backgroundColor||"").match(/\d+/g);
+    var L=m?(0.2126*m[0]+0.7152*m[1]+0.0722*m[2])/255:0;
+    return L>0.55?(kind==="err"?"#9b1c10":"#4a3f2e"):(kind==="err"?"#ffb4a8":"#c8cfe0");}catch(e){return kind==="err"?"#ffb4a8":"#c8cfe0";}
+}
 function jyotReset(){
   var go=function(){location.reload();};
   try{var p=[];
@@ -251,7 +258,7 @@ function jyotReset(){
 }
 setTimeout(function(){try{var sp=document.getElementById("splash");if(!sp||sp.style.display==="none"||sp.classList.contains("out")||document.getElementById("spWait"))return;
  var st=[["three",!!window.THREE],["loader",!!(window.THREE&&THREE.GLTFLoader)],["firebase",!!window.firebase],["i18n",!!window.LANGS],["secure",!!window.SEC],["script",!!window.__errs],["script2",!!window.__s2],["cloud",!!window.CL&&"on" in window.CL]].map(function(x){return x[0]+(x[1]?" \u2713":" \u2717");}).join("  ");
- var d=document.createElement("div");d.id="spWait";d.style.cssText="margin-top:16px;color:#c8cfe0;font-size:14px";
+ var d=document.createElement("div");d.id="spWait";d.style.cssText="margin-top:16px;color:"+jyotInk("sub")+";font-size:14px";
  d.innerHTML='Still starting. The network may be slow.<br><span style="font-size:12px;opacity:.8">'+st+'</span><br><button style="margin-top:10px;padding:10px 18px;border-radius:10px;border:0;background:#f5b324;color:#1b1500;font-size:15px" onclick="jyotReset()">Reload</button>';
  sp.appendChild(d);
  // what the server really holds: the size of each file, whether it is the new version, and whether it can be read at all
@@ -312,8 +319,8 @@ setTimeout(function(){try{var sp=document.getElementById("splash");if(!sp||sp.st
  <div id="ask" hidden><div class="askc"><h2 id="askT"></h2><p id="askP"></p><div class="row"><button id="askMsg" class="alt">Send a message</button><button id="askGo">Call anyway</button></div><button id="askNo" class="alt" style="margin-top:8px;width:100%">Cancel</button></div></div>
 </div>
 
-<script src="firebase-config.js?v=20261216d"></script>
-<script src="turn-config.js?v=20261216d"></script>
+<script src="firebase-config.js?v=20261216e"></script>
+<script src="turn-config.js?v=20261216e"></script>
 <script>
 // Firebase scripts (only for the cloud features). They need internet and a web address (http/https).
 if(location.protocol!=="file:"){["app","auth","firestore"].forEach(function(n){document.write('<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-'+n+'-compat.js"><\/script>');});}
@@ -326,10 +333,37 @@ document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r12
 // optional: GLTFLoader, needed only for real human models (.glb)
 if(window.THREE){document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"><\/script>');}
 </script>
-<script src="i18n.js?v=20261216d"></script>
-<script src="secure.js?v=20261216d"></script>
-<script src="script.js?v=20261216d"></script>
-<script src="script2.js?v=20261216d"></script>
-<script src="cloud.js?v=20261216d"></script>
+<script src="i18n.js?v=20261216e"></script>
+<script src="secure.js?v=20261216e"></script>
+<script src="script.js?v=20261216e"></script>
+<script>
+// the second half of the app and the cloud part load one after the other; if a file has not reached the site yet (an upload still going on), try again a few times
+(function(){
+  var V="20261216e",files=["script2.js","cloud.js"],k=0;
+  function note(t){try{var sp=document.getElementById("splash");if(!sp)return;var m=document.getElementById("spRetry");
+    if(!t){if(m)m.remove();return;}
+    if(!m){m=document.createElement("div");m.id="spRetry";m.style.cssText="margin-top:14px;font-size:14px;color:"+(window.jyotInk?jyotInk("sub"):"#c8cfe0");sp.appendChild(m);}
+    m.textContent=t;}catch(e){}}
+  function give(n){note("");try{window.__errs&&window.__errs.push("Could not load: "+n);}catch(e){}
+    try{var sp=document.getElementById("splash");if(!sp||sp.style.display==="none"||sp.classList.contains("out"))return;
+      var m=document.getElementById("spErr");
+      if(!m){m=document.createElement("pre");m.id="spErr";m.style.cssText="max-width:92vw;white-space:pre-wrap;word-break:break-word;font-size:12px;margin-top:14px;text-align:left";sp.appendChild(m);}
+      m.style.color=window.jyotInk?jyotInk("err"):"#ffb4a8";
+      m.textContent="Jyot could not start.\n"+(window.__errs||[]).slice(0,4).join("\n")+"\nUpload ALL the files again, then reload.";}catch(e){}}
+  function one(){
+    if(k>=files.length){note("");return;}
+    var n=files[k],tries=0;
+    (function go(){
+      var s=document.createElement("script");
+      s.src=n+"?v="+V+(tries?"&r="+tries+"-"+Date.now():"");s.async=false;
+      s.onload=function(){note("");k++;one();};
+      s.onerror=function(){try{s.parentNode.removeChild(s);}catch(e){}tries++;
+        if(tries<6){note("Updating Jyot… one moment");setTimeout(go,600*tries);}else give(n);};
+      document.body.appendChild(s);
+    })();
+  }
+  one();
+})();
+</script>
 </body>
 </html>
