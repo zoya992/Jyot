@@ -486,8 +486,8 @@ function enter(){
 }
 
 // ---------- status (encrypted with the family key) ----------
-function myStatus(){var i=fam.me;return {n:members[i].n,ub:ub[i],ubs:ubs[i],wk:wk[i],sleepAt:sleepAt[i],force:force[i],last:myLast,aw:isAway(i)?{t:away[i].t,u:away[i].u}:null};}
-function mySnap(){var m=fam.me;return [ub[m],ubs[m],wk[m],sleepAt[m],force[m],members[m].n,isAway(m)?away[m].t+away[m].u:""].join("|");}
+function myStatus(){var i=fam.me;return {n:members[i].n,ub:ub[i],ubs:ubs[i],wk:wk[i],sleepAt:sleepAt[i],force:force[i],last:myLast,aw:isAway(i)?{t:away[i].t,u:away[i].u,v:vOK(away[i].v)?away[i].v:""}:null};}
+function mySnap(){var m=fam.me;return [ub[m],ubs[m],wk[m],sleepAt[m],force[m],members[m].n,isAway(m)?away[m].t+away[m].u+(away[m].v||""):""].join("|");}
 function push(){
   if(!fam||!FKkey)return;lastPush=Date.now();dirty=false;
   SEC.seal(FKkey,myStatus(),"st/"+fam.id+"/"+fam.me).then(function(b){
@@ -548,7 +548,7 @@ function applyMembers(rs){
       if(i!==me||firstMem){ub[i]=(typeof s.ub==="number")?s.ub:0.8;ubs[i]=s.ubs||0.8;wk[i]=s.wk||"07:00";sleepAt[i]=s.sleepAt||0;force[i]=s.force||0;}
       if(i!==me)lastAct[i]=s.last||0;
       else if(firstMem&&typeof s.ub==="number"&&s.ub>0&&s.last&&Date.now()-s.last>=(3*3600000-300000)&&!isAway(me))myLast=s.last;   // the warning is still running: only I am OK stops it
-      var aa=s.aw;if(i!==me||(firstMem&&!isAway(me)))away[i]=(aa&&typeof aa.t==="string"&&+aa.u>Date.now())?{t:aa.t.slice(0,40),u:+aa.u}:null;
+      var aa=s.aw;if(i!==me||(firstMem&&!isAway(me)))away[i]=(aa&&typeof aa.t==="string"&&+aa.u>Date.now())?{t:aa.t.slice(0,40),u:+aa.u,v:vOK(aa.v)?aa.v:""}:null;
     }else if(i!==me&&!lastAct[i])lastAct[i]=x.upd||Date.now();
   });
   for(i=0;i<4;i++)if(!seen[i]){away[i]=null;members[i].empty=true;CL.uidOf[i]=null;peers[i]=null;listening[i]=0;}
@@ -607,7 +607,7 @@ function ensureShares(force){
 // ---------- family card ----------
 function statusText(i){
   if(members[i].empty)return "not joined yet";
-  if(isAway(i))return "out: "+away[i].t;
+  if(isAway(i))return "out: "+(vOK(away[i].v)?VEM[away[i].v]+" ":"")+away[i].t;
   if(ub[i]===0)return "sleeping 😴";
   var h=members[i].h;
   return h>=3?"⚠️ no phone use for 3 h":h<1?"active":"last active "+fmt(h)+" ago";
