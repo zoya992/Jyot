@@ -360,6 +360,35 @@ for(var i=0;i<4;i++){
   hb.position.set(bx,by+1.5,0);hb.userData.room=i;scene.add(hb);boxes.push(hb);
 }
 
+// glass in front of every room; a thin curtain that closes when the light is off; a small warm night bulb by the bed
+var NBL=[],CURT=[],curV=[0,0,0,0],nbV=[0,0,0,0];
+(function(){
+  var glassM=new THREE.MeshStandardMaterial({color:0xcfe6ff,roughness:0.1,metalness:0.1,transparent:true,opacity:0.12,depthWrite:false});
+  var cols=[0xe0a9bd,0x9db9de,0xcdb6e8,0xa6d8b6];
+  for(var r=0;r<4;r++)(function(r){
+    var s=(r&1)?1:-1,y=fy(r>>1),a=s*(HX+0.12),b=s*(OX-0.12),w=Math.abs(b-a),cx=(a+b)/2;
+    var gl=new THREE.Mesh(new THREE.BoxGeometry(w,2.95,0.03),glassM);gl.position.set(cx,y+1.475,1.72);scene.add(gl);   // not in the tap targets, so taps pass through
+    GB(w+0.1,0.06,0.08,cx,y+2.95,1.72);GB(w+0.1,0.06,0.08,cx,y+0.03,1.72);
+    [a,b,cx].forEach(function(xx){GB(0.06,2.95,0.07,xx,y+1.475,1.72);});
+    var pm=new THREE.MeshStandardMaterial({color:cols[r],roughness:0.95,transparent:true,opacity:0.5,side:THREE.DoubleSide,depthWrite:false});
+    GB(w+0.1,0.04,0.04,cx,y+2.86,1.64);   // the curtain rod
+    var pair=[];
+    [[a,s],[b,-s]].forEach(function(q){   // one half hangs from each side and slides towards the middle
+      var g=new THREE.Group();g.position.set(q[0],y+1.45,1.64);scene.add(g);
+      var p=new THREE.Mesh(new THREE.BoxGeometry(w/2,2.8,0.03),pm);p.position.x=q[1]*w/4;g.add(p);
+      g.scale.x=0.1;pair.push(g);
+    });
+    CURT.push(pair);
+    var lx=s*5.75,lz=-0.2;
+    B(0.42,0.4,0.4,0x5a3a22,lx,y+0.2,lz);   // little bedside table
+    var nbm=new THREE.MeshBasicMaterial({color:0x3a2a1a});
+    var nb=new THREE.Mesh(new THREE.SphereGeometry(0.1,12,10),nbm);nb.position.set(lx,y+0.52,lz);scene.add(nb);
+    var ng=new THREE.Sprite(new THREE.SpriteMaterial({map:gtex,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));
+    ng.scale.set(1.8,1.8,1);ng.position.set(lx,y+0.55,lz+0.05);scene.add(ng);
+    NBL.push({m:nbm,g:ng});
+  })(r);
+})();
+
 // wall light switches: tap one to turn that room's light on or off
 var sws=[],swHit=[];
 for(var swi=0;swi<4;swi++){
@@ -890,7 +919,7 @@ el("mfile").onchange=function(e){
 el("mrm").onclick=function(){removeModelFrom(chs[sel]);dbDel(sel);say(members[sel].n+": model removed, using the built-in person.");};
 
 // ---------- loop ----------
-var rl=[0,0,0,0],clock=new THREE.Clock(),amber=new THREE.Color(0xffd27a),night=new THREE.Color(0x5a78ff);
+var rl=[0,0,0,0],clock=new THREE.Clock(),amber=new THREE.Color(0xffd27a),night=new THREE.Color(0x5a78ff),nlamp=new THREE.Color(0xff9a4a);
 function awayStep(c,i,aw,dt){
   c.act=-1;c.goal=-1;c.lie=false;
   var s=awaySpot(i);
@@ -1020,10 +1049,14 @@ function frame(){
     // roshni
     rl[i]+=(lvl(h)*ub[i]*(aw?0.2:1)-rl[i])*Math.min(1,dt*2.5);
     var L=rl[i],sleepMode=ub[i]===0;
+    var nvT=(sleepMode&&!members[i].empty)?1:0,k2=Math.min(1,dt*(nvT?0.9:1.5));   // curtain closes slowly, the night bulb comes up
+    curV[i]+=(nvT-curV[i])*k2;nbV[i]+=(nvT-nbV[i])*Math.min(1,dt*2.5);
+    CURT[i][0].scale.x=CURT[i][1].scale.x=0.1+0.9*curV[i];
+    NBL[i].m.color.setRGB(0.23+0.77*nbV[i],0.16+0.5*nbV[i],0.1+0.2*nbV[i]);NBL[i].g.material.opacity=0.9*nbV[i];
     if(fl[i]>0){fl[i]-=dt;L*=(Math.floor(fl[i]*28)%2)?0.25:1;}
     c.g.visible=!members[i].empty&&!c.hid;
-    lights[i].color.copy(sleepMode?night:amber);
-    lights[i].intensity=(sleepMode?0.5:L*2.6)*(dayNow?0.5:1);
+    lights[i].color.copy(sleepMode?nlamp:amber);
+    lights[i].intensity=(sleepMode?0.32:L*2.6)*(dayNow?0.5:1);
     glows[i].material.opacity=Math.min(1,L*0.9)*(dayNow?0.2:1);
     bmats[i].color.setRGB(0.25+0.75*L,0.25+0.7*L,0.2+0.5*L);
     if(members[i].empty){lights[i].intensity=0;glows[i].material.opacity=0;}
@@ -1039,7 +1072,6 @@ function frame(){
       if(c.out||c.lie||!c.g.visible||c.gateWait!==undefined)return false;
       if(Math.abs(c.y-d.f)>1.3)return false;
       var dx=Math.abs(c.x-d.s*HX),dz=Math.abs(c.z-0.9);
-      if(dx<0.55&&dz<0.8&&Math.abs(c.y-d.f)<0.6)return true;   // standing in the doorway
       var w0=c.path[0],w1=c.path[1];
       var go=(w0&&w0.dr&&w0.x*d.s>0)||(w1&&w1.dr&&w1.x*d.s>0&&!w0.gate);   // heading for this door
       return !!go&&dx<2.4&&dz<1.3;
