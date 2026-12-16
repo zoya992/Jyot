@@ -51,6 +51,9 @@
       <label class="lbl" for="awTxt">Status: what are you doing right now?</label>
       <div id="awForm">
         <input id="awTxt" class="cl-in" type="text" maxlength="40" placeholder="for example: I am at work" autocomplete="off">
+        <p class="lbl" id="awVl">How will you go?</p>
+        <div class="row" id="awVeh"><button type="button" data-v="walk">🚶 On foot</button><button type="button" data-v="bike" class="alt">🏍 Motorbike</button><button type="button" data-v="cycle" class="alt">🚲 Cycle</button><button type="button" data-v="car" class="alt">🚗 Car</button></div>
+        <p class="hint" id="awVh" hidden></p>
         <div class="row">
           <select id="awHrs" class="cl-in" aria-label="For how long">
             <option value="1">1 hour</option><option value="2" selected>2 hours</option><option value="4">4 hours</option><option value="8">8 hours</option>
