@@ -145,7 +145,7 @@ var LANG="en";
 ["Last active {u1} ago","आखिरी बार {u1} पहले सक्रिय थे"],
 ["Voice call","वॉइस कॉल"],["Video call","वीडियो कॉल"],["Incoming voice call","आती हुई वॉइस कॉल"],["Incoming video call","आती हुई वीडियो कॉल"],["Calling…","कॉल हो रही है…"],
 ["Decline","काटें"],["Accept","उठाएँ"],["🎤 Mute","🎤 म्यूट"],["🔇 Unmute","🔇 अनम्यूट"],["📷 Camera","📷 कैमरा"],["🚫 Camera off","🚫 कैमरा बंद"],
-["🔊 Speaker","🔊 स्पीकर"],["🔈 Earpiece","🔈 इयरपीस"],["End","खत्म करें"],["Demo: the other side is simulated","डेमो: दूसरी तरफ का जवाब नकली है"],
+["🔊 Speaker","🔊 स्पीकर"],["🔈 Earpiece","🔈 इयरपीस"],["🎧 Headset","🎧 हेडसेट"],["👂 Earpiece","👂 इयरपीस"],["This phone’s browser cannot choose the sound output. Earphones and Bluetooth switch on by themselves. Use the volume keys.","इस फ़ोन का ब्राउज़र आवाज़ का रास्ता नहीं चुनने देता। इयरफ़ोन और ब्लूटूथ अपने आप चालू हो जाते हैं। वॉल्यूम बटन इस्तेमाल करो।"],["No Bluetooth or earphones found.","कोई ब्लूटूथ या इयरफ़ोन नहीं मिला।"],["This phone does not offer the earpiece to the browser.","ये फ़ोन ब्राउज़र को इयरपीस नहीं देता।"],["No speaker found.","कोई स्पीकर नहीं मिला।"],["Could not switch the sound.","आवाज़ बदली नहीं जा सकी।"],["End","खत्म करें"],["Demo: the other side is simulated","डेमो: दूसरी तरफ का जवाब नकली है"],
 ["Call anyway","फिर भी कॉल करें"],["Cancel","रद्द करें"],["No answer","कोई जवाब नहीं"],
 ["Their light is off. Do you still want to call?","उनकी लाइट बंद है। क्या फिर भी कॉल करना चाहते हैं?"],
 ["{1} is sleeping 😴","{1} सो रहे हैं 😴"],
