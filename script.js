@@ -139,7 +139,7 @@ function bed(col,f){
 }
 function plant(x,y,z){B(0.3,0.3,0.3,0x8a5a3a,x,y+0.15,z);var l=new THREE.Mesh(new THREE.SphereGeometry(0.32,12,10),M(0x2e8b57));l.position.set(x,y+0.6,z);scene.add(l);}
 for(var r=0;r<4;r++){bed(r&1,r>>1);}
-plant(0,3,1.45);   // a plant on the upper hall landing
+plant(0,0,-0.15);   // a plant in the middle of the hall, in front of the stairs
 
 // every room: a window (moonlight comes in), an AC, a chair and a telephone
 var winGlass=[],beams=[],phoneM=[],acLed=[];
@@ -361,9 +361,22 @@ for(var i=0;i<4;i++){
 }
 
 // glass in front of every room; a thin curtain that closes when the light is off; a small warm night bulb by the bed
-var NBL=[],CURT=[],curV=[0,0,0,0],nbV=[0,0,0,0];
+var NBL=[],CURT=[],curV=[0,0,0,0],nbV=[0,0,0,0],SD={o:0,l:null,r:null};
 (function(){
   var glassM=new THREE.MeshStandardMaterial({color:0xcfe6ff,roughness:0.1,metalness:0.1,transparent:true,opacity:0.12,depthWrite:false});
+  // upper hall: a gold railing with thin bars along the front edge of the floor
+  GB(3.4,0.07,0.1,0,3.97,1.52);GB(3.4,0.05,0.07,0,3.1,1.52);
+  for(var rb=0;rb<17;rb++)B(0.03,0.85,0.03,0xb8923a,-1.7+rb*0.2125,3.55,1.52);
+  [-1.7,0,1.7].forEach(function(px){GB(0.08,0.98,0.08,px,3.49,1.52);});
+  // ground floor: two sliding glass doors that open when somebody comes to go out or come in
+  GB(3.5,0.07,0.1,0,2.78,1.72);GB(3.5,0.04,0.1,0,0.02,1.72);[-1.72,1.72].forEach(function(px){GB(0.08,2.8,0.1,px,1.4,1.72);});
+  [[-1,"l"],[1,"r"]].forEach(function(q){
+    var g=new THREE.Group();g.position.set(q[0]*0.85,0,1.79);scene.add(g);
+    var p=new THREE.Mesh(new THREE.BoxGeometry(1.64,2.7,0.03),glassM);p.position.y=1.38;g.add(p);
+    GB(0.05,2.72,0.06,q[0]*-0.8,1.38,0,g);GB(0.05,2.72,0.06,q[0]*0.8,1.38,0,g);GB(1.64,0.05,0.06,0,2.72,0,g);GB(1.64,0.05,0.06,0,0.05,0,g);
+    GB(0.03,0.4,0.05,q[0]*-0.7,1.2,0.05,g);   // a little handle
+    SD[q[1]]=g;
+  });
   var cols=[0xe0a9bd,0x9db9de,0xcdb6e8,0xa6d8b6];
   for(var r=0;r<4;r++)(function(r){
     var s=(r&1)?1:-1,y=fy(r>>1),a=s*(HX+0.12),b=s*(OX-0.12),w=Math.abs(b-a),cx=(a+b)/2;
@@ -1066,6 +1079,9 @@ function frame(){
     sws[qs].led.color.setHex(ub[qs]>0?0xffc866:0x5a7aff);
   }
   vehStep(dt);
+  var sdT=chs.some(function(c){return !c.hid&&c.g.visible&&!c.lie&&Math.abs(c.x)<1.5&&c.z>1.2&&c.z<3.4&&c.y<0.6;})?1:0;   // somebody is at the front door
+  SD.o+=(sdT-SD.o)*Math.min(1,dt*4);
+  SD.l.position.x=-0.85-SD.o*1.5;SD.r.position.x=0.85+SD.o*1.5;
   DR.forEach(function(d){
     // a door opens only for someone really going through it (a waypoint of their route is the doorway), or standing in it; passing by in the hall does not open it
     var near=chs.some(function(c){
