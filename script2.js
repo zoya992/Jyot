@@ -94,7 +94,9 @@ try{HN.demo=(localStorage.getItem("jyot_house")||"").slice(0,24);}catch(e){}
   var face=new THREE.Mesh(new THREE.PlaneGeometry(3.1,0.775),new THREE.MeshBasicMaterial({map:tex,transparent:true}));face.position.z=0.056;gp.add(face);
   HN.sp=gp;HN.c=c;HN.tex=tex;
 })();
-function hnText(){return (CL.on?HN.cloud:HN.demo)||"";}
+var HN_DEF="ZOYA HAVEN";   // shown on every house until somebody gives it a name
+function hnCustom(){return (CL.on?HN.cloud:HN.demo)||"";}
+function hnText(){return hnCustom()||HN_DEF;}
 function hnShow(){
   var t=hnText();if(t===HN.shown)return;HN.shown=t;
   if(!HN.sp)return;
@@ -115,8 +117,8 @@ function hnUi(){
   var inp=el("hnIn"),b=el("hnBtn"),h=el("hnHint");if(!inp)return;
   var can=hnCan();
   inp.disabled=!can;b.disabled=!can;
-  h.textContent=can?"Shown above the house.":"Only the admin can change the house name.";
-  if(document.activeElement!==inp)inp.value=hnText();
+  h.textContent=can?"Shown on the house. Empty means ZOYA HAVEN.":"Only the admin can change the house name.";
+  if(document.activeElement!==inp)inp.value=hnCustom();
 }
 el("hnBtn").onclick=function(){
   var t=el("hnIn").value.replace(/\s+/g," ").trim().slice(0,24);
