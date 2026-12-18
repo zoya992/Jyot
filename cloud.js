@@ -483,6 +483,7 @@ function enter(){
     });
   }
   renderFam();renderSec();info();
+  if(CL.afterEnter)try{CL.afterEnter();}catch(e){}
 }
 
 // ---------- status (encrypted with the family key) ----------
@@ -708,6 +709,7 @@ function doDelete(){
     return q.then(function(){return delRefs(calls);});
   });
   p=p.then(function(){return F.collection("bells").where("uids","array-contains",uid).get();}).then(function(qs){var b=[];qs.forEach(function(d){b.push(d.ref);});return delRefs(b);});
+  p=p.then(function(){return CL.beforeDelete?CL.beforeDelete().catch(function(){}):null;});   // contacts: their chats go too
   p=p.then(function(){return delQuery(F.collection("recover").doc(uid).collection("rel"));});
   p=p.then(function(){return delRefs([F.collection("recover").doc(uid),F.collection("joins").doc(uid)]);});
   p=p.then(function(){return delRefs([F.collection("members").doc(String(me)),F.collection("uidx").doc(uid)]);});
@@ -718,6 +720,7 @@ function doDelete(){
   });
 }
 function wipeLocal(){
+  try{if(CL.ctStop)CL.ctStop();}catch(e){}
   unsubs.forEach(function(u){try{u();}catch(e){}});unsubs=[];
   try{var ks=[];for(var k=0;k<localStorage.length;k++)ks.push(localStorage.key(k));ks.forEach(function(x){if(x.indexOf("jyot")===0)localStorage.removeItem(x);});}catch(e){}
   var p=[SEC.vaultWipe()];
@@ -836,6 +839,8 @@ CL.send=function(i,txt){
 };
 
 // ---------- calls (WebRTC; the set-up data is encrypted so the server cannot read or change it) ----------
+function CR(c){return c.ct?c.ct.cref:famRef().collection("calls");}   // where this call lives: the family's calls, or a contact pair's calls
+function cn(c){return c.nm||members[c.i].n;}
 function resetRemote(){var rv=el("rv");rv.srcObject=null;rv.className="";rv.style.display="none";el("rwin").style.display="";}
 function newCall(i,video,incoming,id){
   return {i:i,video:!!video,incoming:incoming,state:"ringing",stream:null,t0:0,tm:null,to:null,an:null,
@@ -869,7 +874,7 @@ function makePc(c,s){
         setTimeout(function(){   // the other phone sends no voice at all: its microphone is probably off
           if(CM.call!==c||c.done||c.state!=="on"||c.micOffShown)return;
           var rs=el("rv").srcObject,tr=rs&&rs.getAudioTracks&&rs.getAudioTracks()[0];
-          if(!tr||tr.muted){c.micOffShown=true;netNote(members[c.i].n+"'s microphone seems off.");}
+          if(!tr||tr.muted){c.micOffShown=true;netNote(cn(c)+"'s microphone seems off.");}
         },5000);
       }
     }
@@ -954,11 +959,11 @@ function qosTick(c){
 }
 function sendCand(c,j){
   SEC.seal(c.key,j,"call/"+c.id+"/cand").then(function(b){
-    return famRef().collection("calls").doc(c.id).collection("cands").add({side:c.incoming?"callee":"caller",iv:b.iv,ct:b.ct,ts:Date.now()});
+    return CR(c).doc(c.id).collection("cands").add({side:c.incoming?"callee":"caller",iv:b.iv,ct:b.ct,ts:Date.now()});
   }).catch(function(){});
 }
 function listenCands(c,side){
-  var u=famRef().collection("calls").doc(c.id).collection("cands").where("side","==",side).onSnapshot(function(qs){
+  var u=CR(c).doc(c.id).collection("cands").where("side","==",side).onSnapshot(function(qs){
     qs.docChanges().forEach(function(ch){
       if(ch.type!=="added")return;
       var d=ch.doc.data();
@@ -974,18 +979,29 @@ CL.call=function(i,video){
   if(CM.call)return;
   var to=CL.uidOf[i];
   if(!to||!peers[i]){say(members[i].n+" has not joined yet.");return;}
-  var c=CM.call=newCall(i,video,false,null);if(typeof tvOffAll==="function")tvOffAll();   // no TV during a call
+  dial(newCall(i,video,false,null),function(){return pkey(i,"m");},{from:String(fam.me),to:String(i),uids:[uid,to],fromUid:uid});
+};
+// a call to a contact (outside the family): the pair's own key seals the set-up, the call lives under the pair
+CL.ctCall=function(ct,video){
+  if(CM.call)return;
+  var c=newCall(-1,video,false,null);c.ct=ct;c.nm=ct.name;
+  dial(c,function(){return Promise.resolve(ct.key);},{from:ct.side});
+};
+function dial(c,keyP,extra){
+  CM.call=c;var video=c.video;if(typeof tvOffAll==="function")tvOffAll();   // no TV during a call
   ovShow("call");el("cmTime").textContent="";el("micb").style.width="0";resetRemote();callUI(c);
   getMedia(video,function(s){
     if(CM.call!==c){if(s)s.getTracks().forEach(function(t){t.stop();});return;}
     attachStream(c,s);ringStart();
-    var ref=famRef().collection("calls").doc();c.id=ref.id;
-    pkey(i,"m").then(function(k){
+    var ref=CR(c).doc();c.id=ref.id;
+    keyP().then(function(k){
       c.key=k;var pc=makePc(c,s);
       return pc.createOffer().then(function(o0){var o={type:o0.type,sdp:lowSdp(o0.sdp)};return pc.setLocalDescription(o).then(function(){return o;});})
         .then(function(o){return SEC.seal(k,{type:o.type,sdp:o.sdp},"call/"+c.id+"/offer");});
     }).then(function(box){
-      return ref.set({from:String(fam.me),to:String(i),uids:[uid,to],fromUid:uid,video:!!video,state:"ringing",offer:box,ts:Date.now(),exp:TS.fromMillis(Date.now()+600000)});
+      var d={video:!!video,state:"ringing",offer:box,ts:Date.now(),exp:TS.fromMillis(Date.now()+600000)};
+      for(var k in extra)d[k]=extra[k];
+      return ref.set(d);
     }).then(function(){
       if(CM.call!==c){ref.update({state:"cancelled"}).catch(function(){});return;}
       c.ready=true;c.outq.splice(0).forEach(function(j){sendCand(c,j);});
@@ -993,13 +1009,14 @@ CL.call=function(i,video){
       c.to=setTimeout(function(){if(CM.call===c&&c.state==="ringing")endCall("missed");},30000);
     }).catch(function(){if(CM.call===c){say("Could not start the call.");c.done=true;endCall("missed");}});
   });
-};
-function ringIn(id,x){
-  if(CM.call){famRef().collection("calls").doc(id).update({state:"busy"}).catch(function(){});return;}
-  var c=CM.call=newCall(parseInt(x.from,10),x.video,true,id);if(typeof tvOffAll==="function")tvOffAll();
+}
+function ringIn(id,x,ct){
+  if(CM.call){(ct?ct.cref:famRef().collection("calls")).doc(id).update({state:"busy"}).catch(function(){});return;}
+  var c=CM.call=newCall(ct?-1:parseInt(x.from,10),x.video,true,id);if(ct){c.ct=ct;c.nm=ct.name;}
+  if(typeof tvOffAll==="function")tvOffAll();
   c.offer=x.offer;
   ovShow("call");el("cmTime").textContent="";el("micb").style.width="0";resetRemote();callUI(c);ringStart();
-  NT.show(members[c.i].n,x.video?"📞 Incoming video call":"📞 Incoming voice call","call",true);
+  NT.show(cn(c),x.video?"📞 Incoming video call":"📞 Incoming voice call","call",true);
   c.to=setTimeout(function(){if(CM.call===c&&c.state==="ringing")endCall("missed");},30000);
 }
 CL.accept=function(c){
@@ -1009,13 +1026,13 @@ CL.accept=function(c){
   getMedia(c.video,function(s){
     if(CM.call!==c){if(s)s.getTracks().forEach(function(t){t.stop();});return;}
     attachStream(c,s);
-    pkey(c.i,"m").then(function(k){
+    (c.ct?Promise.resolve(c.ct.key):pkey(c.i,"m")).then(function(k){
       c.key=k;var pc=makePc(c,s);
       return SEC.open(k,c.offer,"call/"+c.id+"/offer").then(function(o){return pc.setRemoteDescription(o);})
         .then(function(){flush(c);return pc.createAnswer();}).then(function(a0){var a={type:a0.type,sdp:lowSdp(a0.sdp)};return pc.setLocalDescription(a).then(function(){return a;});})
         .then(function(a){return SEC.seal(k,{type:a.type,sdp:a.sdp},"call/"+c.id+"/answer");});
     }).then(function(box){
-      return famRef().collection("calls").doc(c.id).update({answer:box,state:"on"});
+      return CR(c).doc(c.id).update({answer:box,state:"on"});
     }).then(function(){
       if(CM.call!==c)return;
       listenCands(c,"caller");connect(c);
@@ -1026,15 +1043,15 @@ CL.decline=function(c){endCall("declined");};
 CL.endCall=function(c,res){
   clearTimeout(c.to);
   NT.close("call");
-  if(c.incoming&&!c.t0&&res!=="declined")VO.say(sayName(members[c.i].n)+" की कॉल छूट गई।","Missed call from "+sayName(members[c.i].n)+".");
-  if(c.incoming&&!c.t0&&res!=="declined"&&document.hidden)NT.show(members[c.i].n,c.video?"📵 Missed video call":"📵 Missed voice call","miss"+c.i);
+  if(c.incoming&&!c.t0&&res!=="declined")VO.say(sayName(cn(c))+" की कॉल छूट गई।","Missed call from "+sayName(cn(c))+".");
+  if(c.incoming&&!c.t0&&res!=="declined"&&document.hidden)NT.show(cn(c),c.video?"📵 Missed video call":"📵 Missed voice call","miss"+(c.ct?c.ct.pid:c.i));
   c.unsubs.forEach(function(u){try{u();}catch(e){}});c.unsubs=[];
   if(c.pc){try{c.pc.close();}catch(e){}c.pc=null;}
   resetRemote();
   if(c.id&&!c.done){
     c.done=true;
     var st=res==="declined"?"declined":(c.t0?"ended":(c.incoming?"missed":"cancelled"));
-    var ref=famRef().collection("calls").doc(c.id);
+    var ref=CR(c).doc(c.id);
     ref.update({state:st,ended:Date.now()}).catch(function(){});
     if(!c.incoming)setTimeout(function(){delQuery(ref.collection("cands")).then(function(){return ref.delete();}).catch(function(){});},8000);
   }
@@ -1092,4 +1109,7 @@ function onCallDoc(c,x){
   else if(st==="busy"||st==="missed"||st==="cancelled"){c.done=true;endCall("missed");}
   else if(st==="ended"){c.done=true;endCall("ok");}
 }
+CL.ctRing=function(ct,id,x){ringIn(id,x,ct);};
+CL.onCallDoc=function(c,x){onCallDoc(c,x);};
+CL.X=function(){return {db:db,uid:uid,fam:fam,V:V,TS:TS,FV:FV,modal:modal,mk:mk,btn:btn,inp:inp,row:row,copyText:copyText,retDays:retDays,lget:lget,lset:lset,note:note,famRef:famRef};};
 })();
