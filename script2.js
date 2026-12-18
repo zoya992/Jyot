@@ -173,15 +173,17 @@ function ringStart(){
 function ringStop(){if(ringIv){clearInterval(ringIv);ringIv=null;}}
 function callUI(c){
   var rw=el("rwin");
-  rw.className="rwin"+((c.state==="on"&&ub[c.i]!==0)?" lit talk":"")+(c.state==="on"?" on":"")+((c.state==="ringing"&&c.incoming)?" ring":"");
-  avSet(c.i);
-  el("cmName").textContent=members[c.i].n;
+  rw.className="rwin"+((c.state==="on"&&!cSleep(c))?" lit talk":"")+(c.state==="on"?" on":"")+((c.state==="ringing"&&c.incoming)?" ring":"");
+  avSet(c.i>=0?c.i:GUEST);
+  el("cmName").textContent=cName(c);
   el("cmState").textContent=c.state==="ringing"?(c.incoming?"Incoming "+(c.video?"video":"voice")+" call":"Calling…"):(c.video?"Video call":"Voice call");
   el("cIn").hidden=!(c.state==="ringing"&&c.incoming);
   el("cOut").hidden=(c.state==="ringing"&&c.incoming);
   var hv=!!(c.video&&c.stream&&c.stream.getVideoTracks().length);
   el("lv").style.display=hv?"block":"none";
   el("cFlip").style.display=hv?"":"none";
+  el("cMin").hidden=(c.state==="ringing"&&c.incoming);   // an incoming call must be answered or declined first
+  try{miniTick();}catch(e){}
 }
 function lowPref(){try{return localStorage.getItem("jyot_lowdata")==="1";}catch(e){return false;}}
 function lowData(){   // the person turned it on, or the phone says the network is 2G
@@ -232,6 +234,7 @@ function connect(c){
   if(c.cloud&&window.qosStart)qosStart(c);
   c.tm=setInterval(function(){
     el("cmTime").textContent=fmtDur(Math.floor((Date.now()-c.t0)/1000));
+    try{miniTick();}catch(e){}
     if(c.micOffShown&&remLevel(c)>0.12){c.micOffShown=false;netNote("");}
     if(c.an){c.an.getByteTimeDomainData(c.buf);var mx=0;for(var k=0;k<c.buf.length;k++)mx=Math.max(mx,Math.abs(c.buf[k]-128));el("micb").style.width=Math.min(100,mx*1.6)+"%";}
   },200);
@@ -261,14 +264,16 @@ function endCall(res){
   if(c.stream)c.stream.getTracks().forEach(function(t){t.stop();});
   el("lv").srcObject=null;el("micWarn").hidden=true;netNote("");el("micRow").style.display="";el("mhint").style.display="";
   var dur=c.t0?Math.floor((Date.now()-c.t0)/1000):0;
-  CM.calls.unshift({i:c.i,video:c.video,inc:c.incoming,res:c.t0?"ok":(res||"missed"),dur:dur,ts:Date.now()});
-  CM.calls=CM.calls.slice(0,20);cmSave();CM.call=null;ovHide();renderLog();
-  if(c.incoming&&!c.t0&&(res||"missed")==="missed"){var bm=BS();bm.ms[c.i]=(bm.ms[c.i]||0)+1;bsSave();}   // a missed call: a mark on their name
+  if(c.i>=0){CM.calls.unshift({i:c.i,video:c.video,inc:c.incoming,res:c.t0?"ok":(res||"missed"),dur:dur,ts:Date.now()});
+  CM.calls=CM.calls.slice(0,20);cmSave();}   // calls with contacts are not in the family log
+  try{miniSet(false);if(document.pictureInPictureElement)document.exitPictureInPicture().catch(function(){});}catch(e){}
+  CM.call=null;ovHide();renderLog();
+  if(c.i>=0&&c.incoming&&!c.t0&&(res||"missed")==="missed"){var bm=BS();bm.ms[c.i]=(bm.ms[c.i]||0)+1;bsSave();}   // a missed call: a mark on their name
   badges();
-  say(c.t0?"Call with "+members[c.i].n+" ended ("+fmtDur(dur)+").":"Call with "+members[c.i].n+": "+(res==="declined"?"declined.":"no answer."));
+  say(c.t0?"Call with "+cName(c)+" ended ("+fmtDur(dur)+").":"Call with "+cName(c)+": "+(res==="declined"?"declined.":"no answer."));
 }
 function tryCall(i,video){
-  if(CM.call)return;
+  if(CM.call){say("You are already on a call.");return;}
   if(ub[i]===0){
     el("askT").textContent=members[i].n+" is sleeping 😴";el("askP").textContent="Their light is off. Do you still want to call?";
     CM.pend={i:i,video:video};el("ov").classList.add("on");el("pChat").hidden=true;el("pCall").hidden=true;el("ask").hidden=false;return;
@@ -303,6 +308,73 @@ el("cSim").onclick=function(){
 el("cAcc").onclick=function(){var c=CM.call;if(!c)return;if(c.cloud){CL.accept(c);return;}ringStop();getMedia(c.video,function(s){if(CM.call!==c){if(s)s.getTracks().forEach(function(t){t.stop();});return;}attachStream(c,s);connect(c);});};
 el("cDecl").onclick=function(){var c=CM.call;if(c&&c.cloud){CL.decline(c);return;}endCall("declined");};
 el("cEnd").onclick=function(){endCall("ok");};
+// ---------- minimize a running call: a bar at the top, and a small video window for video calls ----------
+var PipOK=false;try{PipOK=!!(document.pictureInPictureEnabled&&window.HTMLVideoElement&&HTMLVideoElement.prototype.requestPictureInPicture);}catch(e){}
+function miniSet(on){
+  CM.mini=!!on;
+  var b=el("callBar"),f=el("callFloat");
+  b.hidden=!on;
+  if(!on){f.hidden=true;try{el("rv2").srcObject=null;}catch(e){}}
+  try{document.documentElement.style.setProperty("--cbh",(on?b.offsetHeight+6:0)+"px");}catch(e){}
+  if(on)miniTick();
+}
+function miniTick(){
+  var c=CM.call;if(!c)return;
+  var vv=el("rv"),rem=!!(vv.className==="big"&&vv.srcObject);
+  el("cPip").hidden=!(PipOK&&c.video&&c.state==="on"&&rem);
+  if(!CM.mini)return;
+  el("cbName").textContent=cName(c);
+  el("cbIc").textContent=c.video?"🎥":"📞";
+  el("cbTime").textContent=c.state==="on"?fmtDur(Math.floor((Date.now()-c.t0)/1000)):"Calling…";
+  el("cbWarn").hidden=!(c.micOffShown||!el("micWarn").hidden);   // the other person cannot hear: tap to fix
+  var t=c.stream&&c.stream.getAudioTracks&&c.stream.getAudioTracks()[0];
+  el("cbMute").textContent=(t&&!t.enabled)?"🔇":"🎤";
+  var f=el("callFloat"),show=!!(c.video&&rem&&!document.pictureInPictureElement);
+  f.hidden=!show;
+  if(show){var r2=el("rv2");if(r2.srcObject!==vv.srcObject){r2.srcObject=vv.srcObject;var p=r2.play();if(p&&p.catch)p.catch(function(){});}}
+}
+function minimizeCall(){
+  var c=CM.call;if(!c||(c.incoming&&c.state==="ringing"))return;
+  ovHide();miniSet(true);
+}
+function restoreCall(){
+  var c=CM.call;if(!c)return;
+  miniSet(false);
+  ["ctOv","setOv"].forEach(function(id){try{el(id).classList.remove("on");}catch(e){}});   // other full screens step aside
+  ovShow("call");callUI(c);
+}
+el("cMin").onclick=minimizeCall;
+el("cbOpen").onclick=restoreCall;
+el("cbMute").onclick=function(){el("cMute").onclick();miniTick();};
+el("cbEnd").onclick=function(){endCall("ok");};
+el("cPip").onclick=function(){
+  var v=el("rv");
+  if(document.pictureInPictureElement){document.exitPictureInPicture().catch(function(){});return;}
+  if(!v.requestPictureInPicture){say("Picture in picture is not available on this phone.");return;}
+  v.requestPictureInPicture().then(function(){minimizeCall();}).catch(function(){say("Picture in picture is not available on this phone.");});
+};
+// when the person leaves Chrome during a video call, Chrome may open the picture in picture window by itself
+try{if(navigator.mediaSession&&navigator.mediaSession.setActionHandler)navigator.mediaSession.setActionHandler("enterpictureinpicture",function(){
+  var c=CM.call,v=el("rv");if(c&&c.video&&c.state==="on"&&v.requestPictureInPicture)v.requestPictureInPicture().catch(function(){});
+});}catch(e){}
+// drag the small video window; a tap on it opens the call again
+(function(){
+  var f=el("callFloat"),sx=0,sy=0,ox=0,oy=0,mv=false,dn=false;
+  f.addEventListener("pointerdown",function(e){dn=true;mv=false;sx=e.clientX;sy=e.clientY;var r=f.getBoundingClientRect();ox=r.left;oy=r.top;try{f.setPointerCapture(e.pointerId);}catch(x){}});
+  f.addEventListener("pointermove",function(e){
+    if(!dn)return;var dx=e.clientX-sx,dy=e.clientY-sy;
+    if(!mv&&Math.abs(dx)+Math.abs(dy)<8)return;mv=true;
+    var W=window.innerWidth,H=window.innerHeight,w=f.offsetWidth,h=f.offsetHeight;
+    f.style.left=Math.max(4,Math.min(W-w-4,ox+dx))+"px";f.style.top=Math.max(4,Math.min(H-h-4,oy+dy))+"px";f.style.right="auto";f.style.bottom="auto";
+  });
+  f.addEventListener("pointerup",function(){
+    if(!dn)return;dn=false;
+    if(!mv){restoreCall();return;}
+    var r=f.getBoundingClientRect(),W=window.innerWidth;f.style.left=((r.left+r.width/2<W/2)?8:W-r.width-8)+"px";   // rest against the nearer side
+  });
+  f.addEventListener("pointercancel",function(){dn=false;});
+})();
+
 el("cMute").onclick=function(){var c=CM.call,t=c&&c.stream&&c.stream.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;this.textContent=t.enabled?"🎤 Mute":"🔇 Unmute";};
 el("cCam").onclick=function(){var c=CM.call,t=c&&c.stream&&c.stream.getVideoTracks()[0];if(!t){say("This is a voice call, so the camera is off.");return;}t.enabled=!t.enabled;el("lv").style.opacity=t.enabled?1:0.15;this.textContent=t.enabled?"📷 Camera":"🚫 Camera off";};
 el("cFlip").onclick=function(){   // switch between the front and the back camera, without ending the call
@@ -452,8 +524,11 @@ applyTheme();
 
 // cartoon face in the call screen: it talks while the other person talks
 function hx(n){return "#"+("000000"+n.toString(16)).slice(-6);}
+var GUEST={skin:0xdcb08a,hair:0x3a2a1f,shirt:0x5f7f9f,long:0};   // the face for a contact outside the family
+function cName(c){return c.nm||members[c.i].n;}
+function cSleep(c){return c.i>=0&&ub[c.i]===0;}
 function avSet(i){
-  var m=members[i],h=hx(m.hair);
+  var m=typeof i==="object"?i:members[i],h=hx(m.hair);
   el("avHead").setAttribute("fill",hx(m.skin));el("avNeck").setAttribute("fill",hx(m.skin));
   ["avHair","avHairB","avB1","avB2"].forEach(function(id){el(id).setAttribute("fill",h);});
   el("avShirt").setAttribute("fill",hx(m.shirt));
@@ -468,7 +543,7 @@ function remLevel(c){
 var avLev=0;
 function avTick(T){
   var c=CM.call;if(!c||el("pCall").hidden)return;
-  var slp=ub[c.i]===0,lev=0;
+  var slp=cSleep(c),lev=0;
   if(c.state==="on"&&!slp)lev=c.cloud?remLevel(c):Math.max(0,Math.sin(T*9)*Math.sin(T*2.3)*0.9+0.15);
   avLev+=(lev-avLev)*0.45;
   var mo=el("avMouth");mo.setAttribute("ry",(2.5+avLev*13).toFixed(1));mo.setAttribute("rx",(15-avLev*4).toFixed(1));
@@ -779,7 +854,7 @@ el("mwTry").onclick=function(){
   PERM.askMic(function(r){
     if(CM.call!==c)return;
     if(r==="granted"){
-      if(c.cloud){var i=c.i,v=c.video;say("The microphone is on now. Calling again.");endCall("ok");setTimeout(function(){callNow(i,v);},900);}
+      if(c.cloud){var i=c.i,v=c.video,ct=c.ct;say("The microphone is on now. Calling again.");endCall("ok");setTimeout(function(){if(ct)CL.ctCall(ct,v);else callNow(i,v);},900);}
       else getMedia(c.video,function(s){if(CM.call===c)attachStream(c,s);});
     }else{fillHelp(el("cHelp"));el("cHelp").hidden=false;}
   });
