@@ -22,7 +22,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--btn);outline-of
 .hint{font-size:12px;color:var(--sub);text-align:center;margin-top:10px}
 
 /* messages and calls */
-.ov{position:fixed;inset:0;z-index:50;background:#0b1230;display:none;flex-direction:column;max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + var(--wbh,0px)) 0 env(safe-area-inset-bottom,0px)}
+.ov{position:fixed;inset:0;z-index:50;background:#0b1230;display:none;flex-direction:column;max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + var(--wbh,0px) + var(--cbh,0px)) 0 env(safe-area-inset-bottom,0px)}
 .ov.on{display:flex}
 .ov section{display:flex;flex-direction:column;flex:1;min-height:0}
 .ov [hidden]{display:none!important}
@@ -188,10 +188,36 @@ body.day{--bg:#f4ead6;--card:#fffaf0;--text:#2b2113;--sub:#6e6455;--btn:#f0a30a;
 @media (prefers-reduced-motion:no-preference){.bellbox:not([hidden]){animation:bellin .25s ease-out}}
 @keyframes bellin{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
 
-.tvbox{position:fixed;left:50%;top:calc(var(--wbh,0px) + 60px);transform:translateX(-50%);z-index:115;background:#1c1a26;color:#f3e9d2;border:1px solid #6f8fa0;border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.55);display:flex;gap:8px;flex-direction:column;align-items:center;width:min(92vw,380px)}
+.tvbox{position:fixed;left:50%;top:calc(var(--wbh,0px) + var(--cbh,0px) + 60px);transform:translateX(-50%);z-index:115;background:#1c1a26;color:#f3e9d2;border:1px solid #6f8fa0;border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.55);display:flex;gap:8px;flex-direction:column;align-items:center;width:min(92vw,380px)}
 .tvbox[hidden]{display:none}
 .tvbox .row{margin:0;flex-wrap:wrap;justify-content:center}
 .tvbox .hint{margin:0;text-align:center;font-size:.85em;opacity:.8}
 
 #awVeh{flex-wrap:wrap;gap:6px}#awVeh button{flex:1 1 44%;min-width:0}
 #awVh{margin:4px 0 0}
+
+/* contacts: people outside the family */
+.topbtns{display:flex;gap:8px}
+#ctBtn{flex:none;height:44px;min-width:44px;padding:0 10px;border-radius:22px;font-size:18px}
+#ctRows{overflow:auto;padding:10px 14px;display:flex;flex-direction:column;gap:8px;flex:0 1 auto}
+.cthint{margin:0;padding:6px 18px;color:var(--sub);font-size:14px}
+.ctrow{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:10px 12px;border-radius:16px}
+.ctav{flex:none;width:42px;height:42px;border-radius:50%;background:#243061;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+.ctmid{flex:1;min-width:0;display:flex;flex-direction:column}
+.ctmid b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctmid small{color:var(--sub);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ctn{flex:none;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#e0524d;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.ctcode{font:700 28px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:3px;text-align:center;padding:12px 6px;margin:8px 0;border-radius:14px;background:#243061;user-select:all}
+#ctMsgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+
+/* a running call, minimized: a bar at the top and (video) a small window */
+#callBar{position:sticky;top:var(--wbh,0px);z-index:60;display:flex;align-items:center;gap:6px;margin:0 0 6px;padding:5px 6px;border-radius:24px;background:#1f7a4f;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#callBar[hidden],#callFloat[hidden]{display:none}
+#callBar button{flex:none;min-width:40px;height:40px;padding:0 8px;border-radius:20px;background:rgba(255,255,255,.16);color:#fff;font-size:18px}
+#callBar #cbOpen{flex:1;min-width:0;display:flex;align-items:center;gap:8px;justify-content:flex-start;font-size:15px;text-align:start;overflow:hidden;white-space:nowrap}
+#callBar #cbOpen b{overflow:hidden;text-overflow:ellipsis}
+#callBar #cbOpen small{font-size:13px;opacity:.9}
+#callBar #cbEnd{background:#b3283a}
+#callFloat{position:fixed;right:10px;bottom:150px;width:96px;height:128px;z-index:65;border-radius:14px;overflow:hidden;border:2px solid #7d86b3;background:#000;touch-action:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+#callFloat video{width:100%;height:100%;object-fit:cover;pointer-events:none;display:block}
+.ovh small#cmTime{flex:none}
