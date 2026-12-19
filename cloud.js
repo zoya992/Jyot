@@ -807,7 +807,7 @@ function listenThread(j){
     pkey(j,"m").then(function(k){
       return Promise.all(docs.map(function(d){
         var mine=d.x.from===String(fam.me);
-        return SEC.open(k,d.x,aadMsg(pid,d.x.from,d.x.ts)).then(function(o){return {id:d.id,me:mine,t:o.t,ts:d.x.ts};})
+        return SEC.open(k,d.x,aadMsg(pid,d.x.from,d.x.ts)).then(function(o){return {id:d.id,me:mine,t:o.t,q:o.q?1:0,ts:d.x.ts};})
           .catch(function(){return {id:d.id,me:mine,t:"🔒 This message cannot be opened.",ts:d.x.ts};});
       }));
     }).then(function(list){
@@ -815,6 +815,7 @@ function listenThread(j){
       added.forEach(function(id){
         var m=list.filter(function(e){return e.id===id;})[0];
         if(!m||m.me)return;
+        if(m.q){if(window.nightIn)nightIn(j);else say("🌙 "+members[j].n);return;}   // a silent good night: no sound, no vibration, no notification
         phoneMsg(j,4);   // the sender's cartoon holds a phone for a moment (only on this phone)
         var open=(CM.chat===j&&!el("pChat").hidden&&el("ov").classList.contains("on"));
         if(!open){say("💬 "+members[j].n+": "+m.t);bubble(chs[j],"💬",2.5);}
@@ -828,15 +829,15 @@ function listenThread(j){
   },function(){}));
 }
 CL.thread=function(i){return threads[i]||[];};
-CL.send=function(i,txt){
+CL.send=function(i,txt,quiet){   // quiet = the silent "Good night" of the night companion
   if(!peers[i]){say(members[i].n+" has not joined yet.");return;}
   var ts=Date.now(),pid=pairId(fam.me,i),days=retDays();
-  pkey(i,"m").then(function(k){return SEC.seal(k,{t:String(txt).slice(0,300)},aadMsg(pid,String(fam.me),ts));}).then(function(b){
+  pkey(i,"m").then(function(k){return SEC.seal(k,quiet?{t:String(txt).slice(0,300),q:1}:{t:String(txt).slice(0,300)},aadMsg(pid,String(fam.me),ts));}).then(function(b){
     var d={from:String(fam.me),ts:ts,iv:b.iv,ct:b.ct};
     if(days>0)d.exp=TS.fromMillis(ts+days*86400000);
     return famRef().collection("threads").doc(pid).collection("msgs").add(d);
   }).catch(function(){say("The message could not be sent.");});
-  SND.select();
+  if(!quiet)SND.select();
 };
 
 // ---------- calls (WebRTC; the set-up data is encrypted so the server cannot read or change it) ----------
