@@ -106,12 +106,12 @@ var halo=new THREE.Sprite(new THREE.SpriteMaterial({map:radial("rgba(255,255,255
 halo.scale.set(16,16,1);halo.position.copy(moon.position);scene.add(halo);   // soft glow around the moon
 
 // house structure: two rooms on each side and a hall with the stairs in the middle, so nobody has to walk through another person's room
-var HW=1.75,HX=1.8,OX=6.375;   // HW: how far the rooms moved out; inner walls at x=+-HX, outer walls at x=+-OX
+var HW=1.15,HX=1.2,OX=5.775;   // HW: how far the rooms moved out; inner walls at x=+-HX, outer walls at x=+-OX
 function SX(x){return x<0?x-HW:x+HW;}
-B(13.2,0.3,4.2,0xe6e0d2,0,-0.15,0.4);                       // foundation
+B(12.0,0.3,4.2,0xe6e0d2,0,-0.15,0.4);                       // foundation
 [-OX,OX].forEach(function(x){B(0.25,6.25,3.45,0xeee4cc,x,3.0,0);});   // outer walls
-[[-4.1,0xe3cfc4,3],[4.1,0x6f8fa0,3],[-4.1,0xd9c8a3,0],[4.1,0x8fae9b,0]].forEach(function(r){B(4.8,3,0.2,r[1],r[0],r[2]+1.5,-1.7);});   // back walls of the rooms
-[0,3].forEach(function(f){B(3.4,3,0.2,0xe8dfcc,0,f+1.5,-1.7);});   // back wall of the hall
+[[-3.5,0xe3cfc4,3],[3.5,0x6f8fa0,3],[-3.5,0xd9c8a3,0],[3.5,0x8fae9b,0]].forEach(function(r){B(4.8,3,0.2,r[1],r[0],r[2]+1.5,-1.7);});   // back walls of the rooms
+[0,3].forEach(function(f){B(2.2,3,0.2,0xe8dfcc,0,f+1.5,-1.7);});   // back wall of the hall
 var DR=[];   // the doors: [-1,1] = left or right of the hall, f = floor height
 [-1,1].forEach(function(sd){[0,3].forEach(function(f){
   var x=sd*HX;   // wall between a room and the hall, with a doorway at z 0.3 to 1.5
@@ -122,9 +122,9 @@ var DR=[];   // the doors: [-1,1] = left or right of the hall, f = floor height
   DR.push({g:g,s:sd,f:f,o:0});
 });});
 // upper floor: the whole width, with one opening for the spiral stairs (x -0.9..0.9, z -1.6..0.05)
-B(12.5,0.25,1.55,0x8a6f4c,0,2.875,0.825);B(5.35,0.25,1.65,0x8a6f4c,-3.575,2.875,-0.775);B(5.35,0.25,1.65,0x8a6f4c,3.575,2.875,-0.775);
-B(13.2,0.25,3.6,0xcfc4ae,0,6.125,0);                          // roof slab
-[-1,1].forEach(function(s){var r=new THREE.Mesh(new THREE.BoxGeometry(7.3,0.22,4.2),M(0x3b4252));r.rotation.z=-s*0.3;r.position.set(s*3.45,7.05,0);scene.add(r);});
+B(11.3,0.25,1.55,0x8a6f4c,0,2.875,0.825);B(4.75,0.25,1.65,0x8a6f4c,-3.275,2.875,-0.775);B(4.75,0.25,1.65,0x8a6f4c,3.275,2.875,-0.775);
+B(12.0,0.25,3.6,0xcfc4ae,0,6.125,0);                          // roof slab
+[-1,1].forEach(function(s){var r=new THREE.Mesh(new THREE.BoxGeometry(6.7,0.22,4.2),M(0x3b4252));r.rotation.z=-s*0.3;r.position.set(s*3.15,7.05,0);scene.add(r);});
 // a round (spiral) staircase at the back of the hall: 16 steps once round a gold pole; you step on at the front and step off at the front again
 var SP={cx:0,cz:-0.775,R:0.78,N:16,t0:100*Math.PI/180,dt:22.5*Math.PI/180};
 function spY(k){return (k+1)*3/SP.N;}
@@ -154,7 +154,7 @@ function spAt(k,r){var a=SP.t0+k*SP.dt;return {x:SP.cx+r*Math.cos(a),z:SP.cz+r*M
     GB(0.4,0.06,0.06,sd*0.7,3.88,0.05);
   });
 })();
-[0,3].forEach(function(f){B(12.4,0.07,0.07,0xc9a24a,0,f+0.03,1.6);});
+[0,3].forEach(function(f){B(11.2,0.07,0.07,0xc9a24a,0,f+0.03,1.6);});
 
 // room furniture
 var CX=[-2.35-HW,2.35+HW];
@@ -169,14 +169,15 @@ for(var r=0;r<4;r++){bed(r&1,r>>1);}
 // a two-seat sofa in front of the TV in every room (the TV is on the wall next to the hall)
 function sofa(r){
   var s=(r&1)?1:-1,y=fy(r>>1),c1=[0x7a3b5c,0x2c5d63,0x4a5a8a,0x3a6b4a][r],c2=[0x94506f,0x3a7a82,0x5d70a6,0x4b8a5e][r];
-  B(0.78,0.26,1.56,c1,s*3.65,y+0.13,0.3);
-  B(0.6,0.12,0.72,c2,s*3.58,y+0.32,0.3-0.37);B(0.6,0.12,0.72,c2,s*3.58,y+0.32,0.3+0.37);
-  B(0.16,0.52,1.56,c1,s*3.98,y+0.52,0.3);
-  B(0.78,0.3,0.12,c1,s*3.65,y+0.41,0.3-0.72);B(0.78,0.3,0.12,c1,s*3.65,y+0.41,0.3+0.72);
-  [[-0.3,-0.72],[-0.3,0.72],[0.3,-0.72],[0.3,0.72]].forEach(function(q){GB(0.06,0.06,0.06,s*3.65+q[0],y+0.03,0.3+q[1]);});
+  var sc0=s*(HW+1.9);   // the sofa stands 1.9 m from the room's inner wall
+  B(0.78,0.26,1.56,c1,sc0,y+0.13,0.3);
+  B(0.6,0.12,0.72,c2,s*(HW+1.83),y+0.32,0.3-0.37);B(0.6,0.12,0.72,c2,s*(HW+1.83),y+0.32,0.3+0.37);
+  B(0.16,0.52,1.56,c1,s*(HW+2.23),y+0.52,0.3);
+  B(0.78,0.3,0.12,c1,sc0,y+0.41,0.3-0.72);B(0.78,0.3,0.12,c1,sc0,y+0.41,0.3+0.72);
+  [[-0.3,-0.72],[-0.3,0.72],[0.3,-0.72],[0.3,0.72]].forEach(function(q){GB(0.06,0.06,0.06,sc0+q[0],y+0.03,0.3+q[1]);});
 }
 for(var r=0;r<4;r++)sofa(r);
-plant(-1.45,0,-1.3);plant(1.45,0,-1.3);   // two plants in the back corners of the hall, beside the stairs
+plant(-0.95,0,-1.45);plant(0.95,0,-1.45);   // two plants in the back corners of the hall, beside the stairs
 
 // every room: a window (moonlight comes in), an AC, a chair and a telephone
 var winGlass=[],beams=[],phoneM=[],acLed=[];
@@ -229,13 +230,13 @@ function floorTile(w,d,x,y,z,rx,rz){
   var m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({map:t,roughness:0.3,metalness:0.1}));
   m.rotation.x=-Math.PI/2;m.position.set(x,y,z);scene.add(m);return m;
 }
-floorTile(12.5,3.2,0,0.004,0,8.33,2.13);
-floorTile(13.1,0.9,0,0.004,2.05,8.73,0.6);
-floorTile(12.5,1.55,0,3.004,0.825,8.33,1.03);
-floorTile(5.35,1.65,-3.575,3.004,-0.775,3.57,1.1);
-floorTile(5.35,1.65,3.575,3.004,-0.775,3.57,1.1);
+floorTile(11.3,3.2,0,0.004,0,7.53,2.13);
+floorTile(11.9,0.9,0,0.004,2.05,7.93,0.6);
+floorTile(11.3,1.55,0,3.004,0.825,7.53,1.03);
+floorTile(4.75,1.65,-3.275,3.004,-0.775,3.17,1.1);
+floorTile(4.75,1.65,3.275,3.004,-0.775,3.17,1.1);
 // gold edge on the upper floor and a gold roof ridge
-GB(12.5,0.1,0.04,0,2.875,1.62);
+GB(11.3,0.1,0.04,0,2.875,1.62);
 GB(0.3,0.14,4.3,0,8.2,0);
 // gold ring around every rug
 for(var q2=0;q2<4;q2++){var gr2=new THREE.Mesh(new THREE.CylinderGeometry(0.98,0.98,0.012,28),goldM);gr2.position.set(CX[q2&1]+(q2&1?-0.18:0.18),fy(q2>>1)+0.008,0.2);gr2.scale.set(1,1,0.8);scene.add(gr2);}
@@ -263,7 +264,7 @@ for(var lx=0;lx<4;lx++){
 }
 // garden: stone path, trimmed trees, lamp posts
 B(2.4,0.04,5.5,0xd3cab6,0,-0.29,5.2);
-[[-8.6,1.0],[8.6,1.0],[-7.8,4.4],[7.8,4.4]].forEach(function(t){
+[[-8.0,1.0],[8.0,1.0],[-7.2,4.4],[7.2,4.4]].forEach(function(t){
   B(0.2,0.8,0.2,0x5a3a22,t[0],0.1,t[1]);
   var f1=new THREE.Mesh(new THREE.SphereGeometry(0.95,14,12),M(0x2e7d4f));f1.position.set(t[0],1.35,t[1]);scene.add(f1);
   var f2=new THREE.Mesh(new THREE.SphereGeometry(0.6,12,10),M(0x3a9560));f2.position.set(t[0],2.2,t[1]);scene.add(f2);
@@ -293,7 +294,7 @@ var tvM=TVS[1].m;   // Dad's TV also glows while he is "watching TV"
 // what each room is used for: where to stand, which way to face
 var ACT=[
  {x:-1.6-HW,z:-0.7,yaw:Math.PI,em:"🍳",txt:"cooking dinner 🍳"},
- {x:3.55,z:-0.07,yaw:-Math.PI/2,em:"📺",txt:"watching TV 📺"},
+ {x:HW+1.8,z:-0.07,yaw:-Math.PI/2,em:"📺",txt:"watching TV 📺"},
  {x:-1.6-HW,z:-0.55,yaw:Math.PI,em:"💻",txt:"studying on the laptop 💻"},
  {x:1.6+HW,z:0.4,yaw:0,em:"📖",txt:"reading a book 📖"}
 ];
@@ -407,16 +408,16 @@ var NBL=[],CURT=[],curV=[0,0,0,0],nbV=[0,0,0,0],SD={o:0,l:null,r:null};
 (function(){
   var glassM=new THREE.MeshStandardMaterial({color:0xcfe6ff,roughness:0.1,metalness:0.1,transparent:true,opacity:0.12,depthWrite:false});
   // upper hall: a gold railing with thin bars along the front edge of the floor
-  GB(3.4,0.07,0.1,0,3.97,1.52);GB(3.4,0.05,0.07,0,3.1,1.52);
-  for(var rb=0;rb<17;rb++)B(0.03,0.85,0.03,0xb8923a,-1.7+rb*0.2125,3.55,1.52);
-  [-1.7,0,1.7].forEach(function(px){GB(0.08,0.98,0.08,px,3.49,1.52);});
+  GB(2.2,0.07,0.1,0,3.97,1.52);GB(2.2,0.05,0.07,0,3.1,1.52);
+  for(var rb=0;rb<11;rb++)B(0.03,0.85,0.03,0xb8923a,-1.1+rb*0.22,3.55,1.52);
+  [-1.1,0,1.1].forEach(function(px){GB(0.08,0.98,0.08,px,3.49,1.52);});
   // ground floor: two sliding glass doors that open when somebody comes to go out or come in
-  GB(3.5,0.07,0.1,0,2.78,1.72);GB(3.5,0.04,0.1,0,0.02,1.72);[-1.72,1.72].forEach(function(px){GB(0.08,2.8,0.1,px,1.4,1.72);});
+  GB(2.3,0.07,0.1,0,2.78,1.72);GB(2.3,0.04,0.1,0,0.02,1.72);[-1.12,1.12].forEach(function(px){GB(0.08,2.8,0.1,px,1.4,1.72);});
   [[-1,"l"],[1,"r"]].forEach(function(q){
-    var g=new THREE.Group();g.position.set(q[0]*0.85,0,1.79);scene.add(g);
-    var p=new THREE.Mesh(new THREE.BoxGeometry(1.64,2.7,0.03),glassM);p.position.y=1.38;g.add(p);
-    GB(0.05,2.72,0.06,q[0]*-0.8,1.38,0,g);GB(0.05,2.72,0.06,q[0]*0.8,1.38,0,g);GB(1.64,0.05,0.06,0,2.72,0,g);GB(1.64,0.05,0.06,0,0.05,0,g);
-    GB(0.03,0.4,0.05,q[0]*-0.7,1.2,0.05,g);   // a little handle
+    var g=new THREE.Group();g.position.set(q[0]*0.55,0,1.79);scene.add(g);
+    var p=new THREE.Mesh(new THREE.BoxGeometry(1.04,2.7,0.03),glassM);p.position.y=1.38;g.add(p);
+    GB(0.05,2.72,0.06,q[0]*-0.5,1.38,0,g);GB(0.05,2.72,0.06,q[0]*0.5,1.38,0,g);GB(1.04,0.05,0.06,0,2.72,0,g);GB(1.04,0.05,0.06,0,0.05,0,g);
+    GB(0.03,0.4,0.05,q[0]*-0.4,1.2,0.05,g);   // a little handle
     SD[q[1]]=g;
   });
   var cols=[0xe0a9bd,0x9db9de,0xcdb6e8,0xa6d8b6];
@@ -725,7 +726,7 @@ function planTo(c,r,tx,tz){
   if(tc>=0){var lw=p.length?p[p.length-1]:{x:c.x,z:c.z};sofaDetour(p,fy(tf),lw.x,lw.z,tx,tz);}
   p.push({x:tx,y:fy(tf),z:tz});c.path=p;
 }
-function inSofa(x,z,m){m=m||0.3;return Math.abs(x)>3.26-m&&Math.abs(x)<4.06+m&&z>-0.48-m&&z<1.08+m;}   // the sofa (and a margin round it)
+function inSofa(x,z,m){m=m||0.3;return Math.abs(x)>HW+1.51-m&&Math.abs(x)<HW+2.31+m&&z>-0.48-m&&z<1.08+m;}   // the sofa (and a margin round it)
 function spot(r){
   var z,x,t=0;
   do{
@@ -733,12 +734,12 @@ function spot(r){
     else{z=rnd(-1.0,1.1);x=z<0.15?rnd(-4.0-HW,-0.8-HW):rnd(-2.3-HW,-0.8-HW);}
     t++;
   }while(inSofa(x,z)&&t<40);
-  if(inSofa(x,z)){x=(r&1)?2.8:-2.8;z=-0.9;}
+  if(inSofa(x,z)){x=(r&1)?HW+1.05:-HW-1.05;z=-0.9;}
   return {x:x,z:z};
 }
 // somebody who sits to watch: the owner of the room takes the left seat (the one nearer the TV), a visitor the other
 function roomIdx(c){if(c.hid||c.z>1.62||c.y<-0.1||Math.abs(c.x)<HX+0.05)return -1;return (c.y>1.5?0:2)+(c.x>0?1:0);}
-function seatXZ(rr,k){var s=(rr&1)?1:-1;return {x:s*3.55,z:k?0.67:-0.07,yaw:s>0?-Math.PI/2:Math.PI/2};}
+function seatXZ(rr,k){var s=(rr&1)?1:-1;return {x:s*(HW+1.8),z:k?0.67:-0.07,yaw:s>0?-Math.PI/2:Math.PI/2};}
 function actXZ(c,rr){return (rr===1&&c!==chs[1])?seatXZ(1,1):ACT[rr];}   // Dad's "watching TV" is on the sofa; a visitor sits next to him
 function tvPlaying(rr){var t=TVS[rr];return !!(t&&t.vid&&!t.vid.paused);}
 function sitWant(c,i){
@@ -764,7 +765,7 @@ function sofaDetour(p,yy,x0,z0,x1,z1){
   if(inSofa(x1,z1,0.3))return;
   var s=x1>0?1:-1,hit=false;
   for(var t=0;t<=1.0001;t+=0.04){var x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;if(x*s>0&&inSofa(x,z,0.22)){hit=true;break;}}
-  if(hit){var a1={x:s*2.8,y:yy,z:-0.85},a2={x:s*4.45,y:yy,z:-0.85};if(Math.abs(x0)>Math.abs(x1))p.push(a2,a1);else p.push(a1,a2);}   // behind the sofa, towards or away from the hall
+  if(hit){var a1={x:s*(HW+1.05),y:yy,z:-0.85},a2={x:s*(HW+2.7),y:yy,z:-0.85};if(Math.abs(x0)>Math.abs(x1))p.push(a2,a1);else p.push(a1,a2);}   // behind the sofa, towards or away from the hall
 }
 function pickRoom(){var ok=[];for(var r=0;r<4;r++)if(lvl(members[r].h)>0.3&&ub[r]>0&&!members[r].empty&&!isAway(r))ok.push(r);return ok.length?ok[Math.floor(Math.random()*ok.length)]:0;}
 function bubble(c,t,s){c.btxt=t;c.bt=s;}
@@ -864,7 +865,7 @@ function angLerp(a,b,t){var d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*t
 var az=0.3,elv=0.13,zoom=1,target=new THREE.Vector3(0,3.2,0);
 function place(){
   var asp=cv.clientWidth/Math.max(1,cv.clientHeight);
-  var r0=Math.max(12.5,19.5/asp)*zoom;
+  var r0=Math.max(11.5,17.9/asp)*zoom;
   camera.position.set(target.x+r0*Math.cos(elv)*Math.sin(az),target.y+r0*Math.sin(elv),target.z+r0*Math.cos(elv)*Math.cos(az));
   camera.lookAt(target);
 }
@@ -1203,9 +1204,9 @@ function frame(){
     sws[qs].led.color.setHex(ub[qs]>0?0xffc866:0x5a7aff);
   }
   vehStep(dt);
-  var sdT=chs.some(function(c){return !c.hid&&c.g.visible&&!c.lie&&Math.abs(c.x)<1.5&&c.z>1.2&&c.z<3.4&&c.y<0.6;})?1:0;   // somebody is at the front door
+  var sdT=chs.some(function(c){return !c.hid&&c.g.visible&&!c.lie&&Math.abs(c.x)<1.2&&c.z>1.2&&c.z<3.4&&c.y<0.6;})?1:0;   // somebody is at the front door
   SD.o+=(sdT-SD.o)*Math.min(1,dt*4);
-  SD.l.position.x=-0.85-SD.o*1.5;SD.r.position.x=0.85+SD.o*1.5;
+  SD.l.position.x=-0.55-SD.o*1.0;SD.r.position.x=0.55+SD.o*1.0;
   DR.forEach(function(d){
     // a door opens only for someone really going through it (a waypoint of their route is the doorway), or standing in it; passing by in the hall does not open it
     var near=chs.some(function(c){
