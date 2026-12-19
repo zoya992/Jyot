@@ -214,6 +214,7 @@ function sendTxt(){
   if(!P||!t)return;
   if(P.dead||!P.key){say(T("This contact is not available."));return;}
   inp.value="";
+  if(window.phoneMsg)phoneMsg(awMine(),4);
   var ts=Date.now(),days=X().retDays(),x=X();
   SEC.seal(P.key,{t:t.slice(0,300)},aadM(P.pid,P.side,ts)).then(function(b){
     var d={from:P.side,ts:ts,iv:b.iv,ct:b.ct};
