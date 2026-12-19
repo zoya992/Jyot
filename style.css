@@ -188,9 +188,11 @@ body.day{--bg:#f4ead6;--card:#fffaf0;--text:#2b2113;--sub:#6e6455;--btn:#f0a30a;
 @media (prefers-reduced-motion:no-preference){.bellbox:not([hidden]){animation:bellin .25s ease-out}}
 @keyframes bellin{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
 
-.tvbox{position:fixed;left:50%;top:calc(var(--wbh,0px) + var(--cbh,0px) + 60px);transform:translateX(-50%);z-index:115;background:#1c1a26;color:#f3e9d2;border:1px solid #6f8fa0;border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.55);display:flex;gap:8px;flex-direction:column;align-items:center;width:min(92vw,380px)}
+.tvbox{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:115;background:#1c1a26;color:#f3e9d2;border:1px solid #6f8fa0;border-bottom:0;border-radius:16px 16px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.55);display:flex;gap:8px;flex-direction:column;align-items:center;width:min(92vw,380px)}
 .tvbox[hidden]{display:none}
 .tvbox .row{margin:0;flex-wrap:wrap;justify-content:center}
+.tvbox button.alt{color:#f3e9d2;border-color:#8fb0c0;background:#2b2840}
+.tvbox button.alt:hover{background:#38345a}
 .tvbox .hint{margin:0;text-align:center;font-size:.85em;opacity:.8}
 
 #awVeh{flex-wrap:wrap;gap:6px}#awVeh button{flex:1 1 44%;min-width:0}
