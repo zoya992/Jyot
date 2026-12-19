@@ -815,6 +815,7 @@ function listenThread(j){
       added.forEach(function(id){
         var m=list.filter(function(e){return e.id===id;})[0];
         if(!m||m.me)return;
+        phoneMsg(j,4);   // the sender's cartoon holds a phone for a moment (only on this phone)
         var open=(CM.chat===j&&!el("pChat").hidden&&el("ov").classList.contains("on"));
         if(!open){say("💬 "+members[j].n+": "+m.t);bubble(chs[j],"💬",2.5);}
         SND.love();
