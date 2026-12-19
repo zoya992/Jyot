@@ -135,12 +135,13 @@ rrUi();
 function sendMsg(txt){
   txt=(txt||"").trim();var i=CM.chat;
   if(!txt||i<0)return;
+  phoneMsg(awMine(),4);   // my cartoon takes the phone out while I type
   if(CL.on){CL.send(i,txt);return;}
   (CM.msgs[i]=CM.msgs[i]||[]).push({me:1,t:txt,ts:Date.now()});cmSave();renderMsgs();SND.select();
   if(ub[i]!==0&&members[i].h<3){   // demo: the other person answers after a moment
     setTimeout(function(){
       (CM.msgs[i]||[]).forEach(function(x){if(x.me)x.seen=true;});SEENAT[i]=Date.now();
-      (CM.msgs[i]=CM.msgs[i]||[]).push({me:0,t:TX(REPLIES[Math.floor(Math.random()*REPLIES.length)]),ts:Date.now()});cmSave();
+      (CM.msgs[i]=CM.msgs[i]||[]).push({me:0,t:TX(REPLIES[Math.floor(Math.random()*REPLIES.length)]),ts:Date.now()});cmSave();phoneMsg(i,4);
       if(CM.chat===i)renderMsgs();SND.love();
     },rnd(1200,2600));
   }
