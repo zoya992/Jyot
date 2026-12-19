@@ -59,7 +59,7 @@ var LANG="en";
     ["The check could not finish.","जाँच पूरी नहीं हो सकी।"],
 // ----- people and activities -----
 ["Mom","मम्मी"],["Dad","पापा"],["Sister","बहन"],["Brother","भाई"],
-["cooking dinner 🍳","खाना बना रहे हैं 🍳"],["watching TV 📺","टीवी देख रहे हैं 📺"],["studying on the laptop 💻","लैपटॉप पर पढ़ रहे हैं 💻"],["dancing to music 🎵","संगीत पर नाच रहे हैं 🎵"],
+["cooking dinner 🍳","खाना बना रहे हैं 🍳"],["reading a book 📖","किताब पढ़ रहे हैं 📖"],["watching TV 📺","टीवी देख रहे हैं 📺"],["studying on the laptop 💻","लैपटॉप पर पढ़ रहे हैं 💻"],["dancing to music 🎵","संगीत पर नाच रहे हैं 🎵"],
 // ----- main screen -----
 ["🪔 Jyot 3D","🪔 जोत 3D"],
 ["Drag to rotate. Tap a person, then tap a room to send them there. Tap the wall switch next to the door to turn a room light on or off.","घुमाने के लिए खींचिए। किसी इंसान पर टैप कीजिए, फिर किसी कमरे पर टैप करके उसे वहाँ भेजिए। कमरे की लाइट जलाने या बुझाने के लिए दरवाज़े के पास का स्विच दबाइए।"],
