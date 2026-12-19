@@ -121,12 +121,39 @@ var DR=[];   // the doors: [-1,1] = left or right of the hall, f = floor height
   B(0.06,2.1,1.2,0x6b4a2b,0,1.05,-0.6,g);GB(0.14,0.1,0.1,0,1.05,-1.0,g);
   DR.push({g:g,s:sd,f:f,o:0});
 });});
-B(12.5,0.25,2.35,0x8a6f4c,0,2.875,0.425);                       // upper floor (front part, also the landing in the hall)
-B(4.55,0.25,0.85,0x8a6f4c,-3.975,2.875,-1.175);B(4.55,0.25,0.85,0x8a6f4c,3.975,2.875,-1.175); // upper floor behind the rooms; the hall stays open for the stairs
+// upper floor: the whole width, with one opening for the spiral stairs (x -0.9..0.9, z -1.6..0.05)
+B(12.5,0.25,1.55,0x8a6f4c,0,2.875,0.825);B(5.35,0.25,1.65,0x8a6f4c,-3.575,2.875,-0.775);B(5.35,0.25,1.65,0x8a6f4c,3.575,2.875,-0.775);
 B(13.2,0.25,3.6,0xcfc4ae,0,6.125,0);                          // roof slab
 [-1,1].forEach(function(s){var r=new THREE.Mesh(new THREE.BoxGeometry(7.3,0.22,4.2),M(0x3b4252));r.rotation.z=-s*0.3;r.position.set(s*3.45,7.05,0);scene.add(r);});
-for(var k=0;k<14;k++)B(0.243,(k+1)*0.214,0.8,0x9b8566,-1.7+(k+0.5)*0.243,(k+1)*0.107,-1.15); // stairs, in the hall
-var rail=GB(2.8,0.06,0.06,-0.15,2.263,-0.7);rail.rotation.z=0.723;   // gold hand rail along the middle of the stairs (it stops before the bottom and the top, where people step on and off)
+// a round (spiral) staircase at the back of the hall: 16 steps once round a gold pole; you step on at the front and step off at the front again
+var SP={cx:0,cz:-0.775,R:0.78,N:16,t0:100*Math.PI/180,dt:22.5*Math.PI/180};
+function spY(k){return (k+1)*3/SP.N;}
+function spAt(k,r){var a=SP.t0+k*SP.dt;return {x:SP.cx+r*Math.cos(a),z:SP.cz+r*Math.sin(a)};}
+(function(){
+  var pole=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,3.0,14),M(0xb8923a,.4));pole.position.set(SP.cx,1.5,SP.cz);scene.add(pole);
+  var prev=null;
+  for(var k=0;k<SP.N;k++){
+    var a=SP.t0+k*SP.dt,top=spY(k),m=spAt(k,0.45),o=spAt(k,0.76);
+    var st=B(0.68,0.06,0.3,0x9b8566,m.x,top-0.03,m.z);st.rotation.y=-a;
+    var ed=GB(0.04,0.07,0.3,o.x,top-0.03,o.z);ed.rotation.y=-a;   // a gold edge on the outer end of every tread
+    if(k>=1){   // thin gold bars and a hand rail along the outer side (the first step is left open to step on)
+      B(0.03,0.86,0.03,0xb8923a,o.x,top+0.43,o.z);
+      if(prev){
+        var dx=o.x-prev.x,dy=0.1875,dz=o.z-prev.z,L=Math.sqrt(dx*dx+dy*dy+dz*dz);
+        var sg=GB(0.05,0.05,L,(o.x+prev.x)/2,(top-0.1875/2)+0.88,(o.z+prev.z)/2);
+        if(sg.lookAt)sg.lookAt(o.x,top+0.88,o.z);
+      }
+    }
+    prev=o;
+  }
+  // the opening in the upper floor has a gold railing on its sides (the front stays open where you step off)
+  [-1,1].forEach(function(sd){
+    for(var z=-1.5;z<=-0.1;z+=0.2)B(0.03,0.85,0.03,0xb8923a,sd*0.9,3.43,z);
+    GB(0.06,0.06,1.5,sd*0.9,3.88,-0.8);
+    for(var x=0.55;x<=0.85;x+=0.15)B(0.03,0.85,0.03,0xb8923a,sd*x,3.43,0.05);
+    GB(0.4,0.06,0.06,sd*0.7,3.88,0.05);
+  });
+})();
 [0,3].forEach(function(f){B(12.4,0.07,0.07,0xc9a24a,0,f+0.03,1.6);});
 
 // room furniture
@@ -139,7 +166,17 @@ function bed(col,f){
 }
 function plant(x,y,z){B(0.3,0.3,0.3,0x8a5a3a,x,y+0.15,z);var l=new THREE.Mesh(new THREE.SphereGeometry(0.32,12,10),M(0x2e8b57));l.position.set(x,y+0.6,z);scene.add(l);}
 for(var r=0;r<4;r++){bed(r&1,r>>1);}
-plant(0,0,-0.15);   // a plant in the middle of the hall, in front of the stairs
+// a two-seat sofa in front of the TV in every room (the TV is on the wall next to the hall)
+function sofa(r){
+  var s=(r&1)?1:-1,y=fy(r>>1),c1=[0x7a3b5c,0x2c5d63,0x4a5a8a,0x3a6b4a][r],c2=[0x94506f,0x3a7a82,0x5d70a6,0x4b8a5e][r];
+  B(0.78,0.26,1.56,c1,s*3.65,y+0.13,0.3);
+  B(0.6,0.12,0.72,c2,s*3.58,y+0.32,0.3-0.37);B(0.6,0.12,0.72,c2,s*3.58,y+0.32,0.3+0.37);
+  B(0.16,0.52,1.56,c1,s*3.98,y+0.52,0.3);
+  B(0.78,0.3,0.12,c1,s*3.65,y+0.41,0.3-0.72);B(0.78,0.3,0.12,c1,s*3.65,y+0.41,0.3+0.72);
+  [[-0.3,-0.72],[-0.3,0.72],[0.3,-0.72],[0.3,0.72]].forEach(function(q){GB(0.06,0.06,0.06,s*3.65+q[0],y+0.03,0.3+q[1]);});
+}
+for(var r=0;r<4;r++)sofa(r);
+plant(-1.45,0,-1.3);plant(1.45,0,-1.3);   // two plants in the back corners of the hall, beside the stairs
 
 // every room: a window (moonlight comes in), an AC, a chair and a telephone
 var winGlass=[],beams=[],phoneM=[],acLed=[];
@@ -194,9 +231,9 @@ function floorTile(w,d,x,y,z,rx,rz){
 }
 floorTile(12.5,3.2,0,0.004,0,8.33,2.13);
 floorTile(13.1,0.9,0,0.004,2.05,8.73,0.6);
-floorTile(12.5,2.35,0,3.004,0.425,8.33,1.57);
-floorTile(4.55,0.85,-3.975,3.004,-1.175,3.03,0.57);
-floorTile(4.55,0.85,3.975,3.004,-1.175,3.03,0.57);
+floorTile(12.5,1.55,0,3.004,0.825,8.33,1.03);
+floorTile(5.35,1.65,-3.575,3.004,-0.775,3.57,1.1);
+floorTile(5.35,1.65,3.575,3.004,-0.775,3.57,1.1);
 // gold edge on the upper floor and a gold roof ridge
 GB(12.5,0.1,0.04,0,2.875,1.62);
 GB(0.3,0.14,4.3,0,8.2,0);
@@ -256,9 +293,9 @@ var tvM=TVS[1].m;   // Dad's TV also glows while he is "watching TV"
 // what each room is used for: where to stand, which way to face
 var ACT=[
  {x:-1.6-HW,z:-0.7,yaw:Math.PI,em:"🍳",txt:"cooking dinner 🍳"},
- {x:1.4+HW,z:-0.4,yaw:-Math.PI/2,em:"📺",txt:"watching TV 📺"},
+ {x:3.55,z:-0.07,yaw:-Math.PI/2,em:"📺",txt:"watching TV 📺"},
  {x:-1.6-HW,z:-0.55,yaw:Math.PI,em:"💻",txt:"studying on the laptop 💻"},
- {x:1.6+HW,z:0.4,yaw:0,em:"🎵",txt:"dancing to music 🎵"}
+ {x:1.6+HW,z:0.4,yaw:0,em:"📖",txt:"reading a book 📖"}
 ];
 
 // ---------- particles (steam, notes, hearts, sparks, zzz) ----------
@@ -294,6 +331,12 @@ function bulbSparks(r){
   for(var k=0;k<10;k++){var a=Math.random()*6.283;emit("spark",bx,by,0.1,Math.cos(a)*0.8,Math.sin(a)*0.8,0,0.8,0.25,0.2);}
 }
 var fl=[0,0,0,0],pal=[0,0,0,0],beatT=0;
+var PHM=[0,0,0,0];   // seconds left that this cartoon holds a phone for a message
+function phoneMsg(i,sec){if(i>=0&&i<4)PHM[i]=sec||4;}
+function phoneOnCall(i){   // only the two people of a call hold a phone, and only on their own phones
+  var c=CM.call;if(!c||(c.state!=="on"&&!(c.state==="ringing"&&!c.incoming)))return false;
+  return i===awMine()||i===c.i;
+}
 
 // ---------- sound (made in the browser, no files, works offline) ----------
 var AC=null,soundOn=true,userActed=false;
@@ -337,10 +380,9 @@ function doAct(c,T,dt){
   }else if(r===2){
     P.aL.rotation.x=-1.15+Math.sin(T*14)*0.08;P.aR.rotation.x=-1.15+Math.sin(T*14+2)*0.08;
   }else{
-    var b=Math.sin(T*6);
-    c.bd.position.y=Math.abs(b)*0.06;c.bd.rotation.z=Math.sin(T*3)*0.08;
-    P.aL.rotation.x=-2.4+b*0.5;P.aR.rotation.x=-2.4-b*0.5;P.lL.rotation.x=b*0.3;P.lR.rotation.x=-b*0.3;
-    c.pt+=dt;if(c.pt>0.5){c.pt=0;emit("note",c.g.position.x+rnd(-0.3,0.3),c.g.position.y+1.9*members[c.i].sc,c.g.position.z+0.2,rnd(-0.3,0.3),0.7,0,1.6,0.3,0.2);}
+    // Brother reads quietly: both hands hold a book in front of his chest, no music and no beat
+    P.aL.rotation.x=-0.75;P.aR.rotation.x=-0.75;P.aL.rotation.z=0.18;P.aR.rotation.z=-0.18;
+    P.fL.rotation.x=-1.15+Math.sin(T*0.7)*0.02;P.fR.rotation.x=-1.15;
   }
 }
 
@@ -429,13 +471,23 @@ function person(m){
   function cyl(rt,rb,h,mt,x,y,z,p){var o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,12),mt);o.position.set(x,y,z);(p||bd).add(o);return o;}
   [-1,1].forEach(function(s){
     var lg=new THREE.Group();lg.position.set(s*0.1,0.92,0);bd.add(lg);
-    cyl(0.078,0.058,0.86,pants,0,-0.43,0,lg);
-    var sh=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.07,0.24),M(0x222222));sh.position.set(0,-0.89,0.05);lg.add(sh);
-    P[s<0?"lL":"lR"]=lg;
+    cyl(0.078,0.068,0.43,pants,0,-0.215,0,lg);
+    var kn=new THREE.Group();kn.position.set(0,-0.43,0);lg.add(kn);   // the leg bends at the knee when somebody sits
+    cyl(0.068,0.058,0.43,pants,0,-0.215,0,kn);
+    var sh=new THREE.Mesh(new THREE.BoxGeometry(0.11,0.07,0.24),M(0x222222));sh.position.set(0,-0.46,0.05);kn.add(sh);
+    P[s<0?"lL":"lR"]=lg;P[s<0?"kL":"kR"]=kn;
     var ar=new THREE.Group();ar.position.set(s*0.25,1.5,0);bd.add(ar);
-    cyl(0.052,0.046,0.3,shirt,0,-0.15,0,ar);cyl(0.042,0.036,0.3,skin,0,-0.45,0,ar);
-    var hd=new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8),skin);hd.position.y=-0.63;ar.add(hd);
-    P[s<0?"aL":"aR"]=ar;
+    cyl(0.052,0.046,0.3,shirt,0,-0.15,0,ar);
+    var fa=new THREE.Group();fa.position.set(0,-0.3,0);ar.add(fa);   // the forearm bends at the elbow (phone calls, reading)
+    cyl(0.042,0.036,0.3,skin,0,-0.15,0,fa);
+    var hd=new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8),skin);hd.position.y=-0.33;fa.add(hd);
+    P[s<0?"aL":"aR"]=ar;P[s<0?"fL":"fR"]=fa;
+    if(s>0){   // a small phone in the right hand, hidden until a call or a message
+      var ph=new THREE.Group();ph.position.set(0,-0.4,0);ph.visible=false;fa.add(ph);
+      ph.add(new THREE.Mesh(new THREE.BoxGeometry(0.014,0.13,0.07),M(0x16181f,.4)));
+      var sc=new THREE.Mesh(new THREE.BoxGeometry(0.003,0.115,0.058),new THREE.MeshBasicMaterial({color:0x7ad1ff}));sc.position.x=-0.0085;ph.add(sc);
+      P.ph=ph;
+    }
   });
   cyl(0.2,0.165,0.62,shirt,0,1.23,0);
   cyl(0.165,0.17,0.2,pants,0,0.94,0);
@@ -455,6 +507,10 @@ function person(m){
   var patch=new THREE.Mesh(new THREE.SphereGeometry(0.143,24,20,Math.PI/2-0.8,1.6,0.55,1.7),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8}));
   patch.visible=false;head.add(patch);
   P.patch=patch;P.face=face;
+  var bk=new THREE.Group();bk.position.set(0,1.2,0.27);bk.rotation.x=-1.0;bk.visible=false;bd.add(bk);   // the book Brother reads
+  bk.add(new THREE.Mesh(new THREE.BoxGeometry(0.27,0.035,0.2),M(0x8a3b2f,.8)));
+  var pg=new THREE.Mesh(new THREE.BoxGeometry(0.25,0.012,0.185),M(0xf1e6c8,.9));pg.position.y=0.02;bk.add(pg);
+  P.bk=bk;
   g.scale.setScalar(m.sc);
   return {g:g,bd:bd,P:P};
 }
@@ -515,8 +571,8 @@ var VH={};
   }
   // bx, bz: where the person stands to get on or off (between the vehicle and the house)
   make("car",{x:-5.6,z:6.2,yaw:-Math.PI/2,bx:-5.6,bz:5.1},0xc23a3a,4.5);
-  make("bike",{x:4.9,z:6.4,yaw:Math.PI/2,bx:4.9,bz:5.2},0x2f6fd0,4.0);
-  make("cycle",{x:6.5,z:6.4,yaw:Math.PI/2,bx:6.5,bz:5.3},0x2fa36b,2.2);
+  make("bike",{x:4.3,z:6.4,yaw:Math.PI/2,bx:4.3,bz:5.2},0x2f6fd0,4.0);
+  make("cycle",{x:7.4,z:6.4,yaw:Math.PI/2,bx:7.4,bz:5.3},0x2fa36b,2.2);
 })();
 function vehStep(dt){
   var nightGlow=(typeof dayNow!=="undefined"&&dayNow)?0:0.75;
@@ -545,8 +601,8 @@ for(var n=0;n<4;n++){
   pp.g.userData.c=n;scene.add(pp.g);
   var col=n&1,asl=members[n].h>=3;
   chs.push({i:n,g:pp.g,bd:pp.bd,P:pp.P,nm:nm,bb:bb,sl:sl,out:false,leaving:false,returning:false,kind:"desk",wt:0,
-    x:asl?(col?1.8+HW:-1.8-HW):rnd(col?1+HW:-3-HW,col?3+HW:-1-HW),y:fy(n>>1),z:asl?0.7:rnd(-0.3,1.1),
-    path:[],next:rnd(1,4),act:-1,goal:-1,actT:0,pt:0,sa:-2,lie:asl,f:asl?1:0,yaw:0,ph:0,bt:0,btxt:"",mv:false});
+    x:asl?(col?1.8+HW:-1.8-HW):spot(n).x,y:fy(n>>1),z:asl?0.7:spot(n).z,
+    path:[],next:rnd(1,4),act:-1,goal:-1,sit:-1,actT:0,pt:0,sa:-2,lie:asl,f:asl?1:0,yaw:0,ph:0,bt:0,btxt:"",mv:false});
 }
 
 // ---------- optional real human 3D models ----------
@@ -648,14 +704,17 @@ function planTo(c,r,tx,tz){
   var p=[],tf=r<0?1:r>>1,tc=r<0?-1:(r&1);   // floors are as everywhere: 0 = upper (y 3), 1 = ground (y 0)
   var outside=c.z>1.75||c.y<-0.1,inHall=!outside&&Math.abs(c.x)<HX-0.05;
   var cf=outside?1:(c.y>1.5?0:1),cc=(outside||inHall)?-1:(c.x<0?0:1),side=0;
-  if(cc>=0&&cf===tf&&cc===tc){p.push({x:tx,y:fy(tf),z:tz});c.path=p;return;}   // same room
+  if(cc>=0&&cf===tf&&cc===tc){sofaDetour(p,fy(tf),c.x,c.z,tx,tz);p.push({x:tx,y:fy(tf),z:tz});c.path=p;return;}   // same room
   if(cc>=0){   // out of my room through its door
     var s0=cc?1:-1;side=s0;
+    sofaDetour(p,fy(cf),c.x,c.z,s0*(HX+0.9),0.9);
     p.push({x:s0*(HX+0.9),y:fy(cf),z:0.9,dr:1},{x:s0*HX,y:fy(cf),z:0.9,dr:1},{x:s0*(HX-0.6),y:fy(cf),z:0.9,dr:1});
   }
-  if(cf!==tf){   // the stairs: bottom on the left, top on the right
-    if(cf===1){p.push({x:-1.5,y:0,z:0.9},{x:-1.55,y:0,z:-0.72},{x:-1.55,y:0.15,z:-1.15},{x:1.55,y:2.98,z:-1.15},{x:1.4,y:3,z:-0.3},{x:1.2,y:3,z:0.9});side=1;}
-    else{p.push({x:1.2,y:3,z:0.5},{x:1.4,y:3,z:-0.3},{x:1.55,y:2.98,z:-1.15},{x:-1.55,y:0.15,z:-1.15},{x:-1.55,y:0,z:-0.72},{x:-1.2,y:0,z:0.9});side=-1;}
+  if(cf!==tf){   // the round stairs: you step on and off at the front, and walk once round the pole
+    var sw=[];for(var q=0;q<SP.N;q++){var sq=spAt(q,0.5);sw.push({x:sq.x,y:spY(q),z:sq.z});}
+    if(cf===1){p.push({x:-0.1,y:0,z:0.9},{x:-0.1,y:0,z:0.1});sw.forEach(function(w){p.push(w);});p.push({x:0.15,y:3,z:0.45},{x:0.15,y:3,z:0.9});}
+    else{p.push({x:0.15,y:3,z:0.9},{x:0.15,y:3,z:0.45});for(var q2=SP.N-1;q2>=0;q2--)p.push(sw[q2]);p.push({x:-0.1,y:0,z:0.1},{x:-0.1,y:0,z:0.9});}
+    side=0;
   }
   if(tc>=0){   // across the hall and in through the target room's door
     var ts=tc?1:-1;
@@ -663,13 +722,49 @@ function planTo(c,r,tx,tz){
     if(gate)p.push({x:ts*(HX-0.6),y:fy(tf),z:0.9,gate:r});
     p.push({x:ts*HX,y:fy(tf),z:0.9,dr:1},{x:ts*(HX+0.9),y:fy(tf),z:0.9,dr:1});
   }
+  if(tc>=0){var lw=p.length?p[p.length-1]:{x:c.x,z:c.z};sofaDetour(p,fy(tf),lw.x,lw.z,tx,tz);}
   p.push({x:tx,y:fy(tf),z:tz});c.path=p;
 }
+function inSofa(x,z,m){m=m||0.3;return Math.abs(x)>3.26-m&&Math.abs(x)<4.06+m&&z>-0.48-m&&z<1.08+m;}   // the sofa (and a margin round it)
 function spot(r){
-  var z,x;
-  if(r&1){z=rnd(-0.4,1.1);x=z<0.15?rnd(0.8+HW,4.0+HW):rnd(0.8+HW,2.3+HW);}
-  else{z=rnd(-1.0,1.1);x=z<0.15?rnd(-4.0-HW,-0.8-HW):rnd(-2.3-HW,-0.8-HW);}
+  var z,x,t=0;
+  do{
+    if(r&1){z=rnd(-0.4,1.1);x=z<0.15?rnd(0.8+HW,4.0+HW):rnd(0.8+HW,2.3+HW);}
+    else{z=rnd(-1.0,1.1);x=z<0.15?rnd(-4.0-HW,-0.8-HW):rnd(-2.3-HW,-0.8-HW);}
+    t++;
+  }while(inSofa(x,z)&&t<40);
+  if(inSofa(x,z)){x=(r&1)?2.8:-2.8;z=-0.9;}
   return {x:x,z:z};
+}
+// somebody who sits to watch: the owner of the room takes the left seat (the one nearer the TV), a visitor the other
+function roomIdx(c){if(c.hid||c.z>1.62||c.y<-0.1||Math.abs(c.x)<HX+0.05)return -1;return (c.y>1.5?0:2)+(c.x>0?1:0);}
+function seatXZ(rr,k){var s=(rr&1)?1:-1;return {x:s*3.55,z:k?0.67:-0.07,yaw:s>0?-Math.PI/2:Math.PI/2};}
+function actXZ(c,rr){return (rr===1&&c!==chs[1])?seatXZ(1,1):ACT[rr];}   // Dad's "watching TV" is on the sofa; a visitor sits next to him
+function tvPlaying(rr){var t=TVS[rr];return !!(t&&t.vid&&!t.vid.paused);}
+function sitWant(c,i){
+  var rr=roomIdx(c);if(rr<0||c.path.length||c.f>0.05||c.out||c.leaving||c.returning)return -1;
+  if(!(tvPlaying(rr)||(rr===1&&c.act===1)))return -1;
+  var k=(i===rr)?0:1;
+  if(k===1)for(var j=0;j<4;j++)if(j!==i&&chs[j].sit===1&&roomIdx(chs[j])===rr)return -1;
+  return k;
+}
+function sitStep(c,i,dt){   // returns true while this cartoon is sitting or on the way to the sofa
+  var k=sitWant(c,i);
+  if(k<0){c.sit=-1;return false;}
+  var rr=roomIdx(c),p=seatXZ(rr,k);
+  if(Math.abs(c.x-p.x)<0.1&&Math.abs(c.z-p.z)<0.1){
+    c.sit=k;c.next=rnd(3,8);c.yaw=angLerp(c.yaw,p.yaw,Math.min(1,dt*6));
+    if(!(rr===1&&c.act===1)){c.act=-1;c.goal=-1;}
+    return true;
+  }
+  c.sit=-1;c.act=(rr===1&&c.act===1)?1:-1;c.goal=-1;c.vis=false;planTo(c,rr,p.x,p.z);return true;
+}
+// walking round the sofa instead of through it
+function sofaDetour(p,yy,x0,z0,x1,z1){
+  if(inSofa(x1,z1,0.3))return;
+  var s=x1>0?1:-1,hit=false;
+  for(var t=0;t<=1.0001;t+=0.04){var x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;if(x*s>0&&inSofa(x,z,0.22)){hit=true;break;}}
+  if(hit){var a1={x:s*2.8,y:yy,z:-0.85},a2={x:s*4.45,y:yy,z:-0.85};if(Math.abs(x0)>Math.abs(x1))p.push(a2,a1);else p.push(a1,a2);}   // behind the sofa, towards or away from the hall
 }
 function pickRoom(){var ok=[];for(var r=0;r<4;r++)if(lvl(members[r].h)>0.3&&ub[r]>0&&!members[r].empty&&!isAway(r))ok.push(r);return ok.length?ok[Math.floor(Math.random()*ok.length)]:0;}
 function bubble(c,t,s){c.btxt=t;c.bt=s;}
@@ -705,6 +800,12 @@ function tvOpen(r){
   if(CL.on&&r!==CL.me){say("You can only use your own TV.");return;}
   tvCur=r;tvUi();el("tvBox").hidden=false;
 }
+// tapping anywhere outside the TV panel closes it (a click on a TV in the house opens it again right after)
+document.addEventListener("pointerdown",function(e){
+  var b=el("tvBox");if(!b||b.hidden)return;
+  if(b.contains(e.target))return;
+  b.hidden=true;
+},true);
 el("tvPick").onclick=function(){if(CM.call){tvUi();return;}el("tvFile").click();};
 el("tvFile").onchange=function(){
   var f=this.files&&this.files[0];this.value="";
@@ -756,7 +857,7 @@ function gateAsk(c,r){   // the cartoon stands at a room door and rings
   if(pol==="none"){fin(false);return;}
   window.bellPrompt(members[v].n,fin);   // demo: the owner is on this same phone
 }
-function onStairs(c){return c.y>0.2&&c.y<2.9&&Math.abs(c.z+1.15)<0.3;}
+function onStairs(c){return c.y>0.1&&c.y<2.95&&c.z<0.1&&Math.hypot(c.x-SP.cx,c.z-SP.cz)<0.95;}
 function angLerp(a,b,t){var d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*t;}
 
 // ---------- camera ----------
@@ -988,21 +1089,22 @@ function frame(){
     var h=m.h,slp=(h>=3||ub[i]===0),aw=isAway(i),busy=aw||c.out||c.leaving||c.returning;
     var ax=col?1.8+HW:-1.8-HW,az0=0.7;
     if(i===awMine()&&aw!==awPrev){awPrev=aw;awUi();info();}   // my time ran out, or I just went out
-    if(busy)awayStep(c,i,aw,dt);
+    if(busy){c.sit=-1;awayStep(c,i,aw,dt);}
     else if(slp){
-      c.act=-1;c.goal=-1;
+      c.act=-1;c.goal=-1;c.sit=-1;
       if(!c.lie){
         var at=Math.abs(c.x-ax)<0.15&&Math.abs(c.z-az0)<0.15&&Math.abs(c.y-fy(i>>1))<0.1;
         if(!c.path.length&&!at)planTo(c,i,ax,az0);else if(!c.path.length&&at)c.lie=true;
       }
     }else{
       if(c.lie){c.lie=false;c.next=1;}
-      if(c.f<0.05&&!c.path.length&&c.act<0){
+      var sitting=sitStep(c,i,dt);
+      if(!sitting&&c.f<0.05&&!c.path.length&&c.act<0){
         c.next-=dt;
         if(c.next<=0){
           var rr=Math.random()<0.65?pickRoom():(c.x<0?0:1)+(c.y>1.5?0:2);
           if(!canWander(i,rr))rr=i;
-          if(Math.random()<0.7&&lvl(members[rr].h)>0.3&&ub[rr]>0){planTo(c,rr,ACT[rr].x,ACT[rr].z);c.goal=rr;}
+          if(Math.random()<0.7&&lvl(members[rr].h)>0.3&&ub[rr]>0){var ax2=actXZ(c,rr);planTo(c,rr,ax2.x,ax2.z);c.goal=rr;}
           else{var sp=spot(rr);planTo(c,rr,sp.x,sp.z);c.goal=-1;}
           c.next=rnd(3,8);
         }
@@ -1026,16 +1128,38 @@ function frame(){
     var P=c.P;
     if(c.mv){
       c.ph+=dt*(h<1?9:h<2?7:5);var sw=Math.sin(c.ph)*0.65;
-      P.lL.rotation.x=sw;P.lR.rotation.x=-sw;P.aL.rotation.x=-sw*0.8;P.aR.rotation.x=sw*0.8;
+      P.lL.rotation.x=sw;P.lR.rotation.x=-sw;P.aL.rotation.x=-sw*0.8;P.aR.rotation.x=sw*0.8;P.fL.rotation.x*=0.8;P.fR.rotation.x*=0.8;P.aL.rotation.z*=0.8;P.aR.rotation.z*=0.8;
       c.bd.position.y=Math.abs(Math.sin(c.ph))*0.03;
     }else{
       var br=Math.sin(T*1.6+i)*0.04;
       P.lL.rotation.x*=0.8;P.lR.rotation.x*=0.8;P.aL.rotation.x=P.aL.rotation.x*0.8+br;P.aR.rotation.x=P.aR.rotation.x*0.8+br;
+      P.fL.rotation.x*=0.8;P.fR.rotation.x*=0.8;if(c.act!==0&&c.act!==3){P.aL.rotation.z*=0.8;P.aR.rotation.z*=0.8;}
       c.bd.position.y=0;c.bd.rotation.z*=0.8;
       if(c.act>=0&&c.f<0.05)doAct(c,T,dt);
     }
+    // sitting on the sofa: hips down, thighs forward, knees bent, hands in the lap
+    c.sk=(c.sk||0)+(((c.sit>=0&&!c.lie)?1:0)-(c.sk||0))*Math.min(1,dt*5);
+    if(c.sk>0.01){
+      var kk=c.sk;
+      P.lL.rotation.x+=(-1.5-P.lL.rotation.x)*kk;P.lR.rotation.x+=(-1.5-P.lR.rotation.x)*kk;
+      P.kL.rotation.x=1.5*kk;P.kR.rotation.x=1.5*kk;
+      P.aL.rotation.x+=(-0.5-P.aL.rotation.x)*kk;P.aR.rotation.x+=(-0.5-P.aR.rotation.x)*kk;
+      c.bd.position.y+=kk*(0.45/m.sc-0.92);
+    }else{P.kL.rotation.x=0;P.kR.rotation.x=0;}
+    // a phone in the right hand: at the ear during a call, in front of the chest while a message is typed or read
+    var pst=(c.f>0.5)?0:phoneOnCall(i)?2:(PHM[i]>0?1:0);
+    if(PHM[i]>0)PHM[i]-=dt;
+    c.pk=(c.pk||0)+((pst?1:0)-(c.pk||0))*Math.min(1,dt*6);
+    if(pst)c.pst=pst;
+    if(c.pk>0.02){
+      var k=c.pk,call=c.pst===2,tx=call?-1.3:0.05,tz=call?-0.2:-0.5,tf=call?-2.6:-1.55;
+      P.aR.rotation.x+=(tx-P.aR.rotation.x)*k;P.aR.rotation.z+=(tz-P.aR.rotation.z)*k;P.fR.rotation.x+=(tf-P.fR.rotation.x)*k;
+      if(call&&pst)c.bd.position.y=Math.abs(Math.sin(T*9))*0.01;
+    }
+    P.ph.visible=c.pk>0.15&&!c.model;
+    P.bk.visible=c.act===3&&!c.mv&&c.f<0.05&&c.pk<0.3&&!c.model;
     if(c.model){
-      var ma=c.model.act,wa=c.f>0.5?(ma.lie||ma.idle):c.mv?ma.walk:c.act===3?ma.dance:c.act===2?(ma.type||ma.idle):c.act===0?(ma.cook||ma.idle):ma.idle;
+      var ma=c.model.act,wa=c.f>0.5?(ma.lie||ma.idle):c.mv?ma.walk:c.act===2?(ma.type||ma.idle):c.act===0?(ma.cook||ma.idle):ma.idle;
       if(!wa)wa=ma.idle;
       if(wa&&wa!==c.model.cur){wa.reset().fadeIn(0.25).play();if(c.model.cur)c.model.cur.fadeOut(0.25);c.model.cur=wa;}
       if(c.model.cur&&c.model.cur===ma.walk)c.model.cur.timeScale=(h<1?1.3:h<2?1.0:0.75);
@@ -1101,7 +1225,6 @@ function frame(){
   var any=function(r){return chs.some(function(c){return c.act===r&&!c.mv;});};
   if(!TVS[1].on){if(any(1))tvM.color.setHSL((T*0.3)%1,0.6,0.35);else tvM.color.setHex(0x151a2a);}
   if(any(2))lap.material.color.setHex(Math.sin(T*9)>0?0x9ad1ff:0x7fbfee);else lap.material.color.setHex(0x2a3550);
-  if(any(3)){beatT-=dt;if(beatT<=0){beatT=0.5;tone(110,0,0.14,"sine",0.06,60);}}
   updP(dt);
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
