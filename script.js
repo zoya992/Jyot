@@ -123,8 +123,14 @@ var DR=[];   // the doors: [-1,1] = left or right of the hall, f = floor height
 });});
 // upper floor: the whole width, with one opening for the spiral stairs (x -0.9..0.9, z -1.6..0.05)
 B(11.3,0.25,1.55,0x8a6f4c,0,2.875,0.825);B(4.75,0.25,1.65,0x8a6f4c,-3.275,2.875,-0.775);B(4.75,0.25,1.65,0x8a6f4c,3.275,2.875,-0.775);
-B(12.0,0.25,3.6,0xcfc4ae,0,6.125,0);                          // roof slab
-[-1,1].forEach(function(s){var r=new THREE.Mesh(new THREE.BoxGeometry(6.7,0.22,4.2),M(0x3b4252));r.rotation.z=-s*0.3;r.position.set(s*3.15,7.05,0);scene.add(r);});
+// the roof is a flat terrace: a slab (top at y 6.25) with the same opening as the upper floor, for the spiral stairs that go on up
+B(12.0,0.25,1.75,0xcfc4ae,0,6.125,0.925);B(5.1,0.25,1.85,0xcfc4ae,-3.45,6.125,-0.875);B(5.1,0.25,1.85,0xcfc4ae,3.45,6.125,-0.875);B(1.8,0.25,0.2,0xcfc4ae,0,6.125,-1.7);
+// a gold railing all round the terrace
+GB(11.8,0.06,0.06,0,7.2,1.72);GB(11.8,0.06,0.06,0,7.2,-1.72);GB(11.8,0.04,0.04,0,6.45,1.72);GB(11.8,0.04,0.04,0,6.45,-1.72);
+[-1,1].forEach(function(sd){GB(0.06,0.06,3.44,sd*5.9,7.2,0);GB(0.04,0.04,3.44,sd*5.9,6.45,0);});
+for(var tb=-5.9;tb<=5.91;tb+=0.4)B(0.03,0.9,0.03,0xb8923a,tb,6.7,1.72);
+for(var tb2=-5.9;tb2<=5.91;tb2+=0.6)B(0.03,0.9,0.03,0xb8923a,tb2,6.7,-1.72);
+[-1,1].forEach(function(sd){for(var tz=-1.5;tz<=1.51;tz+=0.43)B(0.03,0.9,0.03,0xb8923a,sd*5.9,6.7,tz);});
 // a round (spiral) staircase at the back of the hall: 16 steps once round a gold pole; you step on at the front and step off at the front again
 var SP={cx:0,cz:-0.775,R:0.78,N:16,t0:100*Math.PI/180,dt:22.5*Math.PI/180};
 function spY(k){return (k+1)*3/SP.N;}
@@ -146,13 +152,34 @@ function spAt(k,r){var a=SP.t0+k*SP.dt;return {x:SP.cx+r*Math.cos(a),z:SP.cz+r*M
     }
     prev=o;
   }
-  // the opening in the upper floor has a gold railing on its sides (the front stays open where you step off)
-  [-1,1].forEach(function(sd){
-    for(var z=-1.5;z<=-0.1;z+=0.2)B(0.03,0.85,0.03,0xb8923a,sd*0.9,3.43,z);
-    GB(0.06,0.06,1.5,sd*0.9,3.88,-0.8);
-    for(var x=0.55;x<=0.85;x+=0.15)B(0.03,0.85,0.03,0xb8923a,sd*x,3.43,0.05);
-    GB(0.4,0.06,0.06,sd*0.7,3.88,0.05);
+  // the second flight: the same turn again, on up to the terrace (nobody walks it yet; it is there to look at)
+  var pole2=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,3.25,14),M(0xb8923a,.4));pole2.position.set(SP.cx,4.625,SP.cz);scene.add(pole2);
+  var prev2=null,rise2=3.25/SP.N;
+  for(var k2=SP.N;k2<2*SP.N;k2++){
+    var a2=SP.t0+k2*SP.dt,top2=3.0+(k2-SP.N+1)*rise2,m2=spAt(k2,0.45),o2=spAt(k2,0.76);
+    var st2=B(0.68,0.06,0.3,0x9b8566,m2.x,top2-0.03,m2.z);st2.rotation.y=-a2;
+    var ed2=GB(0.04,0.07,0.3,o2.x,top2-0.03,o2.z);ed2.rotation.y=-a2;
+    if(k2>=SP.N+1){
+      B(0.03,0.86,0.03,0xb8923a,o2.x,top2+0.43,o2.z);
+      if(prev2){
+        var dx2=o2.x-prev2.x,dz2=o2.z-prev2.z,L2=Math.sqrt(dx2*dx2+rise2*rise2+dz2*dz2);
+        var sg2=GB(0.05,0.05,L2,(o2.x+prev2.x)/2,(top2-rise2/2)+0.88,(o2.z+prev2.z)/2);
+        if(sg2.lookAt)sg2.lookAt(o2.x,top2+0.88,o2.z);
+      }
+    }
+    prev2=o2;
+  }
+  // the openings in the upper floor (top y 3.0) and in the terrace (top y 6.25) have a gold railing on their sides (the front stays open where you step off)
+  [3.0,6.25].forEach(function(fl){
+    [-1,1].forEach(function(sd){
+      for(var z=-1.5;z<=-0.1;z+=0.2)B(0.03,0.85,0.03,0xb8923a,sd*0.9,fl+0.43,z);
+      GB(0.06,0.06,1.5,sd*0.9,fl+0.88,-0.8);
+      for(var x=0.55;x<=0.85;x+=0.15)B(0.03,0.85,0.03,0xb8923a,sd*x,fl+0.43,0.05);
+      GB(0.4,0.06,0.06,sd*0.7,fl+0.88,0.05);
+    });
   });
+  // behind the terrace opening too
+  GB(1.8,0.06,0.06,0,7.13,-1.6);for(var bx2=-0.8;bx2<=0.81;bx2+=0.2)B(0.03,0.85,0.03,0xb8923a,bx2,6.68,-1.6);
 })();
 [0,3].forEach(function(f){B(11.2,0.07,0.07,0xc9a24a,0,f+0.03,1.6);});
 
@@ -229,9 +256,8 @@ floorTile(11.9,0.9,0,0.004,2.05,7.93,0.6);
 floorTile(11.3,1.55,0,3.004,0.825,7.53,1.03);
 floorTile(4.75,1.65,-3.275,3.004,-0.775,3.17,1.1);
 floorTile(4.75,1.65,3.275,3.004,-0.775,3.17,1.1);
-// gold edge on the upper floor and a gold roof ridge
+// gold edge on the upper floor
 GB(11.3,0.1,0.04,0,2.875,1.62);
-GB(0.3,0.14,4.3,0,8.2,0);
 // gold ring around every rug
 for(var q2=0;q2<4;q2++){var gr2=new THREE.Mesh(new THREE.CylinderGeometry(0.98,0.98,0.012,28),goldM);gr2.position.set(CX[q2&1]+(q2&1?-0.18:0.18),fy(q2>>1)+0.008,0.2);gr2.scale.set(1,1,0.8);scene.add(gr2);}
 // every room: wall panelling, gold rail and skirting, curtains, a painting, a chandelier ring
