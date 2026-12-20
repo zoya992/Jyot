@@ -84,14 +84,20 @@ function badgeTick(){hnShow();var s=[0,1,2,3].map(badgeStr).join("|");if(s!==bad
 var HN={demo:"",cloud:"",shown:null,sp:null,c:null,tex:null};
 try{HN.demo=(localStorage.getItem("jyot_house")||"").slice(0,24);}catch(e){}
 (function(){
-  // a nameplate board fixed in the front gable of the roof: it belongs to the house and does not float
+  // the nameplate board stands on two posts on the terrace, at the front edge: it belongs to the house and does not float
   var c=document.createElement("canvas");c.width=512;c.height=128;
   var tex=new THREE.CanvasTexture(c);
-  var gp=new THREE.Group();gp.position.set(0,6.95,2.12);gp.visible=false;scene.add(gp);
+  var gp=new THREE.Group();gp.position.set(0,8.5,1.6);gp.visible=false;scene.add(gp);
   var wood=new THREE.Mesh(new THREE.BoxGeometry(3.3,0.9,0.1),new THREE.MeshLambertMaterial({color:0x2e1d0e}));gp.add(wood);
   var gold=new THREE.MeshLambertMaterial({color:0xd8a93a,emissive:0x3a2a08});
   [[3.4,0.07,0,0.47],[3.4,0.07,0,-0.47],[0.07,0.9,1.665,0],[0.07,0.9,-1.665,0]].forEach(function(q){var m=new THREE.Mesh(new THREE.BoxGeometry(q[0],q[1],0.14),gold);m.position.set(q[2],q[3],0.02);gp.add(m);});
   var face=new THREE.Mesh(new THREE.PlaneGeometry(3.1,0.775),new THREE.MeshBasicMaterial({map:tex,transparent:true}));face.position.z=0.056;gp.add(face);
+  [-1.3,1.3].forEach(function(px){var post=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.8,0.1),new THREE.MeshLambertMaterial({color:0x2e1d0e}));post.position.set(px,-1.35,0);gp.add(post);});   // from the terrace floor (6.25) up to the board
+  [-1.665,1.665].forEach(function(px){   // a little light at each top corner, on at night
+    var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),new THREE.MeshBasicMaterial({color:0xffe2a0}));bulb.position.set(px,0.52,0.06);gp.add(bulb);
+    var lg=new THREE.Sprite(new THREE.SpriteMaterial({map:radial("rgba(255,220,150,1)"),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0.8}));
+    lg.scale.set(0.9,0.9,1);lg.position.set(px,9.02,1.66);scene.add(lg);lampG.push(lg);
+  });
   HN.sp=gp;HN.c=c;HN.tex=tex;
 })();
 var HN_DEF="ZOYA HAVEN";   // shown on every house until somebody gives it a name
