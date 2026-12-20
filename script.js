@@ -169,17 +169,17 @@ for(var r=0;r<4;r++){bed(r&1,r>>1);}
 // a two-seat sofa in every room, beside the bed and facing the TV (the TV is on the wall next to the hall)
 function sofa(r){
   var s=(r&1)?1:-1,y=fy(r>>1),c1=[0x7a3b5c,0x2c5d63,0x4a5a8a,0x3a6b4a][r],c2=[0x94506f,0x3a7a82,0x5d70a6,0x4b8a5e][r];
-  var sc0=s*(HW+3.15),cz=-0.9;   // the sofa stands beside the bed, in the strip between the bed and the back wall, 1.3 m long, facing the TV
+  var sc0=s*(HW+4.11),cz=-0.9;   // the sofa stands against the outer wall, beside the bed, in the strip between the bed and the back wall, 1.3 m long, facing the TV
   B(0.78,0.26,1.3,c1,sc0,y+0.13,cz);
-  B(0.6,0.12,0.53,c2,s*(HW+3.08),y+0.32,cz-0.27);B(0.6,0.12,0.53,c2,s*(HW+3.08),y+0.32,cz+0.27);
-  B(0.16,0.52,1.3,c1,s*(HW+3.48),y+0.52,cz);
+  B(0.6,0.12,0.53,c2,s*(HW+4.04),y+0.32,cz-0.27);B(0.6,0.12,0.53,c2,s*(HW+4.04),y+0.32,cz+0.27);
+  B(0.16,0.52,1.3,c1,s*(HW+4.42),y+0.52,cz);
   B(0.78,0.3,0.12,c1,sc0,y+0.41,cz-0.59);B(0.78,0.3,0.12,c1,sc0,y+0.41,cz+0.59);
   [[-0.3,-0.59],[-0.3,0.59],[0.3,-0.59],[0.3,0.59]].forEach(function(q){GB(0.06,0.06,0.06,sc0+q[0],y+0.03,cz+q[1]);});
 }
 for(var r=0;r<4;r++)sofa(r);
 plant(-0.95,0,-1.45);plant(0.95,0,-1.45);   // two plants in the back corners of the hall, beside the stairs
 
-// every room: a window (moonlight comes in), an AC, a chair and a telephone
+// every room: a window (moonlight comes in), an AC and a telephone (on the bedside table)
 var winGlass=[],beams=[],phoneM=[],acLed=[];
 var beamTex=(function(){var c=document.createElement("canvas");c.width=16;c.height=64;var g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,"rgba(255,255,255,0)");gr.addColorStop(1,"rgba(255,255,255,1)");g.fillStyle=gr;g.fillRect(0,0,16,64);return new THREE.CanvasTexture(c);})();
 function chair(x,y,z,col){
@@ -202,12 +202,6 @@ for(var wr=0;wr<4;wr++){
   B(1.0,0.28,0.2,0xf4f4f0,CX[wc],wf+2.55,-1.5);B(0.9,0.04,0.12,0xd0d4da,CX[wc],wf+2.45,-1.45);
   var acm=new THREE.MeshBasicMaterial({color:0x44ff88});
   var acd=new THREE.Mesh(new THREE.SphereGeometry(0.02,6,6),acm);acd.position.set(CX[wc]+0.4,wf+2.57,-1.39);scene.add(acd);acLed.push(acm);
-  // chair under the window, side table with a telephone
-  chair(wx,wf,-1.15,0x9b7b52);
-  B(0.5,0.4,0.5,0x7a5a3a,tx,wf+0.2,-1.2);
-  B(0.24,0.07,0.17,0x1a1a1a,tx,wf+0.435,-1.2);
-  var hm=new THREE.MeshBasicMaterial({color:0x1a1a1a});phoneM.push(hm);
-  var hsm=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.045,0.06),hm);hsm.position.set(tx,wf+0.5,-1.2);scene.add(hsm);
 }
 B(1.3,0.06,0.65,0x7a5a3a,-1.6-HW,0.75,-1.2);B(0.06,0.75,0.06,0x5a4228,-2.2-HW,0.37,-1.45);B(0.06,0.75,0.06,0x5a4228,-1.0-HW,0.37,-1.45);
 var lap=B(0.45,0.3,0.03,0x9ad1ff,-1.6-HW,1.0,-1.35);lap.material=new THREE.MeshBasicMaterial({color:0x9ad1ff});
@@ -294,7 +288,7 @@ var tvM=TVS[1].m;   // Dad's TV also glows while he is "watching TV"
 // what each room is used for: where to stand, which way to face
 var ACT=[
  {x:-1.6-HW,z:-0.7,yaw:Math.PI,em:"🍳",txt:"cooking dinner 🍳"},
- {x:HW+3.05,z:-0.63,yaw:-Math.PI/2,em:"📺",txt:"watching TV 📺"},
+ {x:HW+4.0,z:-0.63,yaw:-Math.PI/2,em:"📺",txt:"watching TV 📺"},
  {x:-1.6-HW,z:-0.55,yaw:Math.PI,em:"💻",txt:"studying on the laptop 💻"},
  {x:1.6+HW,z:0.4,yaw:0,em:"📖",txt:"reading a book 📖"}
 ];
@@ -435,8 +429,11 @@ var NBL=[],CURT=[],curV=[0,0,0,0],nbV=[0,0,0,0],SD={o:0,l:null,r:null};
       g.scale.x=0.1;pair.push(g);
     });
     CURT.push(pair);
-    var lx=s*(OX-0.55),lz=-0.2;
-    B(0.42,0.4,0.4,0x5a3a22,lx,y+0.2,lz);   // little bedside table
+    var lx=s*(OX-0.275),lz=1.44;   // the bulb stands on the bedside table on the glass side of the bed, at the head end
+    B(0.5,0.4,0.32,0x5a3a22,s*(OX-0.425),y+0.2,lz);   // little bedside table (clear of the curtain at z 1.64)
+    B(0.24,0.07,0.17,0x1a1a1a,s*(OX-0.525),y+0.435,lz);   // the telephone, on the same table
+    var hm=new THREE.MeshBasicMaterial({color:0x1a1a1a});phoneM.push(hm);
+    var hsm=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.045,0.06),hm);hsm.position.set(s*(OX-0.525),y+0.5,lz);scene.add(hsm);
     var nbm=new THREE.MeshBasicMaterial({color:0x3a2a1a});
     var nb=new THREE.Mesh(new THREE.SphereGeometry(0.1,12,10),nbm);nb.position.set(lx,y+0.52,lz);scene.add(nb);
     var ng=new THREE.Sprite(new THREE.SpriteMaterial({map:gtex,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));
@@ -726,7 +723,7 @@ function planTo(c,r,tx,tz){
   if(tc>=0){var lw=p.length?p[p.length-1]:{x:c.x,z:c.z};sofaDetour(p,fy(tf),lw.x,lw.z,tx,tz);}
   p.push({x:tx,y:fy(tf),z:tz});c.path=p;
 }
-function inSofa(x,z,m){m=m||0.3;return Math.abs(x)>HW+2.76-m&&Math.abs(x)<HW+3.54+m&&z>-1.55-m&&z<-0.25+m;}   // the sofa (and a margin round it)
+function inSofa(x,z,m){m=m||0.3;return Math.abs(x)>HW+3.72-m&&Math.abs(x)<HW+4.5+m&&z>-1.55-m&&z<-0.25+m;}   // the sofa (and a margin round it)
 function spot(r){
   var z,x,t=0;
   do{
@@ -739,7 +736,7 @@ function spot(r){
 }
 // somebody who sits to watch: the owner of the room takes the left seat (the one nearer the TV), a visitor the other
 function roomIdx(c){if(c.hid||c.z>1.62||c.y<-0.1||Math.abs(c.x)<HX+0.05)return -1;return (c.y>1.5?0:2)+(c.x>0?1:0);}
-function seatXZ(rr,k){var s=(rr&1)?1:-1;return {x:s*(HW+3.05),z:k?-1.17:-0.63,yaw:s>0?-Math.PI/2:Math.PI/2};}
+function seatXZ(rr,k){var s=(rr&1)?1:-1;return {x:s*(HW+4.0),z:k?-1.17:-0.63,yaw:s>0?-Math.PI/2:Math.PI/2};}
 function actXZ(c,rr){return (rr===1&&c!==chs[1])?seatXZ(1,1):ACT[rr];}   // Dad's "watching TV" is on the sofa; a visitor sits next to him
 function tvPlaying(rr){var t=TVS[rr];return !!(t&&t.vid&&!t.vid.paused);}
 function sitWant(c,i){
@@ -762,10 +759,12 @@ function sitStep(c,i,dt){   // returns true while this cartoon is sitting or on 
 }
 // walking round the sofa instead of through it
 function sofaDetour(p,yy,x0,z0,x1,z1){
-  if(inSofa(x1,z1,0.3))return;
-  var s=x1>0?1:-1,hit=false;
-  for(var t=0;t<=1.0001;t+=0.04){var x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;if(x*s>0&&inSofa(x,z,0.22)){hit=true;break;}}
-  if(hit)p.push({x:s*(HW+2.4),y:yy,z:0.0});   // out into the middle of the room, on the hall side of the sofa
+  var s=x1>0?1:-1,hit=false,hb=false,tgt=inSofa(x1,z1,0.3);
+  for(var t=0;t<=1.0001;t+=0.04){var x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;
+    if(x*s>0&&Math.abs(x)>HW+2.15&&Math.abs(x)<HW+4.65&&z>-0.1&&z<1.5)hb=true;   // would clip the bed (and a margin round it)
+    if(!tgt&&x*s>0&&inSofa(x,z,0.22))hit=true;}
+  if(hb&&(z0<0.1||z1<0.1)){p.push({x:s*(HW+2.05),y:yy,z:-0.45});return;}   // between the bed and the sofa: first out to the TV side, in the free strip behind the bed
+  if(hit)p.push({x:s*(HW+2.0),y:yy,z:-0.05});   // out into the middle of the room, on the hall side of the sofa
 }
 function pickRoom(){var ok=[];for(var r=0;r<4;r++)if(lvl(members[r].h)>0.3&&ub[r]>0&&!members[r].empty&&!isAway(r))ok.push(r);return ok.length?ok[Math.floor(Math.random()*ok.length)]:0;}
 function bubble(c,t,s){c.btxt=t;c.bt=s;}
