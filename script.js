@@ -166,15 +166,15 @@ function bed(col,f){
 }
 function plant(x,y,z){B(0.3,0.3,0.3,0x8a5a3a,x,y+0.15,z);var l=new THREE.Mesh(new THREE.SphereGeometry(0.32,12,10),M(0x2e8b57));l.position.set(x,y+0.6,z);scene.add(l);}
 for(var r=0;r<4;r++){bed(r&1,r>>1);}
-// a two-seat sofa in front of the TV in every room (the TV is on the wall next to the hall)
+// a two-seat sofa in every room, beside the bed and facing the TV (the TV is on the wall next to the hall)
 function sofa(r){
   var s=(r&1)?1:-1,y=fy(r>>1),c1=[0x7a3b5c,0x2c5d63,0x4a5a8a,0x3a6b4a][r],c2=[0x94506f,0x3a7a82,0x5d70a6,0x4b8a5e][r];
-  var sc0=s*(HW+1.9);   // the sofa stands 1.9 m from the room's inner wall
-  B(0.78,0.26,1.56,c1,sc0,y+0.13,0.3);
-  B(0.6,0.12,0.72,c2,s*(HW+1.83),y+0.32,0.3-0.37);B(0.6,0.12,0.72,c2,s*(HW+1.83),y+0.32,0.3+0.37);
-  B(0.16,0.52,1.56,c1,s*(HW+2.23),y+0.52,0.3);
-  B(0.78,0.3,0.12,c1,sc0,y+0.41,0.3-0.72);B(0.78,0.3,0.12,c1,sc0,y+0.41,0.3+0.72);
-  [[-0.3,-0.72],[-0.3,0.72],[0.3,-0.72],[0.3,0.72]].forEach(function(q){GB(0.06,0.06,0.06,sc0+q[0],y+0.03,0.3+q[1]);});
+  var sc0=s*(HW+3.15),cz=-0.9;   // the sofa stands beside the bed, in the strip between the bed and the back wall, 1.3 m long, facing the TV
+  B(0.78,0.26,1.3,c1,sc0,y+0.13,cz);
+  B(0.6,0.12,0.53,c2,s*(HW+3.08),y+0.32,cz-0.27);B(0.6,0.12,0.53,c2,s*(HW+3.08),y+0.32,cz+0.27);
+  B(0.16,0.52,1.3,c1,s*(HW+3.48),y+0.52,cz);
+  B(0.78,0.3,0.12,c1,sc0,y+0.41,cz-0.59);B(0.78,0.3,0.12,c1,sc0,y+0.41,cz+0.59);
+  [[-0.3,-0.59],[-0.3,0.59],[0.3,-0.59],[0.3,0.59]].forEach(function(q){GB(0.06,0.06,0.06,sc0+q[0],y+0.03,cz+q[1]);});
 }
 for(var r=0;r<4;r++)sofa(r);
 plant(-0.95,0,-1.45);plant(0.95,0,-1.45);   // two plants in the back corners of the hall, beside the stairs
@@ -264,7 +264,7 @@ for(var lx=0;lx<4;lx++){
 }
 // garden: stone path, trimmed trees, lamp posts
 B(2.4,0.04,5.5,0xd3cab6,0,-0.29,5.2);
-[[-8.0,1.0],[8.0,1.0],[-7.2,4.4],[7.2,4.4]].forEach(function(t){
+[[-9.4,1.2],[9.4,1.2],[-8.8,5.0],[8.8,5.0]].forEach(function(t){
   B(0.2,0.8,0.2,0x5a3a22,t[0],0.1,t[1]);
   var f1=new THREE.Mesh(new THREE.SphereGeometry(0.95,14,12),M(0x2e7d4f));f1.position.set(t[0],1.35,t[1]);scene.add(f1);
   var f2=new THREE.Mesh(new THREE.SphereGeometry(0.6,12,10),M(0x3a9560));f2.position.set(t[0],2.2,t[1]);scene.add(f2);
@@ -285,16 +285,16 @@ var pot=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.2,14),M(0x9aa0a8,.
 var TVS=[],tvHit=[];
 [0,1,2,3].forEach(function(r){
   var s=(r&1)?1:-1,f=fy(r>>1);
-  B(0.06,0.75,1.15,0x111111,s*(0.2+HW),f+1.35,-0.4);
+  B(0.06,0.75,1.15,0x111111,s*(0.2+HW),f+1.35,-0.9);
   var m=new THREE.MeshBasicMaterial({color:0x151a2a});
-  var mesh=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.62,1.0),m);mesh.position.set(s*(0.24+HW),f+1.35,-0.4);mesh.userData.tv=r;scene.add(mesh);tvHit.push(mesh);
+  var mesh=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.62,1.0),m);mesh.position.set(s*(0.24+HW),f+1.35,-0.9);mesh.userData.tv=r;scene.add(mesh);tvHit.push(mesh);
   TVS[r]={m:m,mesh:mesh,vid:null,tex:null,url:null,on:false};
 });
 var tvM=TVS[1].m;   // Dad's TV also glows while he is "watching TV"
 // what each room is used for: where to stand, which way to face
 var ACT=[
  {x:-1.6-HW,z:-0.7,yaw:Math.PI,em:"🍳",txt:"cooking dinner 🍳"},
- {x:HW+1.8,z:-0.07,yaw:-Math.PI/2,em:"📺",txt:"watching TV 📺"},
+ {x:HW+3.05,z:-0.63,yaw:-Math.PI/2,em:"📺",txt:"watching TV 📺"},
  {x:-1.6-HW,z:-0.55,yaw:Math.PI,em:"💻",txt:"studying on the laptop 💻"},
  {x:1.6+HW,z:0.4,yaw:0,em:"📖",txt:"reading a book 📖"}
 ];
@@ -435,7 +435,7 @@ var NBL=[],CURT=[],curV=[0,0,0,0],nbV=[0,0,0,0],SD={o:0,l:null,r:null};
       g.scale.x=0.1;pair.push(g);
     });
     CURT.push(pair);
-    var lx=s*5.75,lz=-0.2;
+    var lx=s*(OX-0.55),lz=-0.2;
     B(0.42,0.4,0.4,0x5a3a22,lx,y+0.2,lz);   // little bedside table
     var nbm=new THREE.MeshBasicMaterial({color:0x3a2a1a});
     var nb=new THREE.Mesh(new THREE.SphereGeometry(0.1,12,10),nbm);nb.position.set(lx,y+0.52,lz);scene.add(nb);
@@ -726,12 +726,12 @@ function planTo(c,r,tx,tz){
   if(tc>=0){var lw=p.length?p[p.length-1]:{x:c.x,z:c.z};sofaDetour(p,fy(tf),lw.x,lw.z,tx,tz);}
   p.push({x:tx,y:fy(tf),z:tz});c.path=p;
 }
-function inSofa(x,z,m){m=m||0.3;return Math.abs(x)>HW+1.51-m&&Math.abs(x)<HW+2.31+m&&z>-0.48-m&&z<1.08+m;}   // the sofa (and a margin round it)
+function inSofa(x,z,m){m=m||0.3;return Math.abs(x)>HW+2.76-m&&Math.abs(x)<HW+3.54+m&&z>-1.55-m&&z<-0.25+m;}   // the sofa (and a margin round it)
 function spot(r){
   var z,x,t=0;
   do{
-    if(r&1){z=rnd(-0.4,1.1);x=z<0.15?rnd(0.8+HW,4.0+HW):rnd(0.8+HW,2.3+HW);}
-    else{z=rnd(-1.0,1.1);x=z<0.15?rnd(-4.0-HW,-0.8-HW):rnd(-2.3-HW,-0.8-HW);}
+    if(r&1){z=rnd(-0.4,1.1);x=z<0.15?rnd(0.8+HW,3.45+HW):rnd(0.8+HW,2.3+HW);}
+    else{z=rnd(-1.0,1.1);x=z<0.15?rnd(-3.45-HW,-0.8-HW):rnd(-2.3-HW,-0.8-HW);}
     t++;
   }while(inSofa(x,z)&&t<40);
   if(inSofa(x,z)){x=(r&1)?HW+1.05:-HW-1.05;z=-0.9;}
@@ -739,7 +739,7 @@ function spot(r){
 }
 // somebody who sits to watch: the owner of the room takes the left seat (the one nearer the TV), a visitor the other
 function roomIdx(c){if(c.hid||c.z>1.62||c.y<-0.1||Math.abs(c.x)<HX+0.05)return -1;return (c.y>1.5?0:2)+(c.x>0?1:0);}
-function seatXZ(rr,k){var s=(rr&1)?1:-1;return {x:s*(HW+1.8),z:k?0.67:-0.07,yaw:s>0?-Math.PI/2:Math.PI/2};}
+function seatXZ(rr,k){var s=(rr&1)?1:-1;return {x:s*(HW+3.05),z:k?-1.17:-0.63,yaw:s>0?-Math.PI/2:Math.PI/2};}
 function actXZ(c,rr){return (rr===1&&c!==chs[1])?seatXZ(1,1):ACT[rr];}   // Dad's "watching TV" is on the sofa; a visitor sits next to him
 function tvPlaying(rr){var t=TVS[rr];return !!(t&&t.vid&&!t.vid.paused);}
 function sitWant(c,i){
@@ -765,7 +765,7 @@ function sofaDetour(p,yy,x0,z0,x1,z1){
   if(inSofa(x1,z1,0.3))return;
   var s=x1>0?1:-1,hit=false;
   for(var t=0;t<=1.0001;t+=0.04){var x=x0+(x1-x0)*t,z=z0+(z1-z0)*t;if(x*s>0&&inSofa(x,z,0.22)){hit=true;break;}}
-  if(hit){var a1={x:s*(HW+1.05),y:yy,z:-0.85},a2={x:s*(HW+2.7),y:yy,z:-0.85};if(Math.abs(x0)>Math.abs(x1))p.push(a2,a1);else p.push(a1,a2);}   // behind the sofa, towards or away from the hall
+  if(hit)p.push({x:s*(HW+2.4),y:yy,z:0.0});   // out into the middle of the room, on the hall side of the sofa
 }
 function pickRoom(){var ok=[];for(var r=0;r<4;r++)if(lvl(members[r].h)>0.3&&ub[r]>0&&!members[r].empty&&!isAway(r))ok.push(r);return ok.length?ok[Math.floor(Math.random()*ok.length)]:0;}
 function bubble(c,t,s){c.btxt=t;c.bt=s;}
