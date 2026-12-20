@@ -84,19 +84,18 @@ function badgeTick(){hnShow();var s=[0,1,2,3].map(badgeStr).join("|");if(s!==bad
 var HN={demo:"",cloud:"",shown:null,sp:null,c:null,tex:null};
 try{HN.demo=(localStorage.getItem("jyot_house")||"").slice(0,24);}catch(e){}
 (function(){
-  // the nameplate board stands on two posts on the terrace, at the front edge: it belongs to the house and does not float
-  var c=document.createElement("canvas");c.width=512;c.height=128;
+  // the nameplate is the middle panel of the terrace's front railing (between the top rail, y 7.2, and the middle rail, y 6.45): it belongs to the house and does not float
+  var c=document.createElement("canvas");c.width=768;c.height=160;
   var tex=new THREE.CanvasTexture(c);
-  var gp=new THREE.Group();gp.position.set(0,8.5,1.6);gp.visible=false;scene.add(gp);
-  var wood=new THREE.Mesh(new THREE.BoxGeometry(3.3,0.9,0.1),new THREE.MeshLambertMaterial({color:0x2e1d0e}));gp.add(wood);
+  var gp=new THREE.Group();gp.position.set(0,6.825,1.72);gp.visible=false;scene.add(gp);
+  var wood=new THREE.Mesh(new THREE.BoxGeometry(3.1,0.65,0.07),new THREE.MeshLambertMaterial({color:0x2e1d0e}));gp.add(wood);
   var gold=new THREE.MeshLambertMaterial({color:0xd8a93a,emissive:0x3a2a08});
-  [[3.4,0.07,0,0.47],[3.4,0.07,0,-0.47],[0.07,0.9,1.665,0],[0.07,0.9,-1.665,0]].forEach(function(q){var m=new THREE.Mesh(new THREE.BoxGeometry(q[0],q[1],0.14),gold);m.position.set(q[2],q[3],0.02);gp.add(m);});
-  var face=new THREE.Mesh(new THREE.PlaneGeometry(3.1,0.775),new THREE.MeshBasicMaterial({map:tex,transparent:true}));face.position.z=0.056;gp.add(face);
-  [-1.3,1.3].forEach(function(px){var post=new THREE.Mesh(new THREE.BoxGeometry(0.1,1.8,0.1),new THREE.MeshLambertMaterial({color:0x2e1d0e}));post.position.set(px,-1.35,0);gp.add(post);});   // from the terrace floor (6.25) up to the board
-  [-1.665,1.665].forEach(function(px){   // a little light at each top corner, on at night
-    var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),new THREE.MeshBasicMaterial({color:0xffe2a0}));bulb.position.set(px,0.52,0.06);gp.add(bulb);
+  [[3.16,0.05,0,0.33],[3.16,0.05,0,-0.33],[0.05,0.65,1.57,0],[0.05,0.65,-1.57,0]].forEach(function(q){var m=new THREE.Mesh(new THREE.BoxGeometry(q[0],q[1],0.1),gold);m.position.set(q[2],q[3],0.01);gp.add(m);});
+  var face=new THREE.Mesh(new THREE.PlaneGeometry(2.96,0.6),new THREE.MeshBasicMaterial({map:tex,transparent:true}));face.position.z=0.041;gp.add(face);
+  [-1.62,1.62].forEach(function(px){   // a little light on top of the rail at each end of the panel, on at night
+    var bulb=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),new THREE.MeshBasicMaterial({color:0xffe2a0}));bulb.position.set(px,0.475,0.02);gp.add(bulb);
     var lg=new THREE.Sprite(new THREE.SpriteMaterial({map:radial("rgba(255,220,150,1)"),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0.8}));
-    lg.scale.set(0.9,0.9,1);lg.position.set(px,9.02,1.66);scene.add(lg);lampG.push(lg);
+    lg.scale.set(0.9,0.9,1);lg.position.set(px,7.3,1.78);scene.add(lg);lampG.push(lg);
   });
   HN.sp=gp;HN.c=c;HN.tex=tex;
 })();
@@ -108,13 +107,13 @@ function hnShow(){
   if(!HN.sp)return;
   HN.sp.visible=!!t;
   if(!t)return;
-  var g=HN.c.getContext("2d"),s=64;
-  g.clearRect(0,0,512,128);
+  var g=HN.c.getContext("2d"),s=100;
+  g.clearRect(0,0,768,160);
   g.font="bold "+s+"px system-ui,sans-serif";
-  while(g.measureText(t).width>480&&s>22){s-=4;g.font="bold "+s+"px system-ui,sans-serif";}
+  while(g.measureText(t).width>720&&s>26){s-=4;g.font="bold "+s+"px system-ui,sans-serif";}
   g.textAlign="center";g.textBaseline="middle";
-  g.shadowColor="rgba(0,0,0,0.75)";g.shadowBlur=10;g.lineWidth=6;g.strokeStyle="rgba(20,14,0,0.85)";
-  g.strokeText(t,256,66);g.shadowBlur=0;g.fillStyle="#f3d27a";g.fillText(t,256,66);
+  g.shadowColor="rgba(0,0,0,0.75)";g.shadowBlur=10;g.lineWidth=8;g.strokeStyle="rgba(20,14,0,0.85)";
+  g.strokeText(t,384,84);g.shadowBlur=0;g.fillStyle="#f3d27a";g.fillText(t,384,84);
   HN.tex.needsUpdate=true;
 }
 window.setHouseName=function(t){HN.cloud=String(t||"").slice(0,24);hnShow();hnUi();};   // cloud.js calls this when the family's house name arrives
@@ -934,5 +933,90 @@ el("aboutIntro").onclick=function(){introShow(0);};
   },2000);
 })();
 
+// ---------- the terrace: two benches and two planters, and cartoons who go up to sit, look at the view and talk (all on this phone only) ----------
+var TER={S:[{x:-3.3,z:-1.13},{x:-2.7,z:-1.13},{x:2.7,z:-1.13},{x:3.3,z:-1.13}],occ:[-1,-1,-1,-1],tt:6,spk:-1,last:-1};
+(function(){
+  var y0=6.25,teal=0x2c5d63,wood=0x5a3a22;
+  [-3.0,3.0].forEach(function(cx){   // a two-seat bench against the back railing, either side of the stair opening, facing the front
+    B(1.3,0.08,0.6,wood,cx,y0+0.3,-1.25);B(1.2,0.05,0.5,teal,cx,y0+0.365,-1.25);
+    B(1.3,0.5,0.08,wood,cx,y0+0.62,-1.53);B(1.2,0.3,0.06,teal,cx,y0+0.6,-1.48);
+    [-0.65,0.65].forEach(function(dx){B(0.08,0.22,0.6,wood,cx+dx,y0+0.48,-1.25);});
+    [[-0.58,-1.49],[-0.58,-1.01],[0.58,-1.49],[0.58,-1.01]].forEach(function(q){GB(0.06,0.26,0.06,cx+q[0],y0+0.13,q[1]);});
+  });
+  plant(-5.45,y0,-1.3);plant(5.45,y0,-1.3);
+  var th=new THREE.Mesh(new THREE.BoxGeometry(11.8,1.0,3.44),new THREE.MeshBasicMaterial({visible:false}));   // tapping the terrace sends the chosen person up
+  th.position.set(0,6.75,0);th.userData.ter=true;scene.add(th);terHit.push(th);
+  chs.forEach(function(c){c.ter=0;c.tseat=-1;c.say=0;c.stx="";c.tt=0;c.hold=0;});
+})();
+var TER_SOLO=[["enjoying the breeze 🌤"],["looking at the moon 🌙"]];
+var TER_TALK=[["What a lovely day 😊","Shall we have some tea? ☕","The view is so nice from here","Look at the birds 🐦","Did you eat? 🍽"],["Look at the stars ✨","The moon is so bright 🌙","The breeze is cool tonight","Shall we sit a bit longer?"]];
+var TER_REPLY=["Yes, very nice! 😊","Haha, true 😄","Yes, let's 👍"];
+function terFree(c){var q=c.tseat;if(q>=0&&TER.occ[q]===c.i)TER.occ[q]=-1;c.tseat=-1;}
+function terDrop(c){terFree(c);c.ter=0;c.say=0;c.sit=-1;}   // back to normal life (asleep, out, or sent somewhere else)
+function terCount(){var n=0;for(var j=0;j<4;j++)if(chs[j].ter)n++;return n;}
+function terSeats(){var a=[];for(var q=0;q<4;q++)if(TER.occ[q]<0)a.push(q);return a;}
+function terSpot(c){   // a place along the front railing to stand and look out
+  var x,z,t=0,ok;
+  do{x=rnd(-5.3,5.3);z=rnd(0.5,1.4);ok=true;
+    for(var j=0;j<4;j++){var o=chs[j];if(o!==c&&o.ter&&Math.hypot(o.x-x,o.z-z)<0.8)ok=false;}
+    t++;}while(!ok&&t<14);
+  return {x:x,z:z};
+}
+function terGo(c,i){   // up the stairs: to a free bench seat, or to the railing
+  terFree(c);c.act=-1;c.goal=-1;c.vis=false;c.sit=-1;
+  var fs=terSeats(),x,z;
+  if(fs.length&&Math.random()<0.7){var q=fs[Math.floor(Math.random()*fs.length)];c.tseat=q;TER.occ[q]=c.i;x=TER.S[q].x;z=TER.S[q].z;}
+  else{var p=terSpot(c);x=p.x;z=p.z;}
+  c.ter=1;c.tt=rnd(50,120);c.hold=rnd(4,8);c.say=0;
+  planTo(c,-2,x,z);
+  bubble(c,dayNow?"🌤":"🌙",2);
+}
+function terLeave(c,i){terFree(c);c.sit=-1;c.say=0;c.ter=3;var sp=spot(i);c.vis=false;planTo(c,i,sp.x,sp.z);}   // down, to my room
+function terWant(c,i){
+  if(Math.random()>0.1)return false;
+  if(c.ter||c.gateWait!==undefined||members[i].empty||lvl(members[i].h)<=0.3)return false;
+  if(tvPlaying(i)||phoneOnCall(i)||ringing(i))return false;
+  return terCount()<4;
+}
+function terSay(c,t){c.stx=TX(t);c.say=4.5;}
+function terTick(dt){   // a short line every few seconds: a chat between two or more, or a quiet remark when alone
+  TER.tt-=dt;if(TER.tt>0)return;TER.tt=rnd(5,8);
+  var up=[],j,c;
+  for(j=0;j<4;j++){c=chs[j];if(c.ter===2&&!c.path.length)up.push(c);}
+  var d=dayNow?0:1;
+  if(up.length>=2){
+    var free=up.filter(function(o){return !(o.say>0);});if(!free.length)return;
+    var sp=free[Math.floor(Math.random()*free.length)];
+    if(free.length>1&&sp.i===TER.last)sp=free[(free.indexOf(sp)+1)%free.length];
+    var line=(TER.last>=0&&TER.last!==sp.i&&Math.random()<0.5)?TER_REPLY[Math.floor(Math.random()*TER_REPLY.length)]:TER_TALK[d][Math.floor(Math.random()*TER_TALK[d].length)];
+    terSay(sp,line);TER.spk=sp.i;TER.last=sp.i;
+  }else if(up.length===1){
+    TER.tt=rnd(12,20);TER.spk=-1;TER.last=-1;
+    if(Math.random()<0.7)terSay(up[0],TER_SOLO[d][0]);
+  }
+}
+function terStep(c,i,dt){   // true while this cartoon belongs to the terrace: on the way up, up there, or on the way down
+  var st=c.ter;
+  if(st===3){if(!c.path.length){c.ter=0;c.next=rnd(3,8);return false;}return true;}
+  if(st===1){if(!c.path.length){if(c.y>6.0){c.ter=2;c.hold=rnd(3,6);}else{terDrop(c);return false;}}return true;}
+  c.act=-1;c.goal=-1;c.tt-=dt;
+  if(c.tt<=0||tvPlaying(i)||phoneOnCall(i)||ringing(i)||members[i].empty||lvl(members[i].h)<=0.3){terLeave(c,i);return true;}
+  if(c.path.length)return true;
+  var sp=(TER.spk>=0&&TER.spk!==i&&chs[TER.spk].ter===2&&chs[TER.spk].say>0)?chs[TER.spk]:null,want=0;   // look at whoever is talking, otherwise out at the view
+  if(sp){var dx=sp.x-c.x,dz=sp.z-c.z;want=c.tseat>=0?Math.max(-0.9,Math.min(0.9,Math.atan2(dx,Math.abs(dz)+1.2))):Math.atan2(dx,dz);}
+  c.yaw=angLerp(c.yaw,want,Math.min(1,dt*5));
+  if(c.tseat>=0){c.sit=0;return true;}
+  c.hold-=dt;
+  if(c.hold<=0){
+    var fs=terSeats();
+    if(fs.length&&Math.random()<0.4){var q=fs[Math.floor(Math.random()*fs.length)];c.tseat=q;TER.occ[q]=c.i;planTo(c,-2,TER.S[q].x,TER.S[q].z);}
+    else{var p=terSpot(c);planTo(c,-2,p.x,p.z);}
+    c.hold=rnd(4,9);
+  }
+  return true;
+}
+function terPose(c,T){   // the one who is talking waves a hand
+  if(c.say>0&&!c.mv){c.P.aR.rotation.x=-1.0+Math.sin(T*6)*0.35;c.P.aR.rotation.z=-0.35;}
+}
 loadAway();resize();info();csUi();frame();
 window.__s2=1;
