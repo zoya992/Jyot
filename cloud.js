@@ -25,7 +25,7 @@ var ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.g
 
 var uid=null,fam=null,V=null,FKkey=null;
 var sentSeen=[0,0,0,0],peers=[null,null,null,null],pkc={},lastAct=[0,0,0,0],threads=[[],[],[],[]],listening=[0,0,0,0],asked={};
-var admin=-1,fkIv=null,lastQs=null,lostShown=false,firstMem=true,myLast=Date.now(),dirty=false,lastPush=0,snap="",lastUi=0,timers=false,shareSig="",unsubs=[],forceShares=false;
+var admin=-1,fkIv=null,lastQs=null,lostShown=false,firstMem=true,myLast=Date.now(),dirty=false,lastPush=0,myAt=null,snap="",lastUi=0,timers=false,shareSig="",unsubs=[],forceShares=false;
 function famRef(){return db.collection("families").doc(fam.id);}
 function pairId(a,b){return Math.min(a,b)+"_"+Math.max(a,b);}
 function retDays(){return lget("jyot_ret",30);}
@@ -487,8 +487,8 @@ function enter(){
 }
 
 // ---------- status (encrypted with the family key) ----------
-function myStatus(){var i=fam.me;return {n:members[i].n,ub:ub[i],ubs:ubs[i],wk:wk[i],sleepAt:sleepAt[i],force:force[i],last:myLast,aw:isAway(i)?{t:away[i].t,u:away[i].u,v:vOK(away[i].v)?away[i].v:""}:null};}
-function mySnap(){var m=fam.me;return [ub[m],ubs[m],wk[m],sleepAt[m],force[m],members[m].n,isAway(m)?away[m].t+away[m].u+(away[m].v||""):""].join("|");}
+function myStatus(){var i=fam.me;return {n:members[i].n,ub:ub[i],ubs:ubs[i],wk:wk[i],sleepAt:sleepAt[i],force:force[i],last:myLast,aw:isAway(i)?{t:away[i].t,u:away[i].u,v:vOK(away[i].v)?away[i].v:""}:null,at:myAt};}
+function mySnap(){var m=fam.me;return [ub[m],ubs[m],wk[m],sleepAt[m],force[m],members[m].n,isAway(m)?away[m].t+away[m].u+(away[m].v||""):"",myAt?myAt.r+":"+myAt.u:""].join("|");}
 function push(){
   if(!fam||!FKkey)return;lastPush=Date.now();dirty=false;
   SEC.seal(FKkey,myStatus(),"st/"+fam.id+"/"+fam.me).then(function(b){
@@ -549,10 +549,11 @@ function applyMembers(rs){
       if(i!==me||firstMem){ub[i]=(typeof s.ub==="number")?s.ub:0.8;ubs[i]=s.ubs||0.8;wk[i]=s.wk||"07:00";sleepAt[i]=s.sleepAt||0;force[i]=s.force||0;}
       if(i!==me)lastAct[i]=s.last||0;
       else if(firstMem&&typeof s.ub==="number"&&s.ub>0&&s.last&&Date.now()-s.last>=(3*3600000-300000)&&!isAway(me))myLast=s.last;   // the warning is still running: only I am OK stops it
+      if(i!==me){var at=s.at,nw=Date.now();RV[i]=(at&&typeof at.r==="number"&&at.r>=0&&at.r<=4&&(at.r|0)!==i&&+at.u>nw&&+at.u<nw+130000)?{r:at.r|0,u:+at.u,k:(at.r|0)+":"+(+at.u)}:null;}   // where somebody sent their cartoon (a room or the terrace), for a minute
       var aa=s.aw;if(i!==me||(firstMem&&!isAway(me)))away[i]=(aa&&typeof aa.t==="string"&&+aa.u>Date.now())?{t:aa.t.slice(0,40),u:+aa.u,v:vOK(aa.v)?aa.v:""}:null;
     }else if(i!==me&&!lastAct[i])lastAct[i]=x.upd||Date.now();
   });
-  for(i=0;i<4;i++)if(!seen[i]){away[i]=null;members[i].empty=true;CL.uidOf[i]=null;peers[i]=null;listening[i]=0;}
+  for(i=0;i<4;i++)if(!seen[i]){away[i]=null;RV[i]=null;members[i].empty=true;CL.uidOf[i]=null;peers[i]=null;listening[i]=0;}
   if(!wasFirst&&!seen[me]){note("You are not in this family any more. Use Recover to get your place back.");return;}
   if(firstMem){firstMem=false;snap=mySnap();push();}   // opening the app counts as use
   lastAct[me]=myLast;
@@ -587,6 +588,13 @@ function wakeTime(i){
   if(d.getTime()<=sleepAt[i])d.setDate(d.getDate()+1);
   return d.getTime();
 }
+CL.visit=function(r,sec){   // my cartoon is in somebody's room (0-3) or on the terrace (4): the family sees it for a while; r < 0 ends it
+  if(!fam)return;
+  myAt=(r>=0&&r<=4)?{r:r,u:Date.now()+sec*1000}:null;
+  MYV=myAt?{r:r,u:myAt.u,k:r+":"+myAt.u}:null;
+  var c=chs[fam.me];if(c&&MYV)c.rv=MYV.k;
+  snap=mySnap();push();
+};
 CL.pushStatus=function(){if(!fam)return;myLast=Date.now();lastAct[fam.me]=myLast;members[fam.me].h=0;snap=mySnap();push();};
 
 // ---------- recovery pieces: my recovery code split in parts, one sealed part for each other member ----------
