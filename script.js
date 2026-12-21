@@ -892,7 +892,7 @@ function gateAsk(c,r){   // the cartoon stands at a room door and rings
   var fin=function(ok){
     if(c.gateTok!==tok||c.gateWait!==r)return;
     c.gateWait=undefined;
-    if(ok){bubble(c,"👋",1.5);return;}
+    if(ok){bubble(c,"👋",1.5);if(CL.on&&v===CL.me&&CL.visit&&!members[r].empty)CL.visit(r,60);return;}   // let in: the family now sees my cartoon in that room
     bubble(c,"🚫",2);var sp=spot(v);planTo(c,v,sp.x,sp.z);c.next=6;   // turn away, go back to my own room
   };
   var pol=bellPolicy();
@@ -967,13 +967,16 @@ function onTap(x,y){
     var ct=chs[sel];
     if(members[sel].h>=3||ub[sel]===0){say(members[sel].n+" is asleep. Wake them up or press “I am OK” first.");return;}
     if(onStairs(ct)||isAway(sel)||ct.out||ct.leaving||ct.returning)return;
-    SND.select();terGo(ct,sel);return;
+    rvClear(ct,sel,true);SND.select();terGo(ct,sel);
+    if(CL.on&&sel===CL.me&&CL.visit){ct.tt=60;CL.visit(4,60);}   // the family sees it up there too
+    return;
   }
   if(room>=0){
     var c=chs[sel];
     if(members[sel].h>=3||ub[sel]===0){say(members[sel].n+" is asleep. Wake them up or press “I am OK” first.");return;}
     if(onStairs(c))return;
     if(c.ter)terDrop(c);
+    rvClear(c,sel);
     var sp=spot(room);c.act=-1;c.goal=-1;SND.select();c.vis=true;planTo(c,room,sp.x,sp.z);c.next=12;bubble(c,"👟",1.5);
   }
 }
@@ -1145,16 +1148,16 @@ function frame(){
     var h=m.h,slp=(h>=3||ub[i]===0),aw=isAway(i),busy=aw||c.out||c.leaving||c.returning;
     var ax=col?1.8+HW:-1.8-HW,az0=0.7;
     if(i===awMine()&&aw!==awPrev){awPrev=aw;awUi();info();}   // my time ran out, or I just went out
-    if(busy){c.sit=-1;if(c.ter)terDrop(c);awayStep(c,i,aw,dt);}
+    if(busy){c.sit=-1;if(c.ter)terDrop(c);if(c.rv)rvClear(c,i);awayStep(c,i,aw,dt);}
     else if(slp){
-      c.act=-1;c.goal=-1;c.sit=-1;if(c.ter)terDrop(c);
+      c.act=-1;c.goal=-1;c.sit=-1;if(c.ter)terDrop(c);if(c.rv)rvClear(c,i);
       if(!c.lie){
         var at=Math.abs(c.x-ax)<0.15&&Math.abs(c.z-az0)<0.15&&Math.abs(c.y-fy(i>>1))<0.1;
         if(!c.path.length&&!at)planTo(c,i,ax,az0);else if(!c.path.length&&at)c.lie=true;
       }
     }else{
       if(c.lie){c.lie=false;c.next=1;}
-      var sitting=c.ter?terStep(c,i,dt):sitStep(c,i,dt);
+      var sitting=rvStep(c,i,dt)||(c.ter?terStep(c,i,dt):sitStep(c,i,dt));
       if(!sitting&&c.f<0.05&&!c.path.length&&c.act<0){
         c.next-=dt;
         if(c.next<=0&&terWant(c,i)){terGo(c,i);c.next=rnd(3,8);}
