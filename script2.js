@@ -999,6 +999,7 @@ function terStep(c,i,dt){   // true while this cartoon belongs to the terrace: o
   var st=c.ter;
   if(st===3){if(!c.path.length){c.ter=0;c.next=rnd(3,8);return false;}return true;}
   if(st===1){if(!c.path.length){if(c.y>6.0){c.ter=2;c.hold=rnd(3,6);}else{terDrop(c);return false;}}return true;}
+  if(!c.path.length&&c.y<6.0){terDrop(c);return false;}   // somebody else walked this cartoon down: it is no longer up here
   c.act=-1;c.goal=-1;c.tt-=dt;
   if(c.tt<=0||tvPlaying(i)||phoneOnCall(i)||ringing(i)||members[i].empty||lvl(members[i].h)<=0.3){terLeave(c,i);return true;}
   if(c.path.length)return true;
@@ -1013,6 +1014,34 @@ function terStep(c,i,dt){   // true while this cartoon belongs to the terrace: o
     else{var p=terSpot(c);planTo(c,-2,p.x,p.z);}
     c.hold=rnd(4,9);
   }
+  return true;
+}
+// ---------- somebody sent THEIR OWN cartoon to a room or the terrace: the family sees it on every phone (the family cloud only; the place travels inside the encrypted status) ----------
+var RV=[null,null,null,null],MYV=null;   // {r: 0-3 a room, 4 the terrace; u: until (ms); k: id}. RV is what the others sent, MYV what I sent
+function rvNow(i){var d=CL.on?(i===CL.me?MYV:RV[i]):null;return (d&&d.u>Date.now())?d:null;}
+function rvClear(c,i,keep){   // this cartoon is no longer "sent" (new orders, sleep, out); keep = another visit follows at once
+  c.rv=0;
+  if(CL.on&&i===CL.me&&MYV){MYV=null;if(!keep&&CL.visit)CL.visit(-1);}
+}
+function rvStep(c,i,dt){   // true while a visit sent from somebody's phone owns this cartoon
+  var d=rvNow(i);
+  if(!d){
+    if(!c.rv)return false;
+    var was=c.rv;c.rv=0;
+    if(String(was).charAt(0)==="4")return false;   // the terrace: it comes down by itself when its time up there is over
+    c.sit=-1;c.vis=false;var sp=spot(i);planTo(c,i,sp.x,sp.z);c.next=6;return true;   // the time is over: back to my own room
+  }
+  if(c.rv!==d.k){   // a new one (my own cartoon was marked when I sent it)
+    c.rv=d.k;c.act=-1;c.goal=-1;c.sit=-1;c.vis=false;
+    if(d.r===4){if(c.ter)terFree(c);terGo(c,i);c.tt=Math.max(5,(d.u-Date.now())/1000);return false;}
+    if(members[d.r].empty)return false;
+    if(c.ter)terDrop(c);
+    var sp2=spot(d.r);planTo(c,d.r,sp2.x,sp2.z);c.hold=rnd(5,9);return true;
+  }
+  if(d.r===4)return false;
+  if(c.path.length)return true;
+  if(sitStep(c,i,dt))return true;   // when a TV plays there the visitor sits too
+  c.hold-=dt;if(c.hold<=0){var s3=spot(d.r);planTo(c,d.r,s3.x,s3.z);c.hold=rnd(5,9);}   // looks around the room
   return true;
 }
 function terPose(c,T){   // the one who is talking waves a hand
