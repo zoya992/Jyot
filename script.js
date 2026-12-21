@@ -594,9 +594,9 @@ var VH={};
     VH[k]=v;
   }
   // bx, bz: where the person stands to get on or off (between the vehicle and the house)
-  make("car",{x:-5.6,z:6.2,yaw:-Math.PI/2,bx:-5.6,bz:5.1},0xc23a3a,4.5);
-  make("bike",{x:4.3,z:6.4,yaw:Math.PI/2,bx:4.3,bz:5.2},0x2f6fd0,4.0);
-  make("cycle",{x:7.4,z:6.4,yaw:Math.PI/2,bx:7.4,bz:5.3},0x2fa36b,2.2);
+  make("car",{x:-4.3,z:3.9,yaw:-Math.PI/2,bx:-4.3,bz:3.3},0xc23a3a,4.5);
+  make("bike",{x:3.0,z:4.1,yaw:Math.PI/2,bx:3.0,bz:3.5},0x2f6fd0,4.0);   // the motorcycle and the cycle stand side by side, a little apart (their paths out never cross, and both stay clear of the tree at x 8.8)
+  make("cycle",{x:5.0,z:3.3,yaw:Math.PI/2,bx:5.0,bz:2.75},0x2fa36b,2.2);
 })();
 function vehStep(dt){
   var nightGlow=(typeof dayNow!=="undefined"&&dayNow)?0:0.75;
@@ -1103,7 +1103,7 @@ function awayStep(c,i,aw,dt){
       c.leaving=true;
       c.vk=(vOK(away[i].v)&&VH[away[i].v].mode==="parked")?away[i].v:"";
       planTo(c,-1,0,1.3);
-      if(c.vk){var h0=VH[c.vk].home;c.kind="ride";c.path.push({x:0,y:0,z:2.45},{x:0,y:-0.27,z:2.6},{x:0,y:-0.27,z:4.3},{x:h0.bx,y:-0.27,z:h0.bz});}
+      if(c.vk){var h0=VH[c.vk].home;c.kind="ride";c.path.push({x:0,y:0,z:2.45},{x:0,y:-0.27,z:2.6},{x:h0.bx,y:-0.27,z:h0.bz});}
       else c.path.push({x:0,y:0,z:2.45},{x:0,y:-0.27,z:2.6},{x:s.x,y:-0.27,z:s.z});
     }
     if(c.leaving&&!c.path.length){
@@ -1131,7 +1131,7 @@ function awayStep(c,i,aw,dt){
     if(c.returning&&c.ride&&VH[c.ride].mode==="parked"){   // parked: get off, walk up the path and in
       var h1=VH[c.ride].home;c.ride=null;c.vk="";c.hid=false;c.x=h1.bx;c.z=h1.bz;c.y=-0.27;
       var sp2=spot(i);planTo(c,i,sp2.x,sp2.z);
-      c.path.unshift({x:0,y:-0.27,z:4.3},{x:0,y:-0.27,z:2.6},{x:0,y:0,z:2.4},{x:0,y:0,z:1.4});
+      c.path.unshift({x:0,y:-0.27,z:2.6},{x:0,y:0,z:2.4},{x:0,y:0,z:1.4});
     }
     if(c.returning&&!c.ride&&!c.path.length&&c.f<0.05){c.returning=false;c.next=rnd(1,3);}
   }
